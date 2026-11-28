@@ -6,7 +6,7 @@ import type { NextConfig } from "next";
 const RETIRED: { source: string; destination: string }[] = [
   { source: "/profile", destination: "/me" },
   { source: "/settings", destination: "/me" },
-  { source: "/myworkouts", destination: "/me" },
+  { source: "/myworkouts", destination: "/my-workouts" },
   { source: "/planner", destination: "/wodbuilder" },
   { source: "/u/:handle", destination: "/" },
   { source: "/leaderboard", destination: "/" },
