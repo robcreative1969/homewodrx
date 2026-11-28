@@ -9,6 +9,13 @@ export const primaryButton =
 export const secondaryButton =
   "flex h-12 w-full items-center justify-center rounded-xl border-[1.5px] border-chip-line bg-surface font-bold text-ink no-underline disabled:opacity-60";
 
+/** Pill-shaped choice (checkbox or radio), as on the WOD Builder. */
+export const chip =
+  "flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent";
+/** One part of a segmented choice; sits in a `rounded-xl bg-surface-muted p-1` grid. */
+export const segment =
+  "flex h-11 cursor-pointer items-center justify-center rounded-[9px] font-mono text-[15px] font-bold text-ink has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent";
+
 export function AuthShell({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-4 px-4 pt-6 pb-28">

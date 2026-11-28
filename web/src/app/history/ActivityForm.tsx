@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { field, FormError, label, primaryButton, secondaryButton } from "@/components/account/ui";
 import { ACTIVITY_TYPES, activityLabel, localDay, parseDuration } from "@/lib/log";
+import { PREF_COLUMNS, prefsFromRow } from "@/lib/prefs";
 
 /** Log something that isn't a workout on the site: a run, a walk, a ride, a game of pickleball. */
 export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
@@ -16,6 +17,19 @@ export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCance
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const unitPicked = useRef(false);
+
+  // Start on the distance unit saved on the Me page (mi until someone picks km).
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) return;
+      const { data, error: err } = await supabase.from("profiles").select(PREF_COLUMNS).eq("id", session.user.id).maybeSingle();
+      if (!err && !cancelled && !unitPicked.current) setUnit(prefsFromRow(data).distanceUnit);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -91,7 +105,7 @@ export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCance
           <div className="flex gap-1.5">
             {(["mi", "km"] as const).map((u) => (
               <label key={u} className={`flex h-12 w-14 cursor-pointer items-center justify-center rounded-xl border-[1.5px] font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${unit === u ? "border-accent bg-accent text-accent-ink" : "border-chip-line bg-surface text-ink"}`}>
-                <input type="radio" name="unit" value={u} checked={unit === u} onChange={() => setUnit(u)} className="sr-only" />
+                <input type="radio" name="unit" value={u} checked={unit === u} onChange={() => { unitPicked.current = true; setUnit(u); }} className="sr-only" />
                 {u}
               </label>
             ))}

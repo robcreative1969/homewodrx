@@ -7,6 +7,8 @@ import { secondaryButton } from "@/components/account/ui";
 import { NewPasswordForm } from "../reset-password/ResetForm";
 import { DeleteAccount, EmailForm, UsernameForm } from "./AccountForms";
 import { SignOutButton } from "@/components/account/SignOutButton";
+import { GearForm, UnitsForm } from "./PrefsForms";
+import { PREF_COLUMNS, prefsFromRow } from "@/lib/prefs";
 
 export const metadata: Metadata = { title: "Me", robots: { index: false } };
 
@@ -16,6 +18,9 @@ export default async function MePage() {
   if (!user) redirect("/login?next=/me");
   const { data: profile } = await supabase.from("profiles").select("username").eq("id", user.id).maybeSingle();
   const username = profile?.username ?? "";
+  // Asked for separately, so the page still works if the gear and units columns are missing.
+  const { data: prefRow } = await supabase.from("profiles").select(PREF_COLUMNS).eq("id", user.id).maybeSingle();
+  const prefs = prefsFromRow(prefRow);
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-28">
@@ -32,6 +37,15 @@ export default async function MePage() {
         Your workouts
         <span aria-hidden="true" className="text-ink-2">›</span>
       </Link>
+
+      <Card title="Your gear" labelledBy="gear">
+        <p className="m-0 text-[15px] text-ink-2">The WOD Builder starts with this ticked.</p>
+        <GearForm userId={user.id} current={prefs.equipment ?? []} />
+      </Card>
+
+      <Card title="Units" labelledBy="me-units">
+        <UnitsForm userId={user.id} weight={prefs.weightUnit} distance={prefs.distanceUnit} />
+      </Card>
 
       <Card title="Account" labelledBy="me-account">
         <UsernameForm userId={user.id} current={username} />

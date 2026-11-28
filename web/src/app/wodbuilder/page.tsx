@@ -8,6 +8,8 @@ import { LogPanel } from "@/components/log/LogPanel";
 import { SaveButton } from "@/components/saved/SaveButton";
 import { scoreKindFor } from "@/lib/log";
 import { ExclusiveAll } from "@/components/ExclusiveAll";
+import { chip, segment } from "@/components/account/ui";
+import { UseMyGear } from "./UseMyGear";
 import {
   EQUIPMENT,
   FOCUSES,
@@ -33,10 +35,6 @@ export async function generateMetadata({ searchParams }: PageProps<"/wodbuilder"
   };
 }
 
-const chip =
-  "flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent";
-const segment =
-  "flex h-11 cursor-pointer items-center justify-center rounded-[9px] font-mono text-[15px] font-bold text-ink has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent";
 
 export default async function BuilderPage({ searchParams }: PageProps<"/wodbuilder">) {
   const params = parseBuilderParams(await searchParams);
@@ -118,6 +116,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
             ))}
           </div>
           <p className="m-0 text-[13px] text-ink-2">Bodyweight movements are always included.</p>
+          {!params ? <UseMyGear formId="builder-form" /> : null}
         </fieldset>
 
         <fieldset className="m-0 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
