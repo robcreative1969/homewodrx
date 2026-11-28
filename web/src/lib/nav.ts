@@ -14,4 +14,5 @@ export const MORE_NAV = [
   { href: "/timer", label: "WOD Timer" },
   { href: "/blog", label: "Blog" },
   { href: "/shop", label: "Gear" },
+  { href: "/help", label: "Help" },
 ] as const satisfies readonly { href: string; label: string }[];

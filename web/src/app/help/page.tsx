@@ -1,0 +1,272 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
+import { Card } from "@/components/Card";
+
+export const metadata: Metadata = {
+  title: "Help",
+  description: "How HomeWODRx works, and answers to common questions about the workouts, The Daily 20, the WOD Builder and free accounts.",
+  alternates: { canonical: "https://homewodrx.com/help" },
+};
+
+// Free accounts live on the accounts branch first. Set this to false to hold back every
+// account section and question (and their FAQ data) if the Help page ships before them.
+const SHOW_ACCOUNTS = true;
+
+type Area = { title: string; text: string; links: { href: string; label: string }[] };
+
+const AREAS: Area[] = [
+  {
+    title: "Workouts",
+    text: "Classic Benchmarks, Hero WODs and Competition WODs. Each page has the workout, how to score it, scaling, coaching cues and a video.",
+    links: [{ href: "/workouts", label: "Browse workouts" }],
+  },
+  {
+    title: "The Daily 20 and The Daily 10",
+    text: "A new 20-minute workout and a short stretch routine every day, the same for everyone.",
+    links: [{ href: "/daily-wod", label: "Today's workout" }],
+  },
+  {
+    title: "WOD Builder",
+    text: "Tick the gear you have, pick a time, focus, format and level, and it builds a workout to match.",
+    links: [{ href: "/wodbuilder", label: "Build a workout" }],
+  },
+  {
+    title: "Workout mode and the WOD Timer",
+    text: "Tap Start Timer on a workout to follow it with a big clock and beeps. The WOD Timer works on its own for any workout.",
+    links: [{ href: "/timer", label: "Open the WOD Timer" }],
+  },
+  {
+    title: "Movements and machines",
+    text: "How to do each movement, with a demo video, common faults and easier and harder versions. Machine pages show setup and safe use.",
+    links: [
+      { href: "/movements", label: "Movements" },
+      { href: "/machines", label: "Machines" },
+    ],
+  },
+  {
+    title: "Stretches",
+    text: "Stretches with hold times for each level, ready-made routines, and the Stretch Builder for a routine that fits your time.",
+    links: [
+      { href: "/stretches", label: "Stretches" },
+      { href: "/stretch-routines", label: "Stretch routines" },
+      { href: "/stretchbuilder", label: "Stretch Builder" },
+    ],
+  },
+  {
+    title: "Blog and search",
+    text: "Guides on strategy, scaling and training at home. Search finds workouts, movements, stretches, gear and posts.",
+    links: [
+      { href: "/blog", label: "Blog" },
+      { href: "/search", label: "Search" },
+    ],
+  },
+];
+
+const ACCOUNT_AREA: Area = {
+  title: "Your free account",
+  text: "Mark workouts as done, log other activities, save workouts, and see your history and streak. Your account page holds your gear and units.",
+  links: [
+    { href: "/signup", label: "Sign up" },
+    { href: "/login", label: "Log in" },
+  ],
+};
+
+// Answers may hold [link text](/path). The page renders real links; the FAQ data keeps the text.
+type QA = { q: string; a: string };
+
+const QUESTIONS: QA[] = [
+  { q: "Is HomeWODRx free?", a: "Yes. Every workout, builder, timer and stretch is free, and so is an account." },
+  {
+    q: "What equipment do I need?",
+    a: "None to start. The WOD Builder always includes bodyweight movements, so tick only the gear you have. Each workout lists its equipment at the top.",
+  },
+  {
+    q: "How is The Daily 20 picked?",
+    a: "Each day of the week has its own level, focus and format, and the movements are chosen for that date. Everyone gets the same workout. A new one starts at midnight US Eastern time.",
+  },
+  {
+    q: "What is The Daily 10?",
+    a: "A short stretch routine that goes with The Daily 20. It changes every day, and each day has its own focus area.",
+  },
+  {
+    q: "How do I get The Daily 20 by email?",
+    a: "Enter your email under Get the Daily 20 by email on the [home page](/). It's free and arrives every morning.",
+  },
+  { q: "How do I stop the Daily 20 email?", a: "Tap Unsubscribe at the bottom of any Daily 20 email." },
+  {
+    q: "What do Rx and Scaled mean?",
+    a: "Rx means you did the workout as written, with the listed weights and movements. Scaled means you made it easier with lighter weights, fewer reps or a simpler movement. Each workout page has a Scaling section. More in [Rx vs. Scaled](/blog/rx-vs-scaled-choosing-weights).",
+  },
+  {
+    q: "What do AMRAP, EMOM, For Time and Tabata mean?",
+    a: "AMRAP: as many rounds as possible before time runs out. EMOM: start a new set every minute, on the minute. For Time: finish the work as fast as you can. Tabata: 20 seconds of work and 10 of rest, for 8 rounds. More in [WOD formats explained](/blog/wod-formats-explained).",
+  },
+  {
+    q: "What are Hero WODs?",
+    a: "Workouts named in honor of fallen service members and first responders. They're often long and hard, so scale them as you need to. See [Hero WODs](/workouts?category=hero).",
+  },
+  {
+    q: "How does the WOD Builder work?",
+    a: "Tick your gear, then pick a time from 10 to 60 minutes, one or more focus areas, a format and a level. Tap Build my workout. Change any choice and tap Build with these choices for a new one.",
+  },
+  {
+    q: "How does workout mode work?",
+    a: "Tap Start Timer on a workout or Start The Daily 20. You get a big clock, each movement in turn and a 3-2-1 countdown. Tap the sound button to turn the beeps off.",
+  },
+  {
+    q: "How does the Stretch Builder work?",
+    a: "Pick the areas to stretch, how many minutes you have, the stretch types and your level. It builds a routine with a follow-along timer.",
+  },
+  {
+    q: "How do I find a workout or movement?",
+    a: "Tap the search icon at the top of any page. It searches workouts, movements, machines, stretches, routines, gear and the blog.",
+  },
+  {
+    q: "I have an injury. Should I do these workouts?",
+    a: "Check with a doctor or physical therapist first, and skip or scale any movement that hurts. See the [Disclaimer](/disclaimer).",
+  },
+  {
+    q: "How do I contact you?",
+    a: "Email hello@homewodrx.com or use the [Contact page](/contact). We reply within 1–2 business days.",
+  },
+];
+
+const ACCOUNT_QUESTIONS: QA[] = [
+  {
+    q: "What do I get with a free account?",
+    a: "You can mark workouts as done, log other activities, save workouts, and see your history and streak. It also keeps your gear and units.",
+  },
+  {
+    q: "How do I sign up or log in?",
+    a: "Tap [Sign up](/signup), choose a username and enter your email. We email you a code to finish. To [log in](/login), enter your email and type the code we send. You can add a password on your account page if you'd rather use one.",
+  },
+  {
+    q: "How do I log a workout?",
+    a: "Tap Mark as done on any workout, The Daily 20 or a WOD Builder workout, or at the end of workout mode. Your time or reps, Rx or Scaled, the date and a note are all optional.",
+  },
+  {
+    q: "Can I log a run or a class?",
+    a: "Yes. On your [History](/history) page, tap Log an activity. Pick Run, Walk, Bike, Row, Swim, Hike or Other, and add a distance or time if you like.",
+  },
+  {
+    q: "What does History show?",
+    a: "Every workout and activity you've logged, a calendar of the days you trained and your streak. The streak counts weeks in a row with at least one logged day. You can delete any entry.",
+  },
+  {
+    q: "Who can see my results?",
+    a: "Only you. Nothing you log or save is shown to other members or visitors.",
+  },
+  {
+    q: "How do I save a workout?",
+    a: "Tap Save on any workout, The Daily 20 or a WOD Builder workout. They're listed under [Your workouts](/my-workouts). You can name WOD Builder workouts when you save them, and rename them later.",
+  },
+  {
+    q: "What do Your gear and Units do?",
+    a: "On your [account page](/me), tick the gear you have and the WOD Builder starts with it ticked. Units sets miles or kilometers for the distances you log.",
+  },
+  {
+    q: "How do I delete my account?",
+    a: "On your [account page](/me), tap Delete my account and type DELETE to confirm. This removes your account and everything saved in it, and stops the Daily 20 email if you get it. It can't be undone.",
+  },
+];
+
+const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+
+function plain(text: string) {
+  return text.replace(LINK, "$1");
+}
+
+function rich(text: string): ReactNode {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK)) {
+    parts.push(text.slice(last, m.index));
+    parts.push(
+      <Link key={m.index} href={m[2]} className="font-semibold text-accent-text">
+        {m[1]}
+      </Link>,
+    );
+    last = m.index + m[0].length;
+  }
+  parts.push(text.slice(last));
+  return parts.map((p, i) => <Fragment key={i}>{p}</Fragment>);
+}
+
+function AreaCard({ area }: { area: Area }) {
+  return (
+    <li className="flex flex-col gap-1.5 border-t border-divider py-3.5 first:border-t-0 first:pt-0 last:pb-0">
+      <h3 className="m-0 text-[17px] font-bold">{area.title}</h3>
+      <p className="m-0 text-[15px] text-ink-2">{area.text}</p>
+      <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
+        {area.links.map((l) => (
+          <Link key={l.href} href={l.href} className="font-semibold text-accent-text">
+            {l.label} →
+          </Link>
+        ))}
+      </p>
+    </li>
+  );
+}
+
+function QuestionList({ items }: { items: QA[] }) {
+  return (
+    <div className="flex flex-col">
+      {items.map((f) => (
+        <details key={f.q} className="border-t border-divider py-3">
+          <summary className="cursor-pointer font-semibold">{f.q}</summary>
+          <p className="m-0 mt-2 text-[15px] text-ink-2">{rich(f.a)}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+export default function HelpPage() {
+  const areas = SHOW_ACCOUNTS ? [...AREAS, ACCOUNT_AREA] : AREAS;
+  const all = SHOW_ACCOUNTS ? [...QUESTIONS, ...ACCOUNT_QUESTIONS] : QUESTIONS;
+  const faqData = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: all.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: plain(f.a) },
+    })),
+  };
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-16 [&>*]:max-w-2xl">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqData).replace(/</g, "\\u003c") }}
+      />
+      <div className="flex flex-col gap-1">
+        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">Help</h1>
+        <p className="m-0 text-ink-2">How HomeWODRx works, and answers to common questions.</p>
+      </div>
+
+      <Card title="How it works" labelledBy="how-it-works">
+        <ul className="m-0 flex list-none flex-col p-0">
+          {areas.map((a) => (
+            <AreaCard key={a.title} area={a} />
+          ))}
+        </ul>
+      </Card>
+
+      <Card title="Questions" labelledBy="questions">
+        <QuestionList items={QUESTIONS} />
+      </Card>
+
+      {SHOW_ACCOUNTS ? (
+        <Card title="Your account" labelledBy="account-questions">
+          <QuestionList items={ACCOUNT_QUESTIONS} />
+        </Card>
+      ) : null}
+
+      <p className="m-0 text-[15px] text-ink-2">
+        Still stuck? <Link href="/contact" className="font-semibold text-accent-text">Contact us</Link>.
+      </p>
+    </div>
+  );
+}
