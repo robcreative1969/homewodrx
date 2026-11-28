@@ -53,9 +53,15 @@ export function LogPanel({
   const [saved, setSaved] = useState(false);
 
   const load = useCallback(async (uid: string) => {
-    if (target.source === "builder") return; // builder workouts change every time, so there's nothing to compare
+    // A builder workout is the same workout only when its builder link matches (a saved one done again).
+    if (target.source === "builder" && !target.query) return;
     let q = createClient().from("results").select(LOG_COLUMNS).eq("user_id", uid);
-    q = target.source === "library" ? q.eq("benchmark_slug", target.slug) : q.eq("daily20_date", target.date).eq("source", "daily20");
+    q =
+      target.source === "library"
+        ? q.eq("benchmark_slug", target.slug)
+        : target.source === "daily20"
+          ? q.eq("daily20_date", target.date).eq("source", "daily20")
+          : q.eq("source", "builder").eq("builder_query", target.query!.slice(0, 500));
     const { data } = await q.order("date", { ascending: false }).order("created_at", { ascending: false }).limit(100);
     setEntries((data as LogEntry[] | null) ?? []);
   }, [target]);
