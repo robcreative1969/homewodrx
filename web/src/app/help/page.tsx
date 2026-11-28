@@ -23,12 +23,12 @@ const AREAS: Area[] = [
   },
   {
     title: "The Daily 20 and The Daily 10",
-    text: "A new 20-minute workout and a short stretch routine every day, the same for everyone.",
+    text: "A new 20-minute workout and a short stretch routine every day.",
     links: [{ href: "/daily-wod", label: "Today's workout" }],
   },
   {
     title: "WOD Builder",
-    text: "Tick the gear you have, choose how long you want to train, then pick a focus, format and level. It builds a workout to match.",
+    text: "Select the gear you have, choose how long you want to train, then pick a focus, format and level. It builds a workout to match.",
     links: [{ href: "/wodbuilder", label: "Build a workout" }],
   },
   {
@@ -78,24 +78,24 @@ const ACCOUNT_AREA: Area = {
 type QA = { q: string; a: string };
 
 const QUESTIONS: QA[] = [
-  { q: "Is HomeWODRx free?", a: "Yes, all of it. Every workout, The Daily 20, the WOD Builder, the timers, the stretches and the Daily 20 email are free. A free account adds logging, your history and saved workouts." },
+  { q: "Is HomeWODRx free?", a: "Yes. Every workout, The Daily 20, the WOD Builder, the timers, the stretches and the Daily 20 email are free, and so is an account. An account adds logging, your history and saved workouts." },
   {
     q: "What equipment do I need?",
-    a: "None to start. The WOD Builder always includes bodyweight movements, so tick only the gear you have. Each workout lists its equipment at the top.",
+    a: "None to start. The WOD Builder always includes bodyweight movements, so select only the gear you have. Each workout lists its equipment at the top.",
   },
   {
     q: "How is The Daily 20 picked?",
-    a: "Each day of the week has its own level, focus and format, so a week mixes easier and harder days and different kinds of work. The movements are chosen for that date, and everyone gets the same workout. A new one starts at midnight US Eastern time.",
+    a: "Each day of the week has its own level, focus and format, so a week mixes easier and harder days and different kinds of work. The movements are chosen for that date. A new one starts at midnight US Eastern time.",
   },
   {
     q: "What is The Daily 10?",
     a: "A stretch routine of about 10 minutes that pairs with The Daily 20. It changes every day and each day targets a different area, so over a week you cover your whole body. Do it after The Daily 20, or on its own on a rest day.",
   },
   {
-    q: "How do I get The Daily 20 by email?",
-    a: "Enter your email under Get the Daily 20 by email on the [home page](/). It's free and arrives every morning.",
+    q: "Can I receive an email notification for The Daily 20?",
+    a: "Yes. Enter your email under Get the Daily 20 by email on the [home page](/). Each morning you get that day's workout and stretch routine in your inbox. It's free.",
   },
-  { q: "How do I stop the Daily 20 email?", a: "Tap Unsubscribe at the bottom of any Daily 20 email." },
+  { q: "How do I stop the Daily 20 email notification?", a: "Tap Unsubscribe at the bottom of any Daily 20 email." },
   {
     q: "What do Rx and Scaled mean?",
     a: "Rx means you did the workout as written, with the listed weights and movements. Scaled means you made it easier with lighter weights, fewer reps or a simpler movement. Each workout page has a Scaling section. More in [Rx vs. Scaled](/blog/rx-vs-scaled-choosing-weights).",
@@ -110,7 +110,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "How does the WOD Builder work?",
-    a: "Tick your gear, then choose how long to train (10 to 60 minutes), one or more focus areas, a format and a level. Tap Build my workout. Change any choice and tap Build with these choices for a new one.",
+    a: "Select your gear, then choose how long to train (10 to 60 minutes), one or more focus areas, a format and a level. Tap Build my workout. Change any choice and tap Build with these choices for a new one. With a free account, you can name and save a workout you like, log your result, and see your best when you do it again.",
   },
   {
     q: "How does workout mode work?",
@@ -118,11 +118,11 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "How does the Stretch Builder work?",
-    a: "Pick the areas to stretch, how many minutes you have, the stretch types and your level. It builds a routine with a follow-along timer.",
+    a: "Pick the areas to stretch, the length of the routine, the stretch types and your level. It builds a routine with a follow-along timer.",
   },
   {
     q: "How do I find a workout or movement?",
-    a: "Tap the search icon at the top of any page. It searches workouts, movements, machines, stretches, routines, gear and the blog.",
+    a: "Open [Workouts](/workouts) and browse by category, such as Hero WODs. Movements, stretches, routines and machines each have their own library, one tap away at the top of those pages. To find something by name, tap the search icon at the top of any page.",
   },
   {
     q: "I have an injury. Should I do these workouts?",
@@ -157,15 +157,15 @@ const ACCOUNT_QUESTIONS: QA[] = [
   },
   {
     q: "Who can see my results?",
-    a: "Only you. Your logged workouts, history, saved workouts and gear are private to your account. Nothing is shown to other members or visitors.",
+    a: "Right now, only you. Your logged workouts, history, saved workouts and gear are private to your account.",
   },
   {
     q: "How do I save a workout?",
-    a: "Tap Save on any workout, The Daily 20 or a WOD Builder workout. They're listed under [Your workouts](/my-workouts). You can name WOD Builder workouts when you save them, and rename them later.",
+    a: "Saving needs a [free account](/signup). Then tap Save on any workout, The Daily 20 or a WOD Builder workout. They're listed under [Your workouts](/my-workouts). You can name WOD Builder workouts when you save them, and rename them later.",
   },
   {
     q: "What do Your gear and Units do?",
-    a: "On your [account page](/me), tick the gear you have and the WOD Builder starts with it ticked. Units shows workout weights in lb or kg, and sets miles or kilometers for the distances you log.",
+    a: "On your [account page](/me), select the gear you have and the WOD Builder starts with it selected. Units shows workout weights in lb or kg, and sets miles or kilometers for the distances you log.",
   },
   {
     q: "How do I delete my account?",
