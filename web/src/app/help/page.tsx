@@ -78,18 +78,18 @@ const ACCOUNT_AREA: Area = {
 type QA = { q: string; a: string };
 
 const QUESTIONS: QA[] = [
-  { q: "Is HomeWODRx free?", a: "Yes. Every workout, builder, timer and stretch is free, and so is an account." },
+  { q: "Is HomeWODRx free?", a: "Yes, all of it. Every workout, The Daily 20, the WOD Builder, the timers, the stretches and the Daily 20 email are free. A free account adds logging, your history and saved workouts." },
   {
     q: "What equipment do I need?",
     a: "None to start. The WOD Builder always includes bodyweight movements, so tick only the gear you have. Each workout lists its equipment at the top.",
   },
   {
     q: "How is The Daily 20 picked?",
-    a: "Each day of the week has its own level, focus and format, and the movements are chosen for that date. Everyone gets the same workout. A new one starts at midnight US Eastern time.",
+    a: "Each day of the week has its own level, focus and format, so a week mixes easier and harder days and different kinds of work. The movements are chosen for that date, and everyone gets the same workout. A new one starts at midnight US Eastern time.",
   },
   {
     q: "What is The Daily 10?",
-    a: "A short stretch routine that goes with The Daily 20. It changes every day, and each day has its own focus area.",
+    a: "A stretch routine of about 10 minutes that pairs with The Daily 20. It changes every day and each day targets a different area, so over a week you cover your whole body. Do it after The Daily 20, or on its own on a rest day.",
   },
   {
     q: "How do I get The Daily 20 by email?",
@@ -137,7 +137,7 @@ const QUESTIONS: QA[] = [
 const ACCOUNT_QUESTIONS: QA[] = [
   {
     q: "What do I get with a free account?",
-    a: "You can mark workouts as done, log other activities, save workouts, and see your history and streak. It also keeps your gear and units.",
+    a: "A way to track your training and see your progress. Log any workout with your time or score, and see your best the next time you do it. Log runs, rides and walks too. Your history shows every day you trained and how many weeks in a row you've kept it up. Save workouts to come back to, and set your gear once so the WOD Builder starts with it.",
   },
   {
     q: "How do I sign up or log in?",
@@ -157,7 +157,7 @@ const ACCOUNT_QUESTIONS: QA[] = [
   },
   {
     q: "Who can see my results?",
-    a: "Only you. Nothing you log or save is shown to other members or visitors.",
+    a: "Only you. Your logged workouts, history, saved workouts and gear are private to your account. Nothing is shown to other members or visitors.",
   },
   {
     q: "How do I save a workout?",
