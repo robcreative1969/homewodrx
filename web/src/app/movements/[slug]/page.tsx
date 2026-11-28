@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/Card";
 import { splitLede } from "@/lib/lede";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { Weight } from "@/components/weights/Weight";
 import { categoryLabel } from "@/lib/labels";
 import {
   getMovement,
@@ -69,7 +70,7 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
             <ShareButton title={m.name} />
           </div>
           <h1 className="m-0 text-[40px] leading-none font-extrabold tracking-tight">{m.name}</h1>
-          {intro.lede ? <p className="m-0 text-ink-2">{intro.lede}</p> : null}
+          {intro.lede ? <p className="m-0 text-ink-2"><Weight text={intro.lede} hint={m.name} /></p> : null}
           {m.muscles || m.machine ? (
             <dl className="m-0 grid grid-cols-1 gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm">
               {m.muscles ? (
@@ -89,7 +90,7 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-4 pb-8">
         {intro.rest ? (
           <Card title="About the movement" labelledBy="about">
-            <p className="m-0 text-[15px]">{intro.rest}</p>
+            <p className="m-0 text-[15px]"><Weight text={intro.rest} hint={m.name} /></p>
           </Card>
         ) : null}
 
@@ -97,7 +98,7 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
           <Card title="How to do it" labelledBy="how-to">
             <ol className="m-0 flex flex-col gap-2 pl-5 text-[15px]">
               {m.tips.map((t) => (
-                <li key={t}>{t}</li>
+                <li key={t}><Weight text={t} hint={m.name} /></li>
               ))}
             </ol>
           </Card>
@@ -109,7 +110,7 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
               {m.common_faults.map((f) => (
                 <li key={f.mistake} className="flex flex-col border-t border-divider py-2.5">
                   <span className="font-bold">{f.mistake}</span>
-                  <span className="text-ink-2">{f.fix}</span>
+                  <span className="text-ink-2"><Weight text={f.fix} hint={m.name} /></span>
                 </li>
               ))}
             </ul>
@@ -124,7 +125,7 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
                   <span className="w-[84px] shrink-0 font-bold">{scalingLevelLabel(s.level)}</span>
                   <span className="flex flex-col">
                     <span className="font-semibold">{s.movement}</span>
-                    {s.notes ? <span className="text-ink-2">{s.notes}</span> : null}
+                    {s.notes ? <span className="text-ink-2"><Weight text={s.notes} hint={`${s.movement} ${m.name}`} /></span> : null}
                   </span>
                 </li>
               ))}

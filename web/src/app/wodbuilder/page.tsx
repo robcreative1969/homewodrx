@@ -4,7 +4,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
+import { LogPanel } from "@/components/log/LogPanel";
+import { SaveButton } from "@/components/saved/SaveButton";
+import { scoreKindFor } from "@/lib/log";
 import { ExclusiveAll } from "@/components/ExclusiveAll";
+import { chip, segment } from "@/components/account/ui";
+import { UseMyGear } from "./UseMyGear";
 import {
   EQUIPMENT,
   FOCUSES,
@@ -30,10 +35,6 @@ export async function generateMetadata({ searchParams }: PageProps<"/wodbuilder"
   };
 }
 
-const chip =
-  "flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent";
-const segment =
-  "flex h-11 cursor-pointer items-center justify-center rounded-[9px] font-mono text-[15px] font-bold text-ink has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent";
 
 export default async function BuilderPage({ searchParams }: PageProps<"/wodbuilder">) {
   const params = parseBuilderParams(await searchParams);
@@ -53,7 +54,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
         <p className="m-0 text-ink-2">Tell us what you have and how long you&apos;ve got. We&apos;ll build the workout.</p>
       </section>
 
-      {!params ? <PageBanner name="wod-builder" focus="50% 48%" alt="A man in his garage gym choosing between a kettlebell, dumbbells, a jump rope, a box and rings" /> : null}
+      {!params ? <PageBanner name="wod-builder" focus="50% 48%" alt="A man in his garage gym choosing between a squat rack, a kettlebell, dumbbells, a jump rope, a box and rings" /> : null}
 
       {params && !workout ? (
         <p className="m-0 rounded-2xl border border-line bg-surface p-4">
@@ -63,6 +64,9 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
 
       {workout ? (
         <Card title={workout.title} labelledBy="built" aside={<span className="font-mono text-[13px] text-ink-2">{workout.formatLabel} · {workout.minutes} min</span>}>
+          <div className="-mt-1 flex">
+            <SaveButton target={{ kind: "builder", query, workout }} />
+          </div>
           <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
             <div className="flex flex-col"><dt className="text-ink-3">Level</dt><dd className="m-0 font-semibold">{LEVELS.find((l) => l.code === params?.level)?.label}</dd></div>
             <div className="flex flex-col"><dt className="text-ink-3">Focus</dt><dd className="m-0 font-semibold">{params?.focus.map((f) => FOCUSES.find((x) => x.code === f)?.label).join(", ")}</dd></div>
@@ -95,6 +99,8 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
         </Card>
       ) : null}
 
+      {workout ? <LogPanel target={{ source: "builder", title: workout.title, score: scoreKindFor(workout.format), query }} /> : null}
+
       <form id="builder-form" action="/wodbuilder" className="flex flex-col gap-4" aria-labelledby="choices">
         <h2 id="choices" className={workout ? "m-0 mt-2 text-lg font-bold" : "sr-only"}>Your choices</h2>
 
@@ -110,6 +116,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
             ))}
           </div>
           <p className="m-0 text-[13px] text-ink-2">Bodyweight movements are always included.</p>
+          {!params ? <UseMyGear formId="builder-form" /> : null}
         </fieldset>
 
         <fieldset className="m-0 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">

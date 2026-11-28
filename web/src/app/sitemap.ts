@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/stretchbuilder", 0.7),
     page("/timer", 0.6),
     page("/shop", 0.5),
+    page("/help", 0.4),
     page("/contact", 0.3),
     page("/privacy", 0.2),
     page("/terms", 0.2),

@@ -5,7 +5,12 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
+import { LogPanel } from "@/components/log/LogPanel";
+import { SaveButton } from "@/components/saved/SaveButton";
+import { scoreKindFor } from "@/lib/log";
+import { modeFromFormat } from "@/lib/session";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { Weight } from "@/components/weights/Weight";
 import { categoryLabel, categoryParam, equipmentLabels, levelLabel } from "@/lib/labels";
 import {
   getWorkout,
@@ -80,7 +85,10 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
               {categoryLabel(w.category)}
             </Link>
           </nav>
-          <ShareButton title={w.name} />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <SaveButton target={{ kind: "library", slug: w.slug, title: w.name }} />
+            <ShareButton title={w.name} />
+          </div>
         </div>
         <h1 className="m-0 text-[44px] leading-none font-extrabold tracking-tight">{w.name}</h1>
         {w.category === "variation" ? (
@@ -114,7 +122,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
                     <span className="text-lg font-bold">{m.name}</span>
                   )}
                 </span>
-                {load ? <span className="shrink-0 font-mono text-sm text-ink-2">{load}</span> : null}
+                {load ? <span className="shrink-0 font-mono text-sm text-ink-2"><Weight text={load} hint={m.name} /></span> : null}
               </li>
             );
           })}
@@ -131,7 +139,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
 
       {w.scoring_notes ? (
         <Card title="Score" labelledBy="score">
-          {instruction ? <p className="m-0 text-ink-2">{instruction}</p> : null}
+          {instruction ? <p className="m-0 text-ink-2"><Weight text={instruction} /></p> : null}
           {tiers.length ? (
             <dl className="m-0 grid grid-cols-3 gap-2 text-sm">
               {tiers.map((t) => (
@@ -155,9 +163,11 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
         </Card>
       ) : null}
 
+      <LogPanel target={{ source: "library", slug: w.slug, title: w.name, score: scoreKindFor(modeFromFormat(w.format)) }} />
+
       {w.scaling_notes ? (
         <Card title="Scaling" labelledBy="scaling">
-          <p className="m-0 text-[15px]">{w.scaling_notes}</p>
+          <p className="m-0 text-[15px]"><Weight text={w.scaling_notes} /></p>
         </Card>
       ) : null}
 
@@ -165,7 +175,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
         <Card title="Coaching cues" labelledBy="coaching-cues">
           <ol className="m-0 flex flex-col gap-2.5 pl-5 text-[15px]">
             {cues.map((c) => (
-              <li key={c}>{c}</li>
+              <li key={c}><Weight text={c} /></li>
             ))}
           </ol>
         </Card>
@@ -174,7 +184,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
       {w.description ? (
         <section aria-labelledby="about" className="flex flex-col gap-1.5 px-1">
           <h2 id="about" className="m-0 text-lg font-bold">About {w.name}</h2>
-          <p className="m-0 text-[15px] text-ink-2">{w.description}</p>
+          <p className="m-0 text-[15px] text-ink-2"><Weight text={w.description} /></p>
         </section>
       ) : null}
 
@@ -184,7 +194,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
             {w.faqs.map((f) => (
               <details key={f.question} className="border-t border-divider py-3">
                 <summary className="cursor-pointer font-semibold">{f.question}</summary>
-                <p className="m-0 mt-2 text-[15px] text-ink-2">{f.answer}</p>
+                <p className="m-0 mt-2 text-[15px] text-ink-2"><Weight text={f.answer} /></p>
               </details>
             ))}
           </div>
