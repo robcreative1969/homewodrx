@@ -157,7 +157,7 @@ const ACCOUNT_QUESTIONS: QA[] = [
   },
   {
     q: "Who can see my results?",
-    a: "Right now, only you. Your logged workouts, history, saved workouts and gear are private to your account.",
+    a: "Only you. Your logged workouts, history, saved workouts and gear are private to your account.",
   },
   {
     q: "How do I save a workout?",
