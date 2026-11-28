@@ -43,7 +43,7 @@ alter table public.profiles add constraint profile_distance_unit_valid check (di
 update public.profiles p
 set equipment = coalesce((
   select array_agg(distinct m.code order by m.code)
-  from unnest(p.equipment_available) as o(val)
+  from jsonb_array_elements_text(p.equipment_available) as o(val)  -- the old column is a JSON list
   join (values
     ('pull_up_bar', 'pullupbar'), ('kettlebells', 'kettlebell'), ('dumbbells', 'dumbbells'),
     ('barbell', 'barbell'), ('resistance_bands', 'resistancebands'), ('jump_rope', 'jumprope'),
@@ -51,11 +51,13 @@ set equipment = coalesce((
     ('rings', 'rings'), ('slam_ball', 'slamball'), ('rower', 'rower'), ('bike', 'airbike')
   ) as m(old_code, code) on m.old_code = o.val
 ), '{}')
-where p.equipment is null and p.equipment_available is not null and cardinality(p.equipment_available) > 0;
+where p.equipment is null
+  and (case when jsonb_typeof(p.equipment_available) = 'array' then jsonb_array_length(p.equipment_available) else 0 end) > 0;
 
 update public.profiles
 set weight_unit = 'kg', distance_unit = 'km'
-where preferred_units = 'metric' and weight_unit = 'lb' and distance_unit = 'mi';
+where preferred_units::text in ('metric', '"metric"') and  -- works whether the old column is text or JSON
+  weight_unit = 'lb' and distance_unit = 'mi';
 
 -- 3. Own-row-only updates -----------------------------------------------------------
 alter table public.profiles enable row level security;
