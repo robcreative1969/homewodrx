@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { repsForRound, type Session } from "@/lib/session";
 import { LogPanel } from "@/components/log/LogPanel";
+import { Weight } from "@/components/weights/Weight";
 
 type Status = "ready" | "countdown" | "running" | "paused" | "done";
 
@@ -249,7 +250,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                     <span className="mr-2 font-mono text-accent-text">{r.reps.join("-")}</span>
                     {r.name}
                   </span>
-                  {r.load ? <span className="shrink-0 font-mono text-sm text-ink-2">{r.load}</span> : null}
+                  {r.load ? <span className="shrink-0 font-mono text-sm text-ink-2"><Weight text={r.load} hint={r.name} /></span> : null}
                 </div>
               ))}
             </div>
@@ -336,7 +337,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                     </span>
                   )}
                 </div>
-                {current.load ? <span className="font-mono text-[15px] text-ink-2">{current.load}</span> : null}
+                {current.load ? <span className="font-mono text-[15px] text-ink-2"><Weight text={current.load} hint={current.name} /></span> : null}
               </div>
             ) : null}
 

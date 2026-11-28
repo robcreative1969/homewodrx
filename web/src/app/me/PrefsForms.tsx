@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { EQUIPMENT } from "@/lib/builderOptions";
 import { cleanEquipment, type DistanceUnit, type WeightUnit } from "@/lib/prefs";
 import { chip, FormError, label, secondaryButton, segment } from "@/components/account/ui";
+import { setWeightUnit } from "@/components/weights/Weight";
 
 function useSave() {
   const router = useRouter();
@@ -20,6 +21,7 @@ function useSave() {
     const { error: err } = await createClient().from("profiles").update(changes).eq("id", userId);
     setBusy(false);
     if (err) return setError("That didn't save. Try again.");
+    if (changes.weight_unit === "kg" || changes.weight_unit === "lb") setWeightUnit(changes.weight_unit);
     setSaved(true);
     router.refresh();
   }

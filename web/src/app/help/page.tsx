@@ -163,7 +163,7 @@ const ACCOUNT_QUESTIONS: QA[] = [
   },
   {
     q: "What do Your gear and Units do?",
-    a: "On your [account page](/me), tick the gear you have and the WOD Builder starts with it ticked. Units sets miles or kilometers for the distances you log.",
+    a: "On your [account page](/me), tick the gear you have and the WOD Builder starts with it ticked. Units shows workout weights in lb or kg, and sets miles or kilometers for the distances you log.",
   },
   {
     q: "How do I delete my account?",
