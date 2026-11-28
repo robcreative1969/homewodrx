@@ -200,3 +200,41 @@ export function consistency(entries: LogEntry[], today = localDay()): Consistenc
     totalEntries: entries.length,
   };
 }
+
+/** Which workout an entry belongs to, for comparing scores. Activities and unlinked entries have none. */
+function workoutKey(e: LogEntry): string | null {
+  if (e.source === "library" && e.benchmark_slug) return `library:${e.benchmark_slug}`;
+  if (e.source === "daily20" && e.daily20_date) return `daily20:${e.daily20_date}`;
+  if (e.source === "builder" && e.builder_query) return `builder:${e.builder_query}`;
+  return null;
+}
+
+/** How an entry was scored, read from the fields it filled in. */
+function scoreKindOf(e: LogEntry): ScoreKind | null {
+  if (e.score_seconds != null) return "time";
+  if (e.score_rounds != null) return "rounds";
+  if (e.score_reps != null) return "reps";
+  return null;
+}
+
+/**
+ * The ids of entries that are the best score for their workout, for the Best label in History.
+ * Only where a workout has two or more scored entries, so a first try isn't labelled.
+ */
+export function bestEntryIds(entries: LogEntry[]): Set<string> {
+  const groups = new Map<string, LogEntry[]>();
+  for (const e of entries) {
+    const key = workoutKey(e);
+    const kind = scoreKindOf(e);
+    if (!key || !kind) continue;
+    const k = `${key}|${kind}`;
+    groups.set(k, [...(groups.get(k) ?? []), e]);
+  }
+  const ids = new Set<string>();
+  for (const [k, list] of groups) {
+    if (list.length < 2) continue;
+    const best = bestEntry(list, k.split("|").pop() as ScoreKind);
+    if (best) ids.add(best.id);
+  }
+  return ids;
+}

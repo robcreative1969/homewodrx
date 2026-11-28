@@ -8,6 +8,7 @@ import { Card } from "@/components/Card";
 import { secondaryButton } from "@/components/account/ui";
 import {
   addDays,
+  bestEntryIds,
   consistency,
   entryHref,
   entrySummary,
@@ -44,6 +45,7 @@ export function HistoryView({ entries }: { entries: LogEntry[] }) {
 function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   const router = useRouter();
   const stats = useMemo(() => consistency(entries, today), [entries, today]);
+  const bests = useMemo(() => bestEntryIds(entries), [entries]);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [shown, setShown] = useState(PAGE);
   const [logging, setLogging] = useState(false);
@@ -199,7 +201,12 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
                         ) : (
                           <span className="font-bold">{entryTitle(e)}</span>
                         )}
-                        <span className="font-mono text-sm text-ink-2">{entrySummary(e)}</span>
+                        <span className="flex flex-wrap items-center gap-2 font-mono text-sm text-ink-2">
+                          {entrySummary(e)}
+                          {bests.has(e.id) ? (
+                            <span className="rounded-full bg-accent px-2 py-0.5 font-sans text-xs font-bold text-accent-ink">Best</span>
+                          ) : null}
+                        </span>
                         {e.notes ? <span className="text-sm text-ink-2">{e.notes}</span> : null}
                       </span>
                       <button
