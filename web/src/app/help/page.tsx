@@ -28,12 +28,12 @@ const AREAS: Area[] = [
   },
   {
     title: "WOD Builder",
-    text: "Tick the gear you have, pick a time, focus, format and level, and it builds a workout to match.",
+    text: "Tick the gear you have, choose how long you want to train, then pick a focus, format and level. It builds a workout to match.",
     links: [{ href: "/wodbuilder", label: "Build a workout" }],
   },
   {
     title: "Workout mode and the WOD Timer",
-    text: "Tap Start Timer on a workout to follow it with a big clock and beeps. The WOD Timer works on its own for any workout.",
+    text: "Tap Start Timer on a workout to follow it on a big clock. A 3-2-1 countdown gets you started, and sound cues tell you when each round starts and when to rest, so you don't have to watch the screen. The WOD Timer works on its own for any workout.",
     links: [{ href: "/timer", label: "Open the WOD Timer" }],
   },
   {
@@ -46,7 +46,7 @@ const AREAS: Area[] = [
   },
   {
     title: "Stretches",
-    text: "Stretches with hold times for each level, ready-made routines, and the Stretch Builder for a routine that fits your time.",
+    text: "Stretches with hold times for each level, ready-made routines, and the Stretch Builder for a routine that fits your time and goals.",
     links: [
       { href: "/stretches", label: "Stretches" },
       { href: "/stretch-routines", label: "Stretch routines" },
@@ -54,18 +54,20 @@ const AREAS: Area[] = [
     ],
   },
   {
-    title: "Blog and search",
-    text: "Guides on strategy, scaling and training at home. Search finds workouts, movements, stretches, gear and posts.",
-    links: [
-      { href: "/blog", label: "Blog" },
-      { href: "/search", label: "Search" },
-    ],
+    title: "Blog",
+    text: "Guides on strategy, scaling and training at home.",
+    links: [{ href: "/blog", label: "Read the blog" }],
+  },
+  {
+    title: "Search",
+    text: "Find any workout, movement, stretch, piece of gear or blog post.",
+    links: [{ href: "/search", label: "Search the site" }],
   },
 ];
 
 const ACCOUNT_AREA: Area = {
   title: "Your free account",
-  text: "Mark workouts as done, log other activities, save workouts, and see your history and streak. Your account page holds your gear and units.",
+  text: "Track your training and see your progress. Log any workout with your time or score, and see your best the next time you do it. Log runs, rides and walks too. Your history shows every day you trained and how many weeks in a row you've kept it up. Save workouts to come back to, and set your gear once so the WOD Builder starts with it.",
   links: [
     { href: "/signup", label: "Sign up" },
     { href: "/login", label: "Log in" },
@@ -108,11 +110,11 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "How does the WOD Builder work?",
-    a: "Tick your gear, then pick a time from 10 to 60 minutes, one or more focus areas, a format and a level. Tap Build my workout. Change any choice and tap Build with these choices for a new one.",
+    a: "Tick your gear, then choose how long to train (10 to 60 minutes), one or more focus areas, a format and a level. Tap Build my workout. Change any choice and tap Build with these choices for a new one.",
   },
   {
     q: "How does workout mode work?",
-    a: "Tap Start Timer on a workout or Start The Daily 20. You get a big clock, each movement in turn and a 3-2-1 countdown. Tap the sound button to turn the beeps off.",
+    a: "Tap Start Timer on a workout or Start The Daily 20. You get a big clock, each movement in turn and a 3-2-1 countdown. Sound cues mark each new round and rest. Tap the sound button to turn them off.",
   },
   {
     q: "How does the Stretch Builder work?",
