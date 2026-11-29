@@ -29,6 +29,7 @@ const TILES: Shot[][] = [
     s("gobletsquat-apartment", "Apartment", "A woman doing a kettlebell goblet squat in her apartment"),
     s("sled-box", "Box", "A man pushing a sled at a CrossFit box"),
     s("thruster-garage", "Garage", "A man pressing a barbell overhead in a garage gym"),
+    s("boxjump-box", "Box", "A woman landing a box jump at a CrossFit box"),
     s("stepup-club", "Health club", "A man doing dumbbell step-ups onto a box in a health club"),
   ],
   [
