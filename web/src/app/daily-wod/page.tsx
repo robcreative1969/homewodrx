@@ -42,18 +42,27 @@ export default async function DailyPage({ searchParams }: PageProps<"/daily-wod"
         <div className="flex items-center gap-1.5">
           {wod ? <SaveButton target={{ kind: "daily20", date: wod.date, title: "The Daily 20" }} /> : null}
           <ShareButton title="The Daily 20 on HomeWODRx" />
-          <nav aria-label="Other days" className="flex gap-1.5">
-            <Link href={`/daily-wod?date=${shiftDate(date, -1)}`} aria-label="Previous day" className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-            </Link>
-            {!isToday ? (
-              <Link href={shiftDate(date, 1) >= today ? "/daily-wod" : `/daily-wod?date=${shiftDate(date, 1)}`} aria-label="Next day" className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-              </Link>
-            ) : null}
-          </nav>
         </div>
       </div>
+
+      {/* Labelled, so past workouts are easy to find (Rob, Nov 28: the bare arrows weren't obvious). */}
+      <nav aria-label="Other days" className="flex flex-wrap gap-2">
+        <Link href={`/daily-wod?date=${shiftDate(date, -1)}`} className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[15px] font-semibold text-ink no-underline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          Previous day
+        </Link>
+        {!isToday ? (
+          <>
+            <Link href={shiftDate(date, 1) >= today ? "/daily-wod" : `/daily-wod?date=${shiftDate(date, 1)}`} className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[15px] font-semibold text-ink no-underline">
+              Next day
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </Link>
+            <Link href="/daily-wod" className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[15px] font-semibold text-accent-text no-underline">
+              Back to today
+            </Link>
+          </>
+        ) : null}
+      </nav>
 
       <PageBanner name="daily-20" focus="50% 38%" alt="A woman doing a kettlebell squat in her living room at sunrise" />
       <p className="m-0 text-[15px] text-ink-2">
