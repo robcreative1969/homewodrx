@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Card } from "@/components/Card";
 import { primaryButton, secondaryButton } from "@/components/account/ui";
@@ -7,19 +8,28 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = {
   title: "Free account",
   description:
-    "What a free HomeWODRx account adds: log your workouts, see your best, track your history and streak, save workouts, set your gear and earn challenge badges.",
+    "What a free HomeWODRx account adds: log every workout, chase your PRs, build a training streak, save favorites, set your gear and earn challenge badges.",
   alternates: { canonical: "https://homewodrx.com/free-account" },
 };
 
 // Features and benefits, not how-to steps (Rob, Nov 29). Only features that exist today;
 // add a row when a new account feature ships.
-const FEATURES: { title: string; text: string }[] = [
-  { title: "Log every workout", text: "Workouts, runs, rides, rows and more, all in one log." },
-  { title: "Watch yourself improve", text: "Your scores over time, with your best on every workout." },
-  { title: "Your training history", text: "Every day you trained, and a weekly streak to keep going." },
+const FEATURES: { title: string; text: ReactNode }[] = [
+  { title: "Log every workout", text: "From the WOD to your weekend run, log it all." },
+  { title: "Chase your PRs", text: "See your past scores on every workout and know the number to beat." },
+  { title: "Build consistency", text: "See the days you trained at a glance, and keep your streak going week after week." },
   { title: "Save your favorites", text: "Keep the workouts you love ready for next time." },
-  { title: "Built around your gear", text: "Set your equipment and units once. The WOD Builder starts with what you have." },
-  { title: "Challenges and badges", text: "Take on challenges like The December Challenge and earn badges along the way." },
+  { title: "Built around your gear", text: "Enter your equipment and unit preferences to build workouts tailored to you." },
+  {
+    title: "Challenges and badges",
+    text: (
+      <>
+        Take on challenges like{" "}
+        <Link href="/challenge" className="font-semibold text-accent-text">The December Challenge</Link> and earn
+        badges along the way.
+      </>
+    ),
+  },
 ];
 
 export default async function FreeAccountPage() {
