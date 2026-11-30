@@ -65,7 +65,7 @@ export default async function AccomplishmentsPage() {
                 const earned = p.count >= t.count;
                 return (
                   <li key={t.count} className="flex items-center gap-4 border-t border-divider py-3 first:border-t-0 first:pt-0">
-                    <BadgeMark count={t.count} earned={earned} />
+                    <BadgeMark count={t.count} tag={c.badgeTag} earned={earned} />
                     <span className="flex flex-col">
                       <span className="font-bold">{t.name}</span>
                       <span className="text-sm text-ink-2">

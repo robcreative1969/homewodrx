@@ -139,7 +139,7 @@ export default async function ChallengePage() {
             const earned = progress.count >= t.count;
             return (
               <li key={t.count} className="flex items-center gap-4 border-t border-divider py-3 first:border-t-0 first:pt-0">
-                <BadgeMark count={t.count} earned={user ? earned : false} />
+                <BadgeMark count={t.count} tag={c.badgeTag} earned={user ? earned : false} />
                 <span className="flex flex-col">
                   <span className="font-bold">{t.name}</span>
                   <span className="text-sm text-ink-2">{user && earned ? "Earned" : t.note}</span>

@@ -15,8 +15,10 @@ export type Challenge = {
   /** "2026-12" */
   month: string;
   title: string;
-  /** The short name used in History and on badges: "December 2026". */
+  /** The short name used in History and headings: "December 2026". */
   label: string;
+  /** The tag printed on the badge itself: "DEC ’26". */
+  badgeTag: string;
   first: string;
   last: string;
   days: number;
@@ -28,6 +30,12 @@ function lastDayOf(month: string) {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 
+function badgeTagFor(month: string) {
+  const [y, m] = month.split("-").map(Number);
+  const abbr = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+  return `${abbr.toUpperCase()} \u2019${String(y).slice(2)}`;
+}
+
 function monthChallenge(month: string, title: string, label: string): Challenge {
   const days = lastDayOf(month);
   return {
@@ -35,6 +43,7 @@ function monthChallenge(month: string, title: string, label: string): Challenge 
     month,
     title,
     label,
+    badgeTag: badgeTagFor(month),
     first: `${month}-01`,
     last: `${month}-${String(days).padStart(2, "0")}`,
     days,
