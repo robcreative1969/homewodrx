@@ -73,7 +73,10 @@ export function PreferencesForm() {
 
   if (missing) return <p role="alert" className="m-0 text-ink-2">This page needs the link from one of your HomeWODRx emails. Or email hello@homewodrx.com and we&apos;ll sort it out.</p>;
   if (state.kind === "loading") return <p className="m-0 text-ink-2">Loading…</p>;
-  if (state.kind === "error") return <p role="alert" className="m-0 text-ink-2">{state.message} Or email hello@homewodrx.com and we&apos;ll sort it out.</p>;
+  if (state.kind === "error") {
+    const help = state.message.includes("hello@homewodrx.com") ? "" : " If it keeps happening, email hello@homewodrx.com.";
+    return <p role="alert" className="m-0 text-ink-2">{state.message}{help}</p>;
+  }
   if (state.kind === "gone") {
     return (
       <>
