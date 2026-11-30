@@ -45,6 +45,8 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
     mainEntityOfPage: `https://homewodrx.com/blog/${post.slug}`,
   };
 
+  const [bodyStart, bodyEnd] = splitBeforeSection(post.bodyHtml, 3);
+
   return (
     <article className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-5 pb-8 [&>*]:max-w-3xl">
       <script
@@ -88,8 +90,15 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         </details>
       ) : null}
 
-      {/* Imported from the old site by scripts/import-blog.mjs; written by Rob, not visitors. */}
-      <div className="article-body" dangerouslySetInnerHTML={{ __html: post.bodyHtml }} />
+      {/* Imported from the old site by scripts/import-blog.mjs; written by Rob, not visitors.
+          The email sign-up sits before the third section, where readers still are (the end of a page is rarely reached). */}
+      <div className="article-body" dangerouslySetInnerHTML={{ __html: bodyStart }} />
+      {bodyEnd ? (
+        <>
+          <EmailSignup source="blog" title="Get new posts by email" text="Guides and training advice when they're published. Free; unsubscribe anytime." />
+          <div className="article-body" dangerouslySetInnerHTML={{ __html: bodyEnd }} />
+        </>
+      ) : null}
 
       <div className="flex items-center gap-3 border-t border-divider pt-4">
         <span className="text-[15px] font-semibold text-ink-2">Found this useful? Pass it on.</span>
@@ -103,8 +112,6 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           ))}
         </ul>
       ) : null}
-
-      <EmailSignup source="blog" title="Get new posts by email" text="Guides and training advice when they're published. Free; unsubscribe anytime." />
 
       {related.length ? (
         <section aria-labelledby="keep-reading" className="flex flex-col gap-2.5 border-t border-line pt-5">
@@ -129,4 +136,14 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
       ) : null}
     </article>
   );
+}
+
+/** Splits article HTML just before its nth <h2>, or returns it whole if it has fewer sections. */
+function splitBeforeSection(html: string, n: number): [string, string] {
+  let at = -1;
+  for (let i = 0; i < n; i++) {
+    at = html.indexOf("<h2", at + 1);
+    if (at === -1) return [html, ""];
+  }
+  return [html.slice(0, at), html.slice(at)];
 }
