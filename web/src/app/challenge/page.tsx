@@ -156,7 +156,7 @@ export default async function ChallengePage() {
 
       <Card title="How it works" labelledBy="rules">
         <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
-          <li>Any {c.label.split(" ")[0]} Daily 20 counts. Missed a day? Do it later in the month.</li>
+          <li>Any {c.label.split(" ")[0]} Daily 20 counts. Missed a day? You can still catch up.</li>
           <li>Tap Mark as done on the Daily 20 to log it. Each day counts once.</li>
           <li>Log them by {formatLongDate(c.last)}.</li>
         </ul>
