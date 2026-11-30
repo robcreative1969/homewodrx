@@ -9,6 +9,12 @@ export const dynamic = "force-dynamic";
 
 type Subscriber = { id: string; email: string; source: string | null; subscribed_at: string };
 
+// Plain names for the sign-up box each address came from.
+const SOURCE_LABELS: Record<string, string> = {
+  homepage_digest: "Home page – Daily 20 email",
+  blog: "Blog emails",
+};
+
 export default async function EmailPage() {
   const { supabase } = await requireAdmin();
   const [subs, members] = await Promise.all([
@@ -51,7 +57,7 @@ export default async function EmailPage() {
               <thead>
                 <tr className="text-left text-ink-3">
                   <th className="py-2 pr-3 font-semibold">Email</th>
-                  <th className="py-2 pr-3 font-semibold">From</th>
+                  <th className="py-2 pr-3 font-semibold">Signed up for</th>
                   <th className="py-2 font-semibold">Signed up</th>
                 </tr>
               </thead>
@@ -59,7 +65,7 @@ export default async function EmailPage() {
                 {list.map((s) => (
                   <tr key={s.id} className="border-t border-divider">
                     <td className="py-2 pr-3 select-all">{s.email}</td>
-                    <td className="py-2 pr-3 text-ink-2">{s.source ?? "—"}</td>
+                    <td className="py-2 pr-3 text-ink-2">{s.source ? (SOURCE_LABELS[s.source] ?? s.source) : "—"}</td>
                     <td className="py-2 tabular-nums">{new Date(s.subscribed_at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })}</td>
                   </tr>
                 ))}
