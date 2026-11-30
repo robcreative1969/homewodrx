@@ -48,7 +48,9 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
   const [bodyStart, bodyEnd] = splitBeforeSection(post.bodyHtml, 3);
 
   return (
-    <article className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-5 pb-8 [&>*]:max-w-3xl">
+    // Wide screens: the article plus a sticky email sign-up beside it. Phones: the sign-up sits inside the article.
+    <article className="mx-auto max-w-5xl px-4 pt-5 pb-8 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-10">
+      <div className="flex min-w-0 flex-col gap-5">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleData).replace(/</g, "\\u003c") }}
@@ -95,7 +97,9 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
       <div className="article-body" dangerouslySetInnerHTML={{ __html: bodyStart }} />
       {bodyEnd ? (
         <>
-          <EmailSignup source="blog" title="Get new posts by email" text="Guides and training advice when they're published. Free; unsubscribe anytime." />
+          <div className="lg:hidden">
+            <EmailSignup source="blog" title="Get new posts by email" text="Guides and training advice when they're published. Free; unsubscribe anytime." />
+          </div>
           <div className="article-body" dangerouslySetInnerHTML={{ __html: bodyEnd }} />
         </>
       ) : null}
@@ -134,6 +138,11 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           </div>
         </section>
       ) : null}
+      </div>
+
+      <aside aria-label="Get new posts by email" className="sticky top-24 hidden lg:block">
+        <EmailSignup source="blog" idSuffix="-side" stacked title="Get new posts by email" text="Guides and training advice when they're published. Free; unsubscribe anytime." />
+      </aside>
     </article>
   );
 }

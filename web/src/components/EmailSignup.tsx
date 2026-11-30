@@ -29,7 +29,9 @@ function loadTurnstile(): Promise<Turnstile> {
  * Sign-up for the Daily 20 email (or blog emails). Goes through the "subscribe" Edge
  * Function, which checks the human-check token before saving anything.
  */
-export function EmailSignup({ source, title, text }: { source: "homepage_digest" | "blog"; title: string; text: string }) {
+export function EmailSignup({ source, title, text, idSuffix = "", stacked = false }: { source: "homepage_digest" | "blog"; title: string; text: string; idSuffix?: string; stacked?: boolean }) {
+  // idSuffix keeps ids unique when a page has two copies (one shown on phones, one on wide screens).
+  const id = `${source}${idSuffix}`;
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ kind: "idle" | "busy" | "ok" | "error"; message?: string }>({ kind: "idle" });
 
@@ -75,17 +77,17 @@ export function EmailSignup({ source, title, text }: { source: "homepage_digest"
   }
 
   return (
-    <section aria-labelledby={`signup-${source}`} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
+    <section aria-labelledby={`signup-${id}`} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
       <div className="flex flex-col gap-1">
-        <h2 id={`signup-${source}`} className="m-0 text-lg font-bold">{title}</h2>
+        <h2 id={`signup-${id}`} className="m-0 text-lg font-bold">{title}</h2>
         <p className="m-0 text-[15px] text-ink-2">{text}</p>
       </div>
       {state.kind === "ok" ? (
         <p role="status" className="m-0 font-semibold">{state.message}</p>
       ) : (
-        <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row">
-          <label htmlFor={`email-${source}`} className="sr-only">Email address</label>
-          <input id={`email-${source}`} name="email" type="email" required autoComplete="email" placeholder="you@email.com" className="h-12 min-w-0 flex-1 rounded-xl border-[1.5px] border-chip-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-3" />
+        <form onSubmit={onSubmit} className={`flex flex-col gap-2 ${stacked ? "" : "sm:flex-row"}`}>
+          <label htmlFor={`email-${id}`} className="sr-only">Email address</label>
+          <input id={`email-${id}`} name="email" type="email" required autoComplete="email" placeholder="you@email.com" className="h-12 min-w-0 flex-1 rounded-xl border-[1.5px] border-chip-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-3" />
           <button type="submit" disabled={state.kind === "busy"} className="h-12 rounded-xl bg-accent px-5 font-bold text-accent-ink disabled:opacity-60">
             {state.kind === "busy" ? "Signing up…" : "Sign up free"}
           </button>
