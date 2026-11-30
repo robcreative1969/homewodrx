@@ -28,7 +28,7 @@ function describe(w: WeekActivity, isThisWeek: boolean) {
 const MAX = 7;
 const H = 140; // px for 7 days
 
-export function WeeklyChart({ weeks }: { weeks: WeekActivity[] }) {
+export function WeeklyChart({ weeks, onPickWeek }: { weeks: WeekActivity[]; onPickWeek: (monday: string) => void }) {
   const [active, setActive] = useState<number | null>(null);
   const totals = weeks.map((w) => w.workoutDays + w.activityDays);
   const avg = totals.reduce((a, b) => a + b, 0) / weeks.length;
@@ -52,22 +52,27 @@ export function WeeklyChart({ weeks }: { weeks: WeekActivity[] }) {
         {describe(weeks[shown], shown === last)}
       </p>
 
-      <div className="relative" aria-hidden="true">
+      <div className="relative">
         {/* A recessive guide at 7 days, behind the bars. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-line" />
-        <span className="pointer-events-none absolute -top-2 right-0 bg-surface pl-1 font-mono text-[11px] text-ink-3">7</span>
+        <span aria-hidden="true" className="pointer-events-none absolute -top-2 right-0 bg-surface pl-1 font-mono text-[11px] text-ink-3">7</span>
         <div className="relative flex items-end gap-1.5 border-b border-chip-line" style={{ height: H }}>
           {weeks.map((w, i) => {
             const workoutH = (w.workoutDays / MAX) * H;
             const activityH = (w.activityDays / MAX) * H;
             const on = shown === i;
             return (
-              <div
+              <button
                 key={w.week}
-                className="flex h-full flex-1 cursor-default flex-col justify-end"
+                type="button"
+                disabled={!(w.workoutDays + w.activityDays)}
+                aria-label={w.workoutDays + w.activityDays ? `${describe(w, i === last)}. Show this week in your log` : describe(w, i === last)}
+                className="flex h-full flex-1 flex-col justify-end rounded-t-[4px] border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-default"
                 onPointerEnter={() => setActive(i)}
                 onPointerLeave={() => setActive(null)}
-                onClick={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onBlur={() => setActive(null)}
+                onClick={() => onPickWeek(w.week)}
               >
                 <div className={`flex flex-col gap-[2px] transition-opacity ${active !== null && !on ? "opacity-45" : ""}`}>
                   {w.activityDays ? <div className="rounded-t-[4px] bg-chart-2" style={{ height: activityH - 1 }} /> : null}
@@ -75,11 +80,11 @@ export function WeeklyChart({ weeks }: { weeks: WeekActivity[] }) {
                     <div className={`bg-accent ${w.activityDays ? "" : "rounded-t-[4px]"}`} style={{ height: workoutH - (w.activityDays ? 1 : 0) }} />
                   ) : null}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
-        <div className="mt-1 flex justify-between font-mono text-[11px] text-ink-3">
+        <div className="mt-1 flex justify-between font-mono text-[11px] text-ink-3" aria-hidden="true">
           <span>{weekLabel(weeks[0].week)}</span>
           <span>This week</span>
         </div>
@@ -97,6 +102,8 @@ export function WeeklyChart({ weeks }: { weeks: WeekActivity[] }) {
           </span>
         ) : null}
       </div>
+
+      <p className="m-0 text-sm text-ink-2">Tap a bar to see that week in your log.</p>
 
       <table className="sr-only">
         <caption>Days trained each week, last {weeks.length} weeks</caption>

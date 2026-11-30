@@ -70,6 +70,13 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
     setPicked({ day }); // a new object, so tapping the same day again re-runs the jump
   }
 
+  /** Chart tap: jump to the newest logged day in that week (Monday to Sunday). */
+  function pickWeek(monday: string) {
+    const sunday = addDays(monday, 6);
+    const day = days.find((d) => d >= monday && d <= sunday);
+    if (day) pick(day);
+  }
+
   useEffect(() => {
     if (!picked) return;
     const el = document.getElementById(`day-${picked.day}`);
@@ -136,7 +143,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
         </dl>
       </Card>
 
-      <WeeklyChart weeks={weeks} />
+      <WeeklyChart weeks={weeks} onPickWeek={pickWeek} />
 
       {logging ? (
         <ActivityForm
