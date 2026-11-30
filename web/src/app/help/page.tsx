@@ -92,6 +92,10 @@ const QUESTIONS: QA[] = [
     a: "A stretch routine of about 10 minutes that pairs with The Daily 20. It changes every day and each day targets a different area, so over a week you cover your whole body. Do it after The Daily 20, or on its own on a rest day.",
   },
   {
+    q: "What is The December Challenge?",
+    a: "Do 20 Daily 20s in December. Any December Daily 20 counts, so a missed day can be done later in the month. Log each one by December 31. With a free account you earn badges at 10, 20 and all 31. See [The December Challenge](/challenge).",
+  },
+  {
     q: "Can I receive an email notification for The Daily 20?",
     a: "Yes. Enter your email under Get the Daily 20 by email on the [home page](/). Each morning you get that day's workout and stretch routine in your inbox. It's free.",
   },
@@ -154,6 +158,10 @@ const ACCOUNT_QUESTIONS: QA[] = [
   {
     q: "What does History show?",
     a: "Every workout and activity you've logged, a calendar of the days you trained and your streak. The streak counts weeks in a row with at least one logged day. You can delete any entry.",
+  },
+  {
+    q: "Where do I see my badges?",
+    a: "On [Accomplishments](/accomplishments), in your account menu. Every challenge badge you earn is kept there.",
   },
   {
     q: "Who can see my results?",

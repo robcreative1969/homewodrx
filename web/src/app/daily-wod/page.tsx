@@ -10,6 +10,7 @@ import { scoreKindFor } from "@/lib/log";
 import { levelLabel } from "@/lib/labels";
 import { bodyFocusLabel, formatLongDate, getDaily10, getDaily20, isDateString, todayEastern } from "@/lib/daily";
 import { movementLinker } from "@/lib/workouts";
+import { currentChallenge } from "@/lib/challenges";
 
 export const metadata: Metadata = {
   title: "The Daily 20 and The Daily 10",
@@ -31,6 +32,9 @@ export default async function DailyPage({ searchParams }: PageProps<"/daily-wod"
   const isToday = date === today;
   const [wod, stretch, linkFor] = await Promise.all([getDaily20(date), getDaily10(date), movementLinker()]);
   const goHref = isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`;
+  // Point to the monthly challenge while it's running, and in the week before it starts.
+  const challenge = currentChallenge(today);
+  const showChallenge = today <= challenge.last && shiftDate(today, 7) >= challenge.first;
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-28">
@@ -96,6 +100,16 @@ export default async function DailyPage({ searchParams }: PageProps<"/daily-wod"
           </ul>
           <p className="m-0 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[15px]"><strong>Score:</strong> {wod.scoring}</p>
         </Card>
+      ) : null}
+
+      {showChallenge ? (
+        <Link href="/challenge" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-[18px] py-3 text-ink no-underline">
+          <span className="flex flex-col">
+            <span className="font-bold">{challenge.title}</span>
+            <span className="text-sm text-ink-2">Do 20 Daily 20s in {challenge.label.split(" ")[0]}. Missed days can be caught up.</span>
+          </span>
+          <span aria-hidden="true" className="text-ink-2">›</span>
+        </Link>
       ) : null}
 
       {wod ? <LogPanel target={{ source: "daily20", date: wod.date, title: "The Daily 20", score: scoreKindFor(wod.format) }} /> : null}

@@ -37,6 +37,10 @@ export default async function MePage() {
         Your workouts
         <span aria-hidden="true" className="text-ink-2">›</span>
       </Link>
+      <Link href="/accomplishments" className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-surface px-[18px] text-[17px] font-bold text-ink no-underline">
+        Accomplishments
+        <span aria-hidden="true" className="text-ink-2">›</span>
+      </Link>
 
       <Card title="Your gear" labelledBy="gear">
         <p className="m-0 text-[15px] text-ink-2">The WOD Builder starts with this ticked.</p>

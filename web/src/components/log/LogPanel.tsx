@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { CHALLENGES } from "@/lib/challenges";
 import { field, FormError, label, primaryButton, secondaryButton } from "@/components/account/ui";
 import {
   bestEntry,
@@ -144,6 +145,11 @@ export function LogPanel({
   }
 
   const best = bestEntry(entries, target.score);
+  // A Daily 20 from a challenge month, logged in time, counts toward that challenge.
+  const challenge =
+    target.source === "daily20"
+      ? CHALLENGES.find((c) => target.date >= c.first && target.date <= c.last && (date || localDay()) <= c.last)
+      : undefined;
   const recent = entries.slice(0, 3);
 
   if (userId === undefined) return <div className="min-h-[120px]" aria-hidden="true" />;
@@ -177,6 +183,12 @@ export function LogPanel({
         <div className="flex flex-col gap-3">
           <p role="status" className="m-0 rounded-xl border border-line bg-surface-muted p-3.5 text-[15px]">
             Logged{date === localDay() ? " for today" : ` for ${shortDate(date)}`}. Nice work.
+            {challenge ? (
+              <>
+                {" "}It counts toward{" "}
+                <Link href="/challenge" className="font-semibold text-accent-text">{challenge.title}</Link>.
+              </>
+            ) : null}
           </p>
           <div className="flex gap-2">
             <Link href="/history" className={primaryButton}>See your history</Link>

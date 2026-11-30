@@ -22,6 +22,10 @@ export function MoreAccount() {
           Your workouts
           <span aria-hidden="true" className="text-ink-2">›</span>
         </Link>
+        <Link href="/accomplishments" className={row}>
+          Accomplishments
+          <span aria-hidden="true" className="text-ink-2">›</span>
+        </Link>
         <Link href="/me" className={row}>
           Your account
           <span aria-hidden="true" className="text-ink-2">›</span>
