@@ -3,7 +3,7 @@
 // Rules (Rob, Nov 29 2026):
 //   - Any Daily 20 from the challenge month counts, as long as it's logged by the
 //     month's last day. Missed days can be caught up; each date counts once.
-//   - Three badges: 10, 20 and every day of the month.
+//   - Three badges: 10, 20 and 30.
 //   - Progress is read from the Daily 20s a member has logged, so nothing extra is
 //     stored and days logged before the challenge page went live still count.
 //   - Nobody sees anyone else's progress, and the page never shows how many joined.
@@ -50,7 +50,8 @@ function monthChallenge(month: string, title: string, label: string): Challenge 
     tiers: [
       { count: 10, name: "10 Daily 20s", note: "A strong start" },
       { count: 20, name: "20 Daily 20s", note: "The challenge goal" },
-      { count: days, name: `All ${days}`, note: "Every Daily 20 of the month" },
+      // 30, not every day (Rob, Nov 29): a top goal without requiring a perfect month.
+      { count: Math.min(30, days), name: `${Math.min(30, days)} Daily 20s`, note: "Nearly every day" },
     ],
   };
 }

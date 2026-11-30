@@ -58,7 +58,7 @@ export default async function AccomplishmentsPage() {
             key={c.slug}
             title={c.title}
             labelledBy={`ch-${c.slug}`}
-            aside={<span className="font-mono text-[13px] text-ink-2">{p.count} of {c.days}</span>}
+            aside={<span className="font-mono text-[13px] text-ink-2">{p.count} done</span>}
           >
             <ul className="m-0 flex list-none flex-col p-0">
               {c.tiers.map((t) => {
