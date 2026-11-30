@@ -30,6 +30,7 @@ const IMAGES: Record<string, BlogImage> = {
   "how-to-scale-wods": { alt: "A young woman and an older man doing the same front squat at different loads" },
   "kettlebell-only-wods": { alt: "A woman swinging a kettlebell on an apartment balcony" },
   "learning-double-unders": { alt: "A man jumping rope on a driveway" },
+  "morning-vs-evening-training": { alt: "A woman rowing on an indoor rower in her garage gym at dawn, with the garage door open to a quiet street" },
   "murph-history-strategy-scaling": { alt: "Sailors man the rails of the destroyer USS Michael Murphy at its commissioning", credit: "U.S. Navy photo" },
   "named-benchmark-wods-guide": { alt: "Chalked hands gripping a barbell" },
   "programming-a-lighter-week": { alt: "A woman pedaling easily on an air bike" },
