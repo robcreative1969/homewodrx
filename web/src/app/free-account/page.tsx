@@ -11,41 +11,34 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://homewodrx.com/free-account" },
 };
 
-// Only features that exist today. Add a row here when a new account feature ships.
+// Features and benefits, not how-to steps (Rob, Nov 29). Only features that exist today;
+// add a row when a new account feature ships.
 const FEATURES: { title: string; text: string }[] = [
   {
-    title: "Log any workout",
-    text: "Tap Mark as done on a workout, The Daily 20 or a WOD Builder workout. Add your time or reps, Rx or Scaled, and a note if you like.",
+    title: "Log your workouts and other fitness activities",
+    text: "Keep your workouts, runs, rides, rows and more in one place.",
   },
   {
-    title: "See your best",
-    text: "The next time you do a workout, your past scores and your best are right there.",
+    title: "See your progress and track your efforts",
+    text: "See how your scores improve, with your best on every workout.",
   },
   {
-    title: "Log runs, rides and more",
-    text: "Add a run, walk, bike, row, swim or hike, with a distance or time.",
+    title: "Track your workout history",
+    text: "See every day you trained and keep your weekly streak going.",
   },
   {
-    title: "Your history and streak",
-    text: "A calendar of the days you trained, and how many weeks in a row you've kept it up.",
+    title: "Save your favorite workouts",
+    text: "Keep the workouts you want to come back to in one list.",
   },
   {
-    title: "Save workouts",
-    text: "Keep the workouts you want to come back to in one list. Name your WOD Builder workouts.",
+    title: "Your fitness gear and preferences",
+    text: "Set your equipment and units once, and the WOD Builder starts with your gear.",
   },
   {
-    title: "Your gear and units",
-    text: "Pick your equipment once and the WOD Builder starts with it. Choose lb or kg, miles or kilometers.",
+    title: "Take on challenges and earn badges",
+    text: "Join challenges like The December Challenge and collect your badges.",
   },
-  {
-    title: "Challenges and badges",
-    text: "Earn badges in The December Challenge and keep them in Accomplishments.",
-  },
-  {
-    title: "Private to you",
-    text: "Your results, history and saved workouts are only visible to you.",
-  },
-];
+]
 
 export default async function FreeAccountPage() {
   const supabase = await createClient();
@@ -78,7 +71,7 @@ export default async function FreeAccountPage() {
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
         {FEATURES.map((f) => (
           <li key={f.title} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface p-[18px]">
-            <h2 className="m-0 flex items-center gap-2 text-lg font-bold">
+            <h2 className="m-0 flex items-baseline gap-2 text-lg leading-snug font-bold">
               <span aria-hidden="true" className="text-accent-text">✓</span>
               {f.title}
             </h2>
@@ -86,18 +79,11 @@ export default async function FreeAccountPage() {
           </li>
         ))}
       </ul>
-      <p className="m-0 text-[15px] text-ink-2">We&apos;re adding more to free accounts.</p>
-
-      <Card title="Free without an account too" labelledBy="no-account">
-        <p className="m-0 text-[15px] text-ink-2">
-          Every workout, The Daily 20, the WOD Builder, the timers, the stretches and the Daily 20 email are free to use
-          without an account. An account keeps track of what you do with them.
-        </p>
-      </Card>
+      <p className="m-0 text-[15px] font-semibold">More features on the way!</p>
 
       {!user ? (
         <Card>
-          <p className="m-0 text-[15px]">It takes a minute. Choose a username, enter your email and type the code we send.</p>
+          <p className="m-0 text-[17px] font-bold">Ready to start? It&apos;s free.</p>
           {actions}
         </Card>
       ) : null}
