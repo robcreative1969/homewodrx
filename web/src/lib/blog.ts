@@ -15,7 +15,12 @@ export type BlogPost = {
   tags: string[];
   toc: { id: string; title: string }[];
   bodyHtml: string;
+  /** A weekly draft awaiting Rob's OK: shown on the preview site, hidden on the live site. */
+  draft?: boolean;
 };
+
+// Vercel sets VERCEL_ENV to "production" for the live site (homewodrx.com) at build and run time.
+const LIVE = process.env.VERCEL_ENV === "production";
 
 const DIR = join(process.cwd(), "content", "blog");
 
@@ -24,6 +29,7 @@ export const listPosts = cache((): BlogPost[] =>
   readdirSync(DIR)
     .filter((f) => f.endsWith(".json"))
     .map((f) => JSON.parse(readFileSync(join(DIR, f), "utf8")) as BlogPost)
+    .filter((p) => !(LIVE && p.draft))
     .sort((a, b) => b.date.localeCompare(a.date)),
 );
 
