@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteMetrics } from "@/components/SiteMetrics";
 import { Analytics } from "@/components/Analytics";
 import { ConsentBanner } from "@/components/ConsentBanner";
+import { ChallengeBanner } from "@/components/challenge/ChallengeBanner";
 import { isIndexable, OG_IMAGE } from "@/lib/site";
 import "./globals.css";
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col font-sans text-base leading-normal">
         <SiteHeader />
+        <ChallengeBanner />
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <BottomNav />

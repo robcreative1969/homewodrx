@@ -8,6 +8,8 @@ import { CATEGORIES } from "@/lib/labels";
 import { listMovements } from "@/lib/movements";
 import { listStretches } from "@/lib/stretches";
 import { listWorkouts } from "@/lib/workouts";
+import { BadgeMark } from "@/components/challenge/BadgeMark";
+import { currentChallenge } from "@/lib/challenges";
 
 // Rebuilt every ten minutes, so "Today" turns over shortly after midnight Eastern.
 export const revalidate = 600;
@@ -25,6 +27,12 @@ export default async function Home() {
   for (const w of workouts) counts.set(w.category, (counts.get(w.category) ?? 0) + 1);
   const categories = CATEGORIES.filter((c) => counts.get(c.code));
   const posts = listPosts().slice(0, 4);
+  // The monthly challenge, from a week before it starts until its last day.
+  const challenge = currentChallenge(today);
+  const weekAhead = new Date(`${today}T12:00:00Z`);
+  weekAhead.setUTCDate(weekAhead.getUTCDate() + 7);
+  const showChallenge = today <= challenge.last && weekAhead.toISOString().slice(0, 10) >= challenge.first;
+  const challengeMonth = challenge.label.split(" ")[0];
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-6 pb-8">
@@ -46,6 +54,25 @@ export default async function Home() {
       </section>
 
       <HeroTiles />
+
+      {showChallenge ? (
+        <section aria-labelledby="challenge" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1.5">
+            <h2 id="challenge" className="m-0 text-[22px] font-extrabold tracking-tight">{challenge.title}</h2>
+            <p className="m-0 text-[15px] text-ink-2">
+              Do 20 Daily 20s in {challengeMonth}. Missed a day? Catch it up later in the month. Earn badges at {challenge.tiers.map((t) => t.count).join(", ").replace(/, (\d+)$/, " and $1")}. Free with an account.
+            </p>
+            <Link href="/challenge" className="mt-1 flex h-12 items-center justify-center self-start rounded-xl bg-accent px-5 font-bold text-accent-ink no-underline">
+              See the challenge
+            </Link>
+          </div>
+          <div className="flex gap-2" aria-hidden="true">
+            {challenge.tiers.map((t) => (
+              <BadgeMark key={t.count} count={t.count} tag={challenge.badgeTag} earned size={64} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section aria-labelledby="today" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
         <div className="flex items-baseline justify-between">
