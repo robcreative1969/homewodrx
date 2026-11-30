@@ -87,7 +87,7 @@ export function EmailSignup({ source, title, text, idSuffix = "", stacked = fals
       ) : (
         <form onSubmit={onSubmit} className={`flex flex-col gap-2 ${stacked ? "" : "sm:flex-row"}`}>
           <label htmlFor={`email-${id}`} className="sr-only">Email address</label>
-          <input id={`email-${id}`} name="email" type="email" required autoComplete="email" placeholder="you@email.com" className="h-12 min-w-0 flex-1 rounded-xl border-[1.5px] border-chip-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-3" />
+          <input id={`email-${id}`} name="email" type="email" required autoComplete="email" placeholder="you@email.com" className={`h-12 min-w-0 shrink-0 ${stacked ? "" : "sm:flex-1"} rounded-xl border-[1.5px] border-chip-line bg-surface px-3.5 text-base text-ink placeholder:text-ink-3`} />
           <button type="submit" disabled={state.kind === "busy"} className="h-12 rounded-xl bg-accent px-5 font-bold text-accent-ink disabled:opacity-60">
             {state.kind === "busy" ? "Signing up…" : "Sign up free"}
           </button>
