@@ -1,3 +1,4 @@
+import { EmailSignup } from "@/components/EmailSignup";
 import { ShareButton } from "@/components/ShareButton";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
@@ -102,6 +103,8 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           ))}
         </ul>
       ) : null}
+
+      <EmailSignup source="blog" title="Get new posts by email" text="Guides and training advice when they're published. Free; unsubscribe anytime." />
 
       {related.length ? (
         <section aria-labelledby="keep-reading" className="flex flex-col gap-2.5 border-t border-line pt-5">
