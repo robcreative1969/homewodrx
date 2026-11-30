@@ -19,7 +19,7 @@ const IMAGES: Record<string, BlogImage> = {
   "dumbbells-vs-barbell-first": { alt: "A woman kneeling between a pair of dumbbells and a barbell" },
   "emom-skill-work": { alt: "A woman practicing a swing on gymnastics rings" },
   "finding-balance-in-life": { alt: "A father laughing with his daughter in the backyard, a kettlebell on the grass" },
-  "first-pull-up-progression": { alt: "A man in a dead hang from a pull-up bar, the first step toward a pull-up" },
+  "first-pull-up-progression": { alt: "A man in a dead hang from a ceiling-mounted pull-up bar in a basement gym, the first step toward a pull-up", file: "first-pull-up-progression-2" },
   "fran-strategy-scaling": { alt: "A woman at the bottom of a barbell thruster" },
   "garage-gym-all-seasons": { alt: "A man rowing in his garage gym with snow falling outside" },
   "glp1-fitness-guide": { alt: "A healthy plate of salmon, quinoa and vegetables next to a water bottle" },
