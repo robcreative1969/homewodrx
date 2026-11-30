@@ -14,31 +14,13 @@ export const metadata: Metadata = {
 // Features and benefits, not how-to steps (Rob, Nov 29). Only features that exist today;
 // add a row when a new account feature ships.
 const FEATURES: { title: string; text: string }[] = [
-  {
-    title: "Log your workouts and other fitness activities",
-    text: "Keep your workouts, runs, rides, rows and more in one place.",
-  },
-  {
-    title: "See your progress and track your efforts",
-    text: "See how your scores improve, with your best on every workout.",
-  },
-  {
-    title: "Track your workout history",
-    text: "See every day you trained and keep your weekly streak going.",
-  },
-  {
-    title: "Save your favorite workouts",
-    text: "Keep the workouts you want to come back to in one list.",
-  },
-  {
-    title: "Your fitness gear and preferences",
-    text: "Set your equipment and units once, and the WOD Builder starts with your gear.",
-  },
-  {
-    title: "Take on challenges and earn badges",
-    text: "Join challenges like The December Challenge and collect your badges.",
-  },
-]
+  { title: "Log every workout", text: "Workouts, runs, rides, rows and more, all in one log." },
+  { title: "Watch yourself improve", text: "Your scores over time, with your best on every workout." },
+  { title: "Your training history", text: "Every day you trained, and a weekly streak to keep going." },
+  { title: "Save your favorites", text: "Keep the workouts you love ready for next time." },
+  { title: "Built around your gear", text: "Set your equipment and units once. The WOD Builder starts with what you have." },
+  { title: "Challenges and badges", text: "Take on challenges like The December Challenge and earn badges along the way." },
+];
 
 export default async function FreeAccountPage() {
   const supabase = await createClient();
@@ -63,7 +45,7 @@ export default async function FreeAccountPage() {
         <p className="m-0 text-[17px] text-ink-2">
           {user
             ? "You have a free account. Here's everything it includes."
-            : "Track your training and see your progress. Sign up with your email. No password needed."}
+            : "Track every workout, see your progress and take on challenges. All you need is an email address."}
         </p>
         {actions}
       </div>
@@ -79,7 +61,7 @@ export default async function FreeAccountPage() {
           </li>
         ))}
       </ul>
-      <p className="m-0 text-[15px] font-semibold">More features on the way!</p>
+      <p className="m-0 text-[15px] font-semibold">More features are on the way.</p>
 
       {!user ? (
         <Card>
