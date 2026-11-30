@@ -20,7 +20,7 @@ function loadShop(): Section[] {
 export default function ShopPage() {
   const sections = loadShop();
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-5 pb-16">
+    <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-5 pb-8">
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">Gear</h1>
         <p className="m-0 max-w-[62ch] text-ink-2">Equipment, apparel and supplements for functional fitness, hand-picked across every budget and training style.</p>

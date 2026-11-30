@@ -42,7 +42,7 @@ export default async function WorkoutsPage({ searchParams }: PageProps<"/workout
   const tabs = CATEGORIES.filter((c) => counts.get(c.code));
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <LibrarySwitch current="workouts" />
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{active ? active.label : "Workouts"}</h1>

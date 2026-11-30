@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function MachinesPage() {
   const machines = await listMachines();
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <LibrarySwitch current="machines" />
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">Machines</h1>

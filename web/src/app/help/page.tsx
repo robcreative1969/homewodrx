@@ -246,7 +246,7 @@ export default function HelpPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-16 [&>*]:max-w-2xl">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8 [&>*]:max-w-2xl">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqData).replace(/</g, "\\u003c") }}

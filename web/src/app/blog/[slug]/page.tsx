@@ -45,7 +45,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
   };
 
   return (
-    <article className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-5 [&>*]:max-w-3xl">
+    <article className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-5 pb-8 [&>*]:max-w-3xl">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleData).replace(/</g, "\\u003c") }}

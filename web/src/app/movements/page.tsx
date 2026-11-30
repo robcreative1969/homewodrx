@@ -75,7 +75,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
   const row = "m-0 flex list-none flex-wrap gap-2 p-0";
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <LibrarySwitch current="movements" />
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{heading(area, equipment)}</h1>
