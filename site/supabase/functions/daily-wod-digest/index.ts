@@ -1,7 +1,11 @@
 // ============================================================================
 // HOMEWODRX — Daily WOD Digest Email
 // Scheduled via pg_cron (10:00 UTC daily) → sends today's Daily 20 to every
-// user with notifications.daily = true. Also handles one-click unsubscribe.
+// user with notifications.daily = true, and to everyone who signed up with the
+// home page box (email_subscribers, source "homepage_digest") who doesn't have an
+// account. An account's own setting always wins over the sign-up list.
+// Sign-ups get a one-line welcome on their first email and a free account invite.
+// Also handles one-click unsubscribe (link and List-Unsubscribe header).
 //
 // ⚠️  SYNC WARNING: The workout-generation logic below is a direct port of
 //     js/daily-wod.js (DailyWOD.generate). If you change the algorithm there,
@@ -16,7 +20,10 @@
 // Endpoints:
 //   POST /  (header x-cron-secret) — generate + send digest
 //        optional JSON body: { "date": "YYYY-MM-DD", "test_email": "a@b.com" }
-//   GET  /?action=unsub&uid=<uuid>&token=<hmac> — unsubscribe + HTML confirm
+//   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>      — member: daily off
+//   GET or POST /?action=unsub&sid=<id>&token=<hmac("sub:"+id)> — sign-up: removed from the list
+//
+// Needs the migration 2026-11-30_email_subscribers_first_sent.sql (first_sent_at column).
 // ============================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -305,7 +312,9 @@ const FOCUS_LABEL: Record<string, string> = {
 const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 const esc = (s: string) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, unsubUrl: string): string {
+type Extras = { intro?: string; promo?: boolean };
+
+function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, unsubUrl: string, extras: Extras = {}): string {
   const d = new Date(dateStr + "T12:00:00");
   const dateLabel = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const hi = firstName ? `Hey ${esc(firstName)} —` : "Hey —";
@@ -358,6 +367,7 @@ function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, un
         <tr><td style="padding:28px 40px 6px;">
           <p class="text-eyebrow" style="margin:0 0 4px;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#C41212;">The Daily 20 · ${esc(dateLabel)}</p>
           <h1 class="text-head" style="margin:0 0 10px;font-size:26px;font-weight:800;color:#1a1a1a;line-height:1.2;letter-spacing:-0.3px;">${esc(wod.title || "Daily 20")}</h1>
+          ${extras.intro ? `<p class="text-body" style="margin:0 0 12px;font-size:15px;color:#444444;line-height:1.7;">${esc(extras.intro)}</p>` : ""}
           <p class="text-body" style="margin:0 0 18px;font-size:15px;color:#444444;line-height:1.7;">${hi} today's workout is ready. ${esc(wod.description || "")}</p>
         </td></tr>
         <tr><td style="padding:0 40px 18px;">
@@ -383,6 +393,15 @@ function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, un
           </table>
           <p class="text-body" style="margin:14px 0 0;font-size:12px;color:#888888;">Pair it with <a href="${BASE}/daily-wod#daily-10-title" style="color:#C41212;font-weight:600;">The Daily 10 stretch</a> when you're done.</p>
         </td></tr>
+        ${extras.promo ? `<tr><td style="padding:0 40px 26px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr><td class="meta-box" style="background-color:#fafafa;border:1px solid #e5e5e5;border-radius:10px;padding:16px 18px;">
+              <p class="text-head" style="margin:0 0 4px;font-size:15px;font-weight:800;color:#1a1a1a;">Track your training with a free account</p>
+              <p class="text-body" style="margin:0 0 8px;font-size:13px;color:#444444;line-height:1.6;">Log every workout, chase your PRs, build your streak and take on challenges. All you need is an email address.</p>
+              <a href="${BASE}/free-account" style="font-size:13px;font-weight:700;color:#C41212;text-decoration:none;">See what's included &rarr;</a>
+            </td></tr>
+          </table>
+        </td></tr>` : ""}
         <tr><td style="padding:0 40px;"><div class="divider" style="border-top:1px solid #e5e5e5;"></div></td></tr>
         <tr><td align="center" style="padding:20px 40px 30px;">
           <p style="margin:0 0 6px;font-size:11px;color:#999999;line-height:1.6;">
@@ -406,15 +425,22 @@ function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, un
 
 async function handleUnsubscribe(url: URL): Promise<Response> {
   const uid = url.searchParams.get("uid") ?? "";
+  const sid = url.searchParams.get("sid") ?? "";
   const token = url.searchParams.get("token") ?? "";
-  const ok = !!(UNSUB_SECRET && uid && token) && token === (await hmacHex(uid));
+  // Members are signed by their user id; home page sign-ups by "sub:" + their list id.
+  const signed = sid ? `sub:${sid}` : uid;
+  const ok = !!(UNSUB_SECRET && signed && token) && token === (await hmacHex(signed));
   let body: string;
   if (!ok) {
     body = "<h1>That link didn't work</h1><p>This unsubscribe link is invalid or has expired. Email hello@homewodrx.com and we'll take you off the list.</p>";
   } else {
-    const { data } = await sb.from("profiles").select("notifications").eq("id", uid).maybeSingle();
-    const notif = { ...((data as Move)?.notifications ?? {}), daily: false };
-    await sb.from("profiles").update({ notifications: notif }).eq("id", uid);
+    if (sid) {
+      await sb.from("email_subscribers").delete().eq("id", sid);
+    } else {
+      const { data } = await sb.from("profiles").select("notifications").eq("id", uid).maybeSingle();
+      const notif = { ...((data as Move)?.notifications ?? {}), daily: false };
+      await sb.from("profiles").update({ notifications: notif }).eq("id", uid);
+    }
     body = "<h1>You're unsubscribed</h1><p>You won't get the Daily 20 email anymore. Today's workout is always at <a href='https://homewodrx.com/daily-wod'>homewodrx.com/daily-wod</a>.</p>";
   }
   return new Response(
@@ -424,6 +450,35 @@ async function handleUnsubscribe(url: URL): Promise<Response> {
      <img src="${HEADER_IMG}" alt="HomeWODRx" width="480" style="display:block;width:100%;height:auto;border:0;"/><div style="padding:32px;">${body}</div></div></body></html>`,
     { status: ok ? 200 : 400, headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
+}
+
+const WELCOME = "Thanks for signing up for the Daily 20 email. It will arrive every morning.";
+const WELCOME_LATE = "Thanks for signing up for the Daily 20 email, and sorry it took us a while to get it to you. From today, it will arrive every morning.";
+
+type Signup = { id: string | number; email: string; subscribed_at: string; first_sent_at: string | null };
+
+/** Home page sign-ups whose address doesn't belong to an account (an account's own setting decides). */
+async function signupRecipients(): Promise<Signup[]> {
+  const { data, error } = await sb
+    .from("email_subscribers")
+    .select("id,email,subscribed_at,first_sent_at")
+    .eq("source", "homepage_digest")
+    .limit(5000);
+  if (error) throw new Error(error.message);
+  const accountEmails = new Set<string>();
+  for (let page = 1; ; page++) {
+    const { data: users, error: e } = await sb.auth.admin.listUsers({ page, perPage: 1000 });
+    if (e) throw new Error(e.message);
+    for (const u of users.users) if (u.email) accountEmails.add(u.email.toLowerCase());
+    if (users.users.length < 1000) break;
+  }
+  const seen = new Set<string>();
+  return ((data ?? []) as Signup[]).filter((s) => {
+    const e = s.email.toLowerCase();
+    if (accountEmails.has(e) || seen.has(e)) return false;
+    seen.add(e);
+    return true;
+  });
 }
 
 async function handleSend(req: Request): Promise<Response> {
@@ -443,14 +498,37 @@ async function handleSend(req: Request): Promise<Response> {
 
   const wod = await generate(dateStr);
 
-  // Recipients
-  let recipients: { user_id: string; email: string; first_name: string | null }[];
+  // Recipients: members who turned the email on, then home page sign-ups without an account.
+  type Recipient = { email: string; first_name: string | null; unsubUrl: string; extras: Extras; subscriberId?: string };
+  const memberUnsub = async (uid: string) => `${FN_BASE}?action=unsub&uid=${encodeURIComponent(uid)}&token=${await hmacHex(uid)}`;
+  const subUnsub = async (sid: string) => `${FN_BASE}?action=unsub&sid=${encodeURIComponent(sid)}&token=${await hmacHex(`sub:${sid}`)}`;
+  const recipients: Recipient[] = [];
+  const notes: string[] = [];
   if (body.test_email) {
-    recipients = [{ user_id: "test", email: body.test_email, first_name: "Test" }];
+    // body.test_as: "subscriber" previews what a home page sign-up gets (welcome line + free account box).
+    const asSub = body.test_as === "subscriber";
+    recipients.push({
+      email: body.test_email,
+      first_name: asSub ? null : "Test",
+      unsubUrl: asSub ? await subUnsub("test") : await memberUnsub("test"),
+      extras: asSub ? { intro: WELCOME_LATE, promo: true } : {},
+    });
   } else {
     const { data, error } = await sb.rpc("get_digest_recipients");
     if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { "Content-Type": "application/json" } });
-    recipients = data ?? [];
+    for (const r of (data ?? []) as { user_id: string; email: string; first_name: string | null }[]) {
+      recipients.push({ email: r.email, first_name: r.first_name, unsubUrl: await memberUnsub(r.user_id), extras: {} });
+    }
+    try {
+      for (const s of await signupRecipients()) {
+        const age = Date.now() - new Date(s.subscribed_at).getTime();
+        const intro = s.first_sent_at ? undefined : age > 3 * 86400000 ? WELCOME_LATE : WELCOME;
+        recipients.push({ email: s.email, first_name: null, unsubUrl: await subUnsub(String(s.id)), extras: { intro, promo: true }, subscriberId: s.first_sent_at ? undefined : String(s.id) });
+      }
+    } catch (e) {
+      // The sign-up list failing must never stop the members' email.
+      notes.push(`sign-ups skipped: ${(e as Error).message}`);
+    }
   }
 
   const d = new Date(dateStr + "T12:00:00");
@@ -461,8 +539,6 @@ async function handleSend(req: Request): Promise<Response> {
   const errors: string[] = [];
   for (const r of recipients) {
     try {
-      const token = await hmacHex(r.user_id);
-      const unsubUrl = `${FN_BASE}?action=unsub&uid=${encodeURIComponent(r.user_id)}&token=${token}`;
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { "Authorization": `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
@@ -470,11 +546,16 @@ async function handleSend(req: Request): Promise<Response> {
           from: FROM,
           to: [r.email],
           subject,
-          html: buildEmailHtml(wod, dateStr, r.first_name, unsubUrl),
+          html: buildEmailHtml(wod, dateStr, r.first_name, r.unsubUrl, r.extras),
+          headers: { "List-Unsubscribe": `<${r.unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
         }),
       });
       if (!res.ok) errors.push(`${r.email}: ${res.status} ${await res.text()}`);
-      else sent++;
+      else {
+        sent++;
+        // The welcome line only goes out once.
+        if (r.subscriberId) await sb.from("email_subscribers").update({ first_sent_at: new Date().toISOString() }).eq("id", r.subscriberId);
+      }
       // Resend free tier rate limit ≈ 2 req/s
       await new Promise((resolve) => setTimeout(resolve, 600));
     } catch (e) {
@@ -483,7 +564,7 @@ async function handleSend(req: Request): Promise<Response> {
   }
 
   return new Response(
-    JSON.stringify({ date: dateStr, title: wod.title, recipients: recipients.length, sent, errors }),
+    JSON.stringify({ date: dateStr, title: wod.title, recipients: recipients.length, sent, errors, notes }),
     { status: 200, headers: { "Content-Type": "application/json" } },
   );
 }
@@ -491,7 +572,8 @@ async function handleSend(req: Request): Promise<Response> {
 Deno.serve(async (req: Request) => {
   try {
     const url = new URL(req.url);
-    if (req.method === "GET" && url.searchParams.get("action") === "unsub") return await handleUnsubscribe(url);
+    // GET is the link in the email; POST is the mail app's one-click unsubscribe button.
+    if ((req.method === "GET" || req.method === "POST") && url.searchParams.get("action") === "unsub") return await handleUnsubscribe(url);
     if (req.method === "POST") return await handleSend(req);
     return new Response("Method not allowed", { status: 405 });
   } catch (e) {

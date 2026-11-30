@@ -14,7 +14,11 @@
 //   Blog fields:    post_title, post_url, post_excerpt, post_category, reading_time
 //   Announce fields: subject, eyebrow, headline, body_html, preview_text, cta_label?, cta_url?
 //
-//   GET /?action=unsub&uid=<uuid>&token=<hmac>  — one-click unsubscribe
+//   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>        — member: blog + news off
+//   GET or POST /?action=unsub&sid=<id>&token=<hmac("sub:"+id)> — blog sign-up: removed from the list
+//
+// Blog emails also go to the blog sign-up box list (email_subscribers, source "blog"),
+// skipping any address that belongs to an account (the account's setting decides).
 // ============================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -50,6 +54,11 @@ async function unsubUrl(uid: string): Promise<string> {
   return `${FN_BASE}?action=unsub&uid=${uid}&token=${token}`;
 }
 
+async function subUnsubUrl(sid: string): Promise<string> {
+  const token = await hmac(UNSUB_SECRET, `sub:${sid}`);
+  return `${FN_BASE}?action=unsub&sid=${encodeURIComponent(sid)}&token=${token}`;
+}
+
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -69,7 +78,13 @@ function html(body: string, status = 200) {
 
 // ── Unsubscribe handler ───────────────────────────────────────────────────────
 
-async function handleUnsub(uid: string, token: string): Promise<Response> {
+async function handleUnsub(uid: string, token: string, sid = ""): Promise<Response> {
+  if (sid) {
+    const expectedSub = await hmac(UNSUB_SECRET, `sub:${sid}`);
+    if (!UNSUB_SECRET || token !== expectedSub) return html(unsubPage("That link didn't work", "This unsubscribe link is invalid or has expired. Email hello@homewodrx.com and we'll take you off the list."), 400);
+    await sb.from("email_subscribers").delete().eq("id", sid);
+    return html(unsubPage("You're unsubscribed", "You won't get HomeWODRx blog emails anymore."));
+  }
   const expected = await hmac(UNSUB_SECRET, uid);
   if (token !== expected) return html(unsubPage("That link didn't work", "This unsubscribe link is invalid or has expired. Email hello@homewodrx.com and we'll take you off the list."), 400);
 
@@ -155,7 +170,7 @@ function blogEmail(fields: Record<string, string>, unsubLink: string): { subject
     <tr>
       <td><p style="margin:0 0 2px;font-size:13px;font-weight:700;color:#1a1a1a;">HomeWODRx</p>
           <p style="margin:0;font-size:12px;color:#666666;line-height:1.6;">${TAGLINE}<br><a href="${BASE}" style="color:#C41212;text-decoration:none;">homewodrx.com</a></p></td>
-      <td align="right" valign="top"><p style="margin:0;font-size:11px;color:#999999;line-height:1.8;text-align:right;">You opted in to blog updates.<br><a href="${unsubLink}" style="color:#999999;text-decoration:underline;">Unsubscribe</a></p></td>
+      <td align="right" valign="top"><p style="margin:0;font-size:11px;color:#999999;line-height:1.8;text-align:right;">You signed up for blog emails.<br><a href="${unsubLink}" style="color:#999999;text-decoration:underline;">Unsubscribe</a></p></td>
     </tr></table>
   </td></tr>
 </table>
@@ -231,11 +246,14 @@ function announcementEmail(fields: Record<string, string>, unsubLink: string): {
 
 // ── Send via Resend ───────────────────────────────────────────────────────────
 
-async function sendEmail(to: string, subject: string, emailHtml: string): Promise<boolean> {
+async function sendEmail(to: string, subject: string, emailHtml: string, unsubLink?: string): Promise<boolean> {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${RESEND_KEY}` },
-    body: JSON.stringify({ from: FROM, to, subject, html: emailHtml }),
+    body: JSON.stringify({
+      from: FROM, to, subject, html: emailHtml,
+      ...(unsubLink ? { headers: { "List-Unsubscribe": `<${unsubLink}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+    }),
   });
   return res.ok;
 }
@@ -266,10 +284,12 @@ Deno.serve(async (req: Request) => {
   }
 
   // ── Unsubscribe GET ───────────────────────────────────────────────────────
-  if (req.method === "GET" && url.searchParams.get("action") === "unsub") {
+  // GET is the link in the email; POST is the mail app's one-click unsubscribe button.
+  if ((req.method === "GET" || req.method === "POST") && url.searchParams.get("action") === "unsub") {
     const uid   = url.searchParams.get("uid") ?? "";
+    const sid   = url.searchParams.get("sid") ?? "";
     const token = url.searchParams.get("token") ?? "";
-    return handleUnsub(uid, token);
+    return handleUnsub(uid, token, sid);
   }
 
   // ── POST broadcast ────────────────────────────────────────────────────────
@@ -314,8 +334,6 @@ Deno.serve(async (req: Request) => {
     return notif[notifKey] === true;
   });
 
-  if (recipients.length === 0) return json({ ok: true, sent: 0, message: "No opted-in subscribers" });
-
   const authRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?page=1&per_page=1000`, {
     headers: { "apikey": SERVICE_KEY, "Authorization": `Bearer ${SERVICE_KEY}` },
   });
@@ -336,17 +354,38 @@ Deno.serve(async (req: Request) => {
       ? blogEmail(body, unsubLink)
       : announcementEmail(body, unsubLink);
 
-    const ok = await sendEmail(email, subject, emailHtml);
+    const ok = await sendEmail(email, subject, emailHtml, unsubLink);
     if (ok) sent++;
     else errors.push(profile.id);
 
     await new Promise(r => setTimeout(r, 150));
   }
 
+  // Blog emails also go to the blog sign-up box list, minus anyone with an account.
+  let signups = 0;
+  if (type === "blog") {
+    const accountEmails = new Set([...emailMap.values()].filter(Boolean).map((e) => e.toLowerCase()));
+    const { data: subs } = await sb.from("email_subscribers").select("id,email").eq("source", "blog").limit(5000);
+    const seen = new Set<string>();
+    for (const s of (subs ?? []) as { id: string | number; email: string }[]) {
+      const e = s.email.toLowerCase();
+      if (accountEmails.has(e) || seen.has(e)) continue;
+      seen.add(e);
+      signups++;
+      const unsubLink = await subUnsubUrl(String(s.id));
+      const { subject, html: emailHtml } = blogEmail(body, unsubLink);
+      if (await sendEmail(s.email, subject, emailHtml, unsubLink)) sent++;
+      else errors.push(`signup ${s.id}`);
+      await new Promise(r => setTimeout(r, 150));
+    }
+  }
+
+  if (recipients.length + signups === 0) return json({ ok: true, sent: 0, message: "No opted-in subscribers" });
+
   return json({
     ok: true,
     sent,
-    total: recipients.length,
+    total: recipients.length + signups,
     errors: errors.length > 0 ? errors : undefined,
   });
 });

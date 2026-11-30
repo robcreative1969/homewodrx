@@ -17,14 +17,16 @@ const SOURCE_LABELS: Record<string, string> = {
 
 export default async function EmailPage() {
   const { supabase } = await requireAdmin();
-  const [subs, members] = await Promise.all([
+  const [subs, members, blogSubs] = await Promise.all([
     supabase.from("email_subscribers").select("id,email,source,subscribed_at", { count: "exact" }).order("subscribed_at", { ascending: false }).limit(100),
     supabase.from("profiles").select("notifications").not("notifications", "is", null),
+    supabase.from("email_subscribers").select("id", { count: "exact", head: true }).eq("source", "blog"),
   ]);
   const list = (subs.data ?? []) as Subscriber[];
   const prefs = (members.data ?? []).map((m) => (m.notifications ?? {}) as Record<string, boolean>);
   const recipients = {
-    blog: prefs.filter((n) => n.blog === true || n.content === true).length,
+    // Blog emails also go to the blog sign-up box list (a few fewer if someone is on both).
+    blog: prefs.filter((n) => n.blog === true || n.content === true).length + (blogSubs.count ?? 0),
     product: prefs.filter((n) => n.product === true).length,
   };
   const posts = listPosts().map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt }));
@@ -35,7 +37,7 @@ export default async function EmailPage() {
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[30px] font-extrabold tracking-tight">Email</h1>
         <p className="m-0 text-sm text-ink-2">
-          Announcements and blog emails go to members who opted in. The Daily 20 email goes out by itself every morning at 6:00 AM Eastern.
+          Announcements go to members who opted in. Blog emails go to members who opted in and to blog sign-ups. The Daily 20 email goes out by itself every morning at 6:00 AM Eastern to members who turned it on and to home page sign-ups.
         </p>
       </div>
 
