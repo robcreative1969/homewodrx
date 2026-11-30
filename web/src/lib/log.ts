@@ -201,6 +201,36 @@ export function consistency(entries: LogEntry[], today = localDay()): Consistenc
   };
 }
 
+export type WeekActivity = {
+  /** Monday of the week. */
+  week: string;
+  /** Days with at least one workout logged. */
+  workoutDays: number;
+  /** Days with only runs, rides and other activities logged. */
+  activityDays: number;
+};
+
+/** Days trained in each of the last `count` weeks, oldest first, ending with this week. */
+export function weeklyActivity(entries: LogEntry[], today = localDay(), count = 12): WeekActivity[] {
+  const kind = new Map<string, "workout" | "activity">();
+  for (const e of entries) {
+    if (e.source !== "activity") kind.set(e.date, "workout");
+    else if (!kind.has(e.date)) kind.set(e.date, "activity");
+  }
+  const thisWeek = weekStart(today);
+  return Array.from({ length: count }, (_, i) => {
+    const week = addDays(thisWeek, -7 * (count - 1 - i));
+    let workoutDays = 0;
+    let activityDays = 0;
+    for (let d = 0; d < 7; d++) {
+      const k = kind.get(addDays(week, d));
+      if (k === "workout") workoutDays++;
+      else if (k === "activity") activityDays++;
+    }
+    return { week, workoutDays, activityDays };
+  });
+}
+
 /** Which workout an entry belongs to, for comparing scores. Activities and unlinked entries have none. */
 function workoutKey(e: LogEntry): string | null {
   if (e.source === "library" && e.benchmark_slug) return `library:${e.benchmark_slug}`;

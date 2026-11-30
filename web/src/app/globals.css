@@ -16,6 +16,7 @@
   --accent: #c41212;
   --accent-ink: #ffffff;
   --accent-text: #a30f0f;
+  --chart-2: #2f6db5;
   --footer: #16181d;
   --footer-ink: #d9dbe0;
   --footer-accent: #ff5a4e;
@@ -37,6 +38,7 @@
     --accent: #e5352b;
     --accent-ink: #ffffff;
     --accent-text: #ff6b5e;
+    --chart-2: #5f93d9;
     --footer: #08090b;
     --footer-ink: #c8cad0;
     --footer-accent: #ff5a4e;
@@ -57,6 +59,7 @@
   --accent: #e5352b;
   --accent-ink: #ffffff;
   --accent-text: #ff6b5e;
+  --chart-2: #5f93d9;
   --footer: #08090b;
   --footer-ink: #c8cad0;
   --footer-accent: #ff5a4e;
@@ -76,6 +79,7 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-text: var(--accent-text);
+  --color-chart-2: var(--chart-2);
   --color-footer: var(--footer);
   --color-footer-ink: var(--footer-ink);
   --color-footer-accent: var(--footer-accent);

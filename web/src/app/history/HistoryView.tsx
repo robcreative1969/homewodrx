@@ -15,9 +15,11 @@ import {
   entryTitle,
   localDay,
   shortDate,
+  weeklyActivity,
   type LogEntry,
 } from "@/lib/log";
 import { ActivityForm } from "./ActivityForm";
+import { WeeklyChart } from "./WeeklyChart";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const PAGE = 30; // days shown before "Show more"
@@ -46,6 +48,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   const router = useRouter();
   const stats = useMemo(() => consistency(entries, today), [entries, today]);
   const bests = useMemo(() => bestEntryIds(entries), [entries]);
+  const weeks = useMemo(() => weeklyActivity(entries, today), [entries, today]);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [shown, setShown] = useState(PAGE);
   const [logging, setLogging] = useState(false);
@@ -132,6 +135,8 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
           <div className="flex flex-col"><dt className="text-ink-3">All logged</dt><dd className="m-0 font-mono font-bold">{stats.totalEntries}</dd></div>
         </dl>
       </Card>
+
+      <WeeklyChart weeks={weeks} />
 
       {logging ? (
         <ActivityForm
