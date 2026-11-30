@@ -12,6 +12,7 @@ const IMAGES: Record<string, BlogImage> = {
   "budget-home-gym-under-500": { alt: "A man doing a dumbbell bench press in a simple basement home gym with kettlebells, rings and a pull-up bar" },
   "building-garage-gym": { alt: "A man laying rubber floor mats in an empty garage next to a half-built rack" },
   "case-for-logging-workouts": { alt: "A woman writing in a training notebook after a workout" },
+  "choosing-kettlebell-weight": { alt: "A woman crouching beside three kettlebells of different sizes in her garage gym, choosing one" },
   "choosing-a-pull-up-bar": { alt: "A woman doing a pull-up on a sturdy rig bar" },
   "cindy-strategy-scaling": { alt: "A woman doing push-ups in a garage gym" },
   "day-by-day-fitness-mindset": { alt: "A man lacing his training shoes on the porch steps at dawn" },
