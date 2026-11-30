@@ -23,7 +23,7 @@ export default async function MePage() {
   const prefs = prefsFromRow(prefRow);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-28">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8">
       <div>
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">Me</h1>
         <p className="m-0 text-ink-2">Signed in as {username || user.email}</p>

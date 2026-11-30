@@ -30,7 +30,7 @@ export default async function FreeAccountPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pt-5 pb-28">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pt-5 pb-8">
       <div className="flex flex-col gap-3">
         <h1 className="m-0 text-[32px] leading-tight font-extrabold tracking-tight">Free account</h1>
         <p className="m-0 text-[17px] text-ink-2">

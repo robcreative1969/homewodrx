@@ -40,7 +40,7 @@ export default async function RoutinePage({ params }: PageProps<"/stretch-routin
   ].filter(([, v]) => v) as [string, string][];
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-28">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <Card>
         <div className="flex items-center justify-between gap-3">
           <nav aria-label="Breadcrumb" className="text-[13px] text-ink-3">

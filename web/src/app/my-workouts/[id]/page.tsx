@@ -22,7 +22,7 @@ export default async function SavedBuilderPage({ params }: PageProps<"/my-workou
   const focus = choices?.focus.map((f) => FOCUSES.find((x) => x.code === f)?.label).filter(Boolean).join(", ");
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-4 pb-28">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-4 pb-8">
       <nav aria-label="Breadcrumb" className="text-[13px] text-ink-3">
         <Link href="/my-workouts" className="text-ink-2">Your workouts</Link>
         {" › "}WOD Builder

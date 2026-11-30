@@ -37,7 +37,7 @@ export default async function DailyPage({ searchParams }: PageProps<"/daily-wod"
   const showChallenge = today <= challenge.last && shiftDate(today, 7) >= challenge.first;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-28">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <div className="flex items-end justify-between gap-3">
         <div className="flex flex-col">
           <h1 className="m-0 text-[32px] leading-tight font-extrabold tracking-tight">{isToday ? "Today" : formatLongDate(date)}</h1>

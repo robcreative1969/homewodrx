@@ -52,7 +52,7 @@ export default async function ChallengePage() {
   for (let d = c.first; d <= c.last; d = addDays(d, 1)) cells.push(d);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-28">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8">
       <div>
         <h1 className="m-0 text-[32px] leading-tight font-extrabold tracking-tight">{c.title}</h1>
         <p className="m-0 text-ink-2">

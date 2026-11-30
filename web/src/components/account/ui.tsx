@@ -18,7 +18,7 @@ export const segment =
 
 export function AuthShell({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-sm flex-col gap-4 px-4 pt-6 pb-28">
+    <div className="mx-auto flex w-full max-w-sm flex-col gap-4 px-4 pt-6 pb-8">
       <h1 className="m-0 text-[28px] font-extrabold tracking-tight">{title}</h1>
       {intro ? <div className="m-0 text-ink-2">{intro}</div> : null}
       {children}
