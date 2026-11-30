@@ -3,6 +3,7 @@ import { Wordmark } from "@/components/Wordmark";
 import { CookieChoicesButton } from "@/components/ConsentBanner";
 
 const LINKS = [
+  { href: "/free-account", label: "Free account" },
   { href: "/help", label: "Help" },
   { href: "/contact", label: "Contact" },
   { href: "/shop", label: "Gear" },

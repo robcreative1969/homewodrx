@@ -45,7 +45,7 @@ const TABS: Tab[] = [
   {
     label: "More",
     href: "/more",
-    match: ["/more", "/me", "/login", "/signup", "/forgot-password", "/reset-password", "/blog", "/shop", "/timer", "/contact", "/privacy", "/terms", "/cookies", "/disclaimer"],
+    match: ["/more", "/me", "/login", "/signup", "/free-account", "/forgot-password", "/reset-password", "/blog", "/shop", "/timer", "/contact", "/privacy", "/terms", "/cookies", "/disclaimer"],
     icon: icon(<><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></>),
   },
 ];

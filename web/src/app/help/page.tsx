@@ -141,7 +141,7 @@ const QUESTIONS: QA[] = [
 const ACCOUNT_QUESTIONS: QA[] = [
   {
     q: "What do I get with a free account?",
-    a: "A way to track your training and see your progress. Log any workout with your time or score, and see your best the next time you do it. Log runs, rides and walks too. Your history shows every day you trained and how many weeks in a row you've kept it up. Save workouts to come back to, and set your gear once so the WOD Builder starts with it.",
+    a: "A way to track your training and see your progress. Log any workout with your time or score, and see your best the next time you do it. Log runs, rides and walks too. Your history shows every day you trained and how many weeks in a row you've kept it up. Save workouts to come back to, and set your gear once so the WOD Builder starts with it. [See everything a free account includes](/free-account).",
   },
   {
     q: "How do I sign up or log in?",

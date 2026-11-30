@@ -50,6 +50,7 @@ export function MoreAccount() {
         <Link href="/signup" className={primaryButton}>Sign up</Link>
         <Link href="/login" className={secondaryButton}>Log in</Link>
       </div>
+      <Link href="/free-account" className="text-[15px] font-semibold text-accent-text">See everything it includes</Link>
     </section>
   );
 }
