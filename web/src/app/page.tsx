@@ -60,7 +60,7 @@ export default async function Home() {
           <div className="flex flex-col gap-1.5">
             <h2 id="challenge" className="m-0 text-[22px] font-extrabold tracking-tight">{challenge.title}</h2>
             <p className="m-0 text-[15px] text-ink-2">
-              Do 20 Daily 20s in {challengeMonth}. Missed a day? You can still catch up. Earn badges at {challenge.tiers.map((t) => t.count).join(", ").replace(/, (\d+)$/, " and $1")}. Free with an account.
+              Do 20 Daily 20s in {challengeMonth}. Missed a day? You can still catch up. Earn badges at {challenge.tiers.map((t) => t.count).join(", ").replace(/, (\d+)$/, " and $1")}. Free to join with a free account.
             </p>
             <Link href="/challenge" className="mt-1 flex h-12 items-center justify-center self-start rounded-xl bg-accent px-5 font-bold text-accent-ink no-underline">
               See the challenge
