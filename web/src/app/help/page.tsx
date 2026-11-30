@@ -99,7 +99,7 @@ const QUESTIONS: QA[] = [
     q: "Can I receive an email notification for The Daily 20?",
     a: "Yes. Enter your email under Get the Daily 20 by email on the [home page](/). Each morning you get that day's workout and stretch routine in your inbox. It's free.",
   },
-  { q: "How do I stop the Daily 20 email notification?", a: "Tap Unsubscribe at the bottom of any Daily 20 email." },
+  { q: "How do I stop the Daily 20 email notification?", a: "Use the link at the bottom of any Daily 20 email. If you have an account, you can also choose your emails on your [account page](/me)." },
   {
     q: "What do Rx and Scaled mean?",
     a: "Rx means you did the workout as written, with the listed weights and movements. Scaled means you made it easier with lighter weights, fewer reps or a simpler movement. Each workout page has a Scaling section. More in [Rx vs. Scaled](/blog/rx-vs-scaled-choosing-weights).",

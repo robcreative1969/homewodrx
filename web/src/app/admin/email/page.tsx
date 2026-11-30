@@ -7,27 +7,28 @@ import { BroadcastForm } from "./BroadcastForm";
 export const metadata: Metadata = { title: "Email" };
 export const dynamic = "force-dynamic";
 
-type Subscriber = { id: string; email: string; source: string | null; subscribed_at: string };
+type Subscriber = { id: string; email: string; source: string | null; subscribed_at: string; daily?: boolean; blog?: boolean; news?: boolean };
 
-// Plain names for the sign-up box each address came from.
-const SOURCE_LABELS: Record<string, string> = {
-  homepage_digest: "Home page – Daily 20 email",
-  blog: "Blog emails",
-};
+// What each sign-up gets. Before the email preferences migration there are no switches,
+// so the box they signed up from stands in.
+function signedUpFor(s: Subscriber) {
+  if (s.daily === undefined) return s.source === "blog" ? "Blog" : s.source === "homepage_digest" ? "Daily 20" : "—";
+  return [s.daily && "Daily 20", s.blog && "Blog", s.news && "News"].filter(Boolean).join(", ") || "—";
+}
 
 export default async function EmailPage() {
   const { supabase } = await requireAdmin();
-  const [subs, members, blogSubs] = await Promise.all([
-    supabase.from("email_subscribers").select("id,email,source,subscribed_at", { count: "exact" }).order("subscribed_at", { ascending: false }).limit(100),
+  const [subs, members] = await Promise.all([
+    supabase.from("email_subscribers").select("*", { count: "exact" }).order("subscribed_at", { ascending: false }).limit(1000),
     supabase.from("profiles").select("notifications").not("notifications", "is", null),
-    supabase.from("email_subscribers").select("id", { count: "exact", head: true }).eq("source", "blog"),
   ]);
-  const list = (subs.data ?? []) as Subscriber[];
+  const all = (subs.data ?? []) as Subscriber[];
+  const list = all.slice(0, 100);
   const prefs = (members.data ?? []).map((m) => (m.notifications ?? {}) as Record<string, boolean>);
+  // Members who opted in plus sign-ups with that email on (a few fewer if someone is on both).
   const recipients = {
-    // Blog emails also go to the blog sign-up box list (a few fewer if someone is on both).
-    blog: prefs.filter((n) => n.blog === true || n.content === true).length + (blogSubs.count ?? 0),
-    product: prefs.filter((n) => n.product === true).length,
+    blog: prefs.filter((n) => n.blog === true || n.content === true).length + all.filter((s) => s.blog === true).length,
+    product: prefs.filter((n) => n.product === true).length + all.filter((s) => s.news === true).length,
   };
   const posts = listPosts().map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt }));
 
@@ -37,7 +38,7 @@ export default async function EmailPage() {
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[30px] font-extrabold tracking-tight">Email</h1>
         <p className="m-0 text-sm text-ink-2">
-          Announcements go to members who opted in. Blog emails go to members who opted in and to blog sign-ups. The Daily 20 email goes out by itself every morning at 6:00 AM Eastern to members who turned it on and to home page sign-ups.
+          Each email goes to members who chose it on their account page and to sign-ups who chose it. The Daily 20 goes out by itself every morning at 6:00 AM Eastern.
         </p>
       </div>
 
@@ -67,7 +68,7 @@ export default async function EmailPage() {
                 {list.map((s) => (
                   <tr key={s.id} className="border-t border-divider">
                     <td className="py-2 pr-3 select-all">{s.email}</td>
-                    <td className="py-2 pr-3 text-ink-2">{s.source ? (SOURCE_LABELS[s.source] ?? s.source) : "—"}</td>
+                    <td className="py-2 pr-3 text-ink-2">{signedUpFor(s)}</td>
                     <td className="py-2 tabular-nums">{new Date(s.subscribed_at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })}</td>
                   </tr>
                 ))}

@@ -7,7 +7,7 @@ import { secondaryButton } from "@/components/account/ui";
 import { NewPasswordForm } from "../reset-password/ResetForm";
 import { DeleteAccount, EmailForm, UsernameForm } from "./AccountForms";
 import { SignOutButton } from "@/components/account/SignOutButton";
-import { GearForm, UnitsForm } from "./PrefsForms";
+import { EmailsForm, GearForm, UnitsForm } from "./PrefsForms";
 import { PREF_COLUMNS, prefsFromRow } from "@/lib/prefs";
 
 export const metadata: Metadata = { title: "Me", robots: { index: false } };
@@ -21,6 +21,8 @@ export default async function MePage() {
   // Asked for separately, so the page still works if the gear and units columns are missing.
   const { data: prefRow } = await supabase.from("profiles").select(PREF_COLUMNS).eq("id", user.id).maybeSingle();
   const prefs = prefsFromRow(prefRow);
+  const { data: notifRow } = await supabase.from("profiles").select("notifications").eq("id", user.id).maybeSingle();
+  const notifications = ((notifRow?.notifications ?? {}) as Record<string, boolean>);
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8">
@@ -49,6 +51,10 @@ export default async function MePage() {
 
       <Card title="Units" labelledBy="me-units">
         <UnitsForm userId={user.id} weight={prefs.weightUnit} distance={prefs.distanceUnit} />
+      </Card>
+
+      <Card title="Emails" labelledBy="me-emails">
+        <EmailsForm userId={user.id} notifications={notifications} />
       </Card>
 
       <Card title="Account" labelledBy="me-account">

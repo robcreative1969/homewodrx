@@ -7,6 +7,7 @@ import { EQUIPMENT } from "@/lib/builderOptions";
 import { cleanEquipment, type DistanceUnit, type WeightUnit } from "@/lib/prefs";
 import { chip, FormError, label, secondaryButton, segment } from "@/components/account/ui";
 import { setWeightUnit } from "@/components/weights/Weight";
+import { EmailChoices, prefsFromForm, type EmailPrefs } from "@/components/account/EmailChoices";
 
 function useSave() {
   const router = useRouter();
@@ -96,6 +97,32 @@ export function UnitsForm({ userId, weight, distance }: { userId: string; weight
       <FormError>{error}</FormError>
       <Saved show={saved} />
       <button type="submit" disabled={busy} className={secondaryButton}>{busy ? "Saving…" : "Save units"}</button>
+    </form>
+  );
+}
+
+/** Members choose their emails here; saved in profiles.notifications (news is stored as "product"). */
+export function EmailsForm({ userId, notifications }: { userId: string; notifications: Record<string, boolean> }) {
+  const { error, saved, busy, save, clear } = useSave();
+  const current: EmailPrefs = {
+    daily: notifications.daily === true,
+    blog: notifications.blog === true || notifications.content === true,
+    news: notifications.product === true,
+  };
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const p = prefsFromForm(e.currentTarget);
+    // "content" is the old name for blog emails; keep it in step so it can't override.
+    save(userId, { notifications: { ...notifications, daily: p.daily, blog: p.blog, content: p.blog, product: p.news } });
+  }
+
+  return (
+    <form onSubmit={onSubmit} onChange={clear} className="flex flex-col gap-3">
+      <EmailChoices current={current} />
+      <FormError>{error}</FormError>
+      <Saved show={saved} />
+      <button type="submit" disabled={busy} className={secondaryButton}>{busy ? "Saving…" : "Save emails"}</button>
     </form>
   );
 }

@@ -1,9 +1,9 @@
 // ============================================================================
 // HOMEWODRX — Daily WOD Digest Email
 // Scheduled via pg_cron (10:00 UTC daily) → sends today's Daily 20 to every
-// user with notifications.daily = true, and to everyone who signed up with the
-// home page box (email_subscribers, source "homepage_digest") who doesn't have an
-// account. An account's own setting always wins over the sign-up list.
+// user with notifications.daily = true, and to every sign-up with the Daily 20
+// switched on (email_subscribers.daily). An address on both gets one email (the
+// member version). Every email has its own way to turn it off.
 // Sign-ups get a one-line welcome on their first email and a free account invite.
 // Also handles one-click unsubscribe (link and List-Unsubscribe header).
 //
@@ -20,10 +20,11 @@
 // Endpoints:
 //   POST /  (header x-cron-secret) — generate + send digest
 //        optional JSON body: { "date": "YYYY-MM-DD", "test_email": "a@b.com" }
-//   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>      — member: daily off
-//   GET or POST /?action=unsub&sid=<id>&token=<hmac("sub:"+id)> — sign-up: removed from the list
+//   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>  — member: daily off
+// Sign-ups manage their emails at homewodrx.com/email-preferences (link in the footer);
+// their one-click unsubscribe goes to the subscribe function.
 //
-// Needs the migration 2026-11-30_email_subscribers_first_sent.sql (first_sent_at column).
+// Needs the migration 2026-11-30_email_preferences.sql.
 // ============================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -37,6 +38,7 @@ const UNSUB_SECRET = Deno.env.get("DIGEST_UNSUB_SECRET") ?? "";
 const FROM    = "HomeWODRx <noreply@homewodrx.com>";
 const BASE    = "https://homewodrx.com";
 const FN_BASE = `${SUPABASE_URL}/functions/v1/daily-wod-digest`;
+const SUB_FN = `${SUPABASE_URL}/functions/v1/subscribe`;
 // White logo baked onto a dark band: Gmail's dark mode flips background colours but not images.
 const HEADER_IMG = `${BASE}/brand/email-header.png`;
 const TAGLINE = "The training platform for functional fitness athletes, at the box, the health club, or at home.";
@@ -312,7 +314,8 @@ const FOCUS_LABEL: Record<string, string> = {
 const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 const esc = (s: string) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-type Extras = { intro?: string; promo?: boolean };
+// For sign-ups: the welcome line, the free account box, and a link to choose their emails.
+type Extras = { intro?: string; promo?: boolean; prefsUrl?: string };
 
 function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, unsubUrl: string, extras: Extras = {}): string {
   const d = new Date(dateStr + "T12:00:00");
@@ -408,7 +411,9 @@ function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, un
             You're receiving this because you signed up for the Daily 20 email.
           </p>
           <p style="margin:0;font-size:11px;color:#999999;">
-            <a href="${unsubUrl}" style="color:#888888;">Unsubscribe</a>
+            ${extras.prefsUrl
+              ? `<a href="${extras.prefsUrl}" style="color:#888888;">Choose your emails or unsubscribe</a>`
+              : `<a href="${unsubUrl}" style="color:#888888;">Unsubscribe</a>`}
           </p>
         </td></tr>
       </table>
@@ -425,22 +430,15 @@ function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, un
 
 async function handleUnsubscribe(url: URL): Promise<Response> {
   const uid = url.searchParams.get("uid") ?? "";
-  const sid = url.searchParams.get("sid") ?? "";
   const token = url.searchParams.get("token") ?? "";
-  // Members are signed by their user id; home page sign-ups by "sub:" + their list id.
-  const signed = sid ? `sub:${sid}` : uid;
-  const ok = !!(UNSUB_SECRET && signed && token) && token === (await hmacHex(signed));
+  const ok = !!(UNSUB_SECRET && uid && token) && token === (await hmacHex(uid));
   let body: string;
   if (!ok) {
     body = "<h1>That link didn't work</h1><p>This unsubscribe link is invalid or has expired. Email hello@homewodrx.com and we'll take you off the list.</p>";
   } else {
-    if (sid) {
-      await sb.from("email_subscribers").delete().eq("id", sid);
-    } else {
-      const { data } = await sb.from("profiles").select("notifications").eq("id", uid).maybeSingle();
-      const notif = { ...((data as Move)?.notifications ?? {}), daily: false };
-      await sb.from("profiles").update({ notifications: notif }).eq("id", uid);
-    }
+    const { data } = await sb.from("profiles").select("notifications").eq("id", uid).maybeSingle();
+    const notif = { ...((data as Move)?.notifications ?? {}), daily: false };
+    await sb.from("profiles").update({ notifications: notif }).eq("id", uid);
     body = "<h1>You're unsubscribed</h1><p>You won't get the Daily 20 email anymore. Today's workout is always at <a href='https://homewodrx.com/daily-wod'>homewodrx.com/daily-wod</a>.</p>";
   }
   return new Response(
@@ -457,12 +455,12 @@ const WELCOME_LATE = "Thanks for signing up for the Daily 20 email, and sorry it
 
 type Signup = { id: string | number; email: string; subscribed_at: string; first_sent_at: string | null };
 
-/** Home page sign-ups whose address doesn't belong to an account (an account's own setting decides). */
-async function signupRecipients(): Promise<Signup[]> {
+/** Sign-ups with the Daily 20 on, minus addresses already getting it as members. */
+async function signupRecipients(skip: Set<string>): Promise<(Signup & { hasAccount: boolean })[]> {
   const { data, error } = await sb
     .from("email_subscribers")
     .select("id,email,subscribed_at,first_sent_at")
-    .eq("source", "homepage_digest")
+    .eq("daily", true)
     .limit(5000);
   if (error) throw new Error(error.message);
   const accountEmails = new Set<string>();
@@ -472,13 +470,15 @@ async function signupRecipients(): Promise<Signup[]> {
     for (const u of users.users) if (u.email) accountEmails.add(u.email.toLowerCase());
     if (users.users.length < 1000) break;
   }
-  const seen = new Set<string>();
-  return ((data ?? []) as Signup[]).filter((s) => {
-    const e = s.email.toLowerCase();
-    if (accountEmails.has(e) || seen.has(e)) return false;
-    seen.add(e);
-    return true;
-  });
+  const seen = new Set<string>(skip);
+  return ((data ?? []) as Signup[])
+    .filter((s) => {
+      const e = s.email.toLowerCase();
+      if (seen.has(e)) return false;
+      seen.add(e);
+      return true;
+    })
+    .map((s) => ({ ...s, hasAccount: accountEmails.has(s.email.toLowerCase()) }));
 }
 
 async function handleSend(req: Request): Promise<Response> {
@@ -498,20 +498,25 @@ async function handleSend(req: Request): Promise<Response> {
 
   const wod = await generate(dateStr);
 
-  // Recipients: members who turned the email on, then home page sign-ups without an account.
+  // Recipients: members who turned the email on, then sign-ups with it on (one email per address).
+  // unsubUrl is the one-click target in the List-Unsubscribe header (and the members' footer link).
   type Recipient = { email: string; first_name: string | null; unsubUrl: string; extras: Extras; subscriberId?: string };
   const memberUnsub = async (uid: string) => `${FN_BASE}?action=unsub&uid=${encodeURIComponent(uid)}&token=${await hmacHex(uid)}`;
-  const subUnsub = async (sid: string) => `${FN_BASE}?action=unsub&sid=${encodeURIComponent(sid)}&token=${await hmacHex(`sub:${sid}`)}`;
+  const signupLinks = async (sid: string) => {
+    const q = `sid=${encodeURIComponent(sid)}&token=${await hmacHex(`sub:${sid}`)}`;
+    return { unsubUrl: `${SUB_FN}?action=unsub&list=daily&${q}`, prefsUrl: `${BASE}/email-preferences?${q}` };
+  };
   const recipients: Recipient[] = [];
   const notes: string[] = [];
   if (body.test_email) {
     // body.test_as: "subscriber" previews what a home page sign-up gets (welcome line + free account box).
     const asSub = body.test_as === "subscriber";
+    const links = await signupLinks("test");
     recipients.push({
       email: body.test_email,
       first_name: asSub ? null : "Test",
-      unsubUrl: asSub ? await subUnsub("test") : await memberUnsub("test"),
-      extras: asSub ? { intro: WELCOME_LATE, promo: true } : {},
+      unsubUrl: asSub ? links.unsubUrl : await memberUnsub("test"),
+      extras: asSub ? { intro: WELCOME_LATE, promo: true, prefsUrl: links.prefsUrl } : {},
     });
   } else {
     const { data, error } = await sb.rpc("get_digest_recipients");
@@ -520,10 +525,12 @@ async function handleSend(req: Request): Promise<Response> {
       recipients.push({ email: r.email, first_name: r.first_name, unsubUrl: await memberUnsub(r.user_id), extras: {} });
     }
     try {
-      for (const s of await signupRecipients()) {
+      const memberEmails = new Set(recipients.map((r) => r.email.toLowerCase()));
+      for (const s of await signupRecipients(memberEmails)) {
         const age = Date.now() - new Date(s.subscribed_at).getTime();
         const intro = s.first_sent_at ? undefined : age > 3 * 86400000 ? WELCOME_LATE : WELCOME;
-        recipients.push({ email: s.email, first_name: null, unsubUrl: await subUnsub(String(s.id)), extras: { intro, promo: true }, subscriberId: s.first_sent_at ? undefined : String(s.id) });
+        const links = await signupLinks(String(s.id));
+        recipients.push({ email: s.email, first_name: null, unsubUrl: links.unsubUrl, extras: { intro, promo: !s.hasAccount, prefsUrl: links.prefsUrl }, subscriberId: s.first_sent_at ? undefined : String(s.id) });
       }
     } catch (e) {
       // The sign-up list failing must never stop the members' email.
