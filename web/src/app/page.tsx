@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EmailSignup } from "@/components/EmailSignup";
 import { HeroTiles } from "@/components/HeroTiles";
+import { HomeAccountPromo } from "@/components/account/HomeAccountPromo";
 import { PostThumb } from "@/components/PostThumb";
 import { formatDate, listPosts } from "@/lib/blog";
 import { getDaily10, getDaily20, todayEastern } from "@/lib/daily";
@@ -103,6 +104,8 @@ export default async function Home() {
         </div>
         <p className="m-0 text-sm text-ink-2">New every day. Free.</p>
       </section>
+
+      <HomeAccountPromo />
 
       <section aria-labelledby="library" className="flex flex-col gap-2.5">
         <h2 id="library" className="m-0 text-lg font-bold">The library</h2>
