@@ -1,11 +1,12 @@
 // Cover image for each blog post: shown on the blog cards and at the top of the article.
 // Files live in public/images/blog/<slug>.jpg (1280×720). Posts without an entry show no image.
+// A replaced image gets a new file name (file: "<slug>-2") so no browser or share preview keeps the old one.
 
-export type BlogImage = { alt: string; credit?: string };
+export type BlogImage = { alt: string; credit?: string; file?: string };
 
 const IMAGES: Record<string, BlogImage> = {
   "best-gear-car-vacation": { alt: "A woman stretching beside an open hatchback packed with a kettlebell, bands and a jump rope at a mountain overlook" },
-  "best-home-gym-equipment": { alt: "A man sliding a plate onto a racked barbell in a well-equipped garage gym" },
+  "best-home-gym-equipment": { alt: "A man sliding a bumper plate onto the end of a racked barbell in a two-car garage gym", file: "best-home-gym-equipment-2" },
   "bodyweight-benchmark-wods": { alt: "A woman doing push-ups on the grass in a park at sunrise" },
   "box-jumps-vs-step-ups": { alt: "One athlete doing a box jump while another does a step-up" },
   "budget-home-gym-under-500": { alt: "A man doing a dumbbell bench press in a simple basement home gym with kettlebells, rings and a pull-up bar" },
@@ -49,5 +50,5 @@ const IMAGES: Record<string, BlogImage> = {
 
 export function postImage(slug: string): (BlogImage & { src: string }) | null {
   const img = IMAGES[slug];
-  return img ? { ...img, src: `/images/blog/${slug}.jpg` } : null;
+  return img ? { ...img, src: `/images/blog/${img.file ?? slug}.jpg` } : null;
 }
