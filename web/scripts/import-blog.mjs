@@ -40,8 +40,6 @@ const RENAME = [
   // Internal links keep the new site's clean addresses (the old ones redirect anyway).
   [/href="(\/[^"#?]*?)\.html/g, 'href="$1'],
   [/href="\/movements\/(deadlift|hang-power-clean|push-jerk)"/g, 'href="/movements/$1s"'],
-  // Accounts are paused (Rob, 2026-11-20): drop "A free account …" closing sentences.
-  [/\s*A <a href="\/signup">free [^<]*account<\/a>[^.]*\./g, ""],
 ];
 
 function clean(html) {
