@@ -42,8 +42,13 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
       </nav>
 
       <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
-        {posts.map((p) => (
-          <li key={p.slug}>
+        {/* The email sign-up sits after the first row of posts: 2 posts on phones and tablets,
+            3 on wide screens. CSS order places it; posts take the even slots. */}
+        <li className="order-5 sm:col-span-2 lg:order-7 lg:col-span-3">
+          <EmailSignup source="blog" title="New posts by email" text="Get new guides and training advice when they're published. Free; unsubscribe anytime." />
+        </li>
+        {posts.map((p, i) => (
+          <li key={p.slug} style={{ order: 2 * i + 2 }}>
             <Link
               href={`/blog/${p.slug}`}
               className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink no-underline"
@@ -61,8 +66,6 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
           </li>
         ))}
       </ul>
-
-      <EmailSignup source="blog" title="New posts by email" text="Get new guides and training advice when they're published. Free; unsubscribe anytime." />
     </div>
   );
 }
