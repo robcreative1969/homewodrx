@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
 import { LogPanel } from "@/components/log/LogPanel";
+import { BodyMap } from "@/components/BodyMap";
+import { workoutMuscles } from "@/lib/muscles";
 import { SaveButton } from "@/components/saved/SaveButton";
 import { scoreKindFor } from "@/lib/log";
 import { ExclusiveAll } from "@/components/ExclusiveAll";
@@ -42,6 +44,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
   if (params && !params.seed) redirect(`/wodbuilder?${builderQuery(params, newSeed())}`);
 
   const workout = params?.seed ? generateWorkout(await loadMovementPool(), params, params.seed) : null;
+  const muscleMap = workout ? await workoutMuscles(workout.rows.map((r) => r.slug)) : null;
   const query = params ? builderQuery(params) : "";
   const anotherHref = params ? `/wodbuilder?${builderQuery(params, null)}` : "/wodbuilder";
   const chosen = new Set(params?.equipment ?? []);
@@ -98,6 +101,8 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
           </div>
         </Card>
       ) : null}
+
+      {muscleMap ? <BodyMap map={muscleMap} /> : null}
 
       {workout ? <LogPanel target={{ source: "builder", title: workout.title, score: scoreKindFor(workout.format), query }} /> : null}
 
