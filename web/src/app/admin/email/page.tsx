@@ -56,7 +56,7 @@ export default async function EmailPage() {
           <p className="m-0 text-sm text-ink-3">The sign-up list isn&apos;t readable from the admin yet.</p>
         ) : list.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] border-collapse text-sm">
+            <table className="w-full min-w-[560px] border-collapse text-sm">
               <thead>
                 <tr className="text-left text-ink-3">
                   <th className="py-2 pr-3 font-semibold">Email</th>
@@ -69,7 +69,7 @@ export default async function EmailPage() {
                   <tr key={s.id} className="border-t border-divider">
                     <td className="py-2 pr-3 select-all">{s.email}</td>
                     <td className="py-2 pr-3 text-ink-2">{signedUpFor(s)}</td>
-                    <td className="py-2 tabular-nums">{new Date(s.subscribed_at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })}</td>
+                    <td className="py-2 whitespace-nowrap tabular-nums">{new Date(s.subscribed_at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</td>
                   </tr>
                 ))}
               </tbody>

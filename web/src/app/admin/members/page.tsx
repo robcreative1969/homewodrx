@@ -25,6 +25,11 @@ function recentCounts(list: Member[]) {
   };
 }
 
+// Joined and last seen, with the time (Eastern).
+function whenTime(iso: string | null) {
+  return iso ? new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+}
+
 function when(iso: string | null) {
   return iso ? new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }) : "—";
 }
@@ -67,7 +72,7 @@ export default async function MembersPage() {
       <section className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
         <h2 className="m-0 text-base font-bold">Newest members</h2>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-sm">
+          <table className="w-full min-w-[860px] border-collapse text-sm">
             <thead>
               <tr className="text-left text-ink-3">
                 <th className="py-2 pr-3 font-semibold">Username</th>
@@ -84,8 +89,8 @@ export default async function MembersPage() {
                 <tr key={m.id} className="border-t border-divider">
                   <td className="py-2 pr-3 font-semibold">{m.username ?? "—"}{m.is_admin ? <span className="ml-2 rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold text-ground">ADMIN</span> : null}</td>
                   <td className="py-2 pr-3">{[m.first_name, m.last_name].filter(Boolean).join(" ") || "—"}</td>
-                  <td className="py-2 pr-3 tabular-nums">{when(m.created_at)}</td>
-                  <td className="py-2 pr-3 tabular-nums">{when(m.last_seen)}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{whenTime(m.created_at)}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{whenTime(m.last_seen)}</td>
                   <td className="py-2 pr-3 whitespace-nowrap text-ink-2">{emailsFor(m.notifications)}</td>
                   <td className="py-2 pr-3 text-right font-mono tabular-nums">{resultCount.get(m.id) ?? 0}</td>
                   <td className="py-2 text-right">{m.is_admin || m.id === user.id ? null : <DeleteMember id={m.id} username={m.username} />}</td>
