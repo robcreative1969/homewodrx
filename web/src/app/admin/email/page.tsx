@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { listPosts } from "@/lib/blog";
 import { BroadcastForm } from "./BroadcastForm";
 import { DailyPreview } from "./DailyPreview";
+import { EmailList, type Person } from "./EmailList";
 
 export const metadata: Metadata = { title: "Email" };
 export const dynamic = "force-dynamic";
@@ -11,20 +12,11 @@ export const dynamic = "force-dynamic";
 type Subscriber = { id: string; email: string; source: string | null; subscribed_at: string; daily?: boolean; blog?: boolean; news?: boolean };
 type Athlete = { id: string; email: string | null; joined: string | null };
 
-/** One row per address: what it gets, and whether that comes from an account, the sign-up box, or both. */
-type Person = { email: string; daily: boolean; blog: boolean; news: boolean; account: boolean; box: boolean; since: string };
-
 // Before the email preferences migration sign-ups have no switches, so the box they used stands in.
 function boxLists(s: Subscriber) {
   if (s.daily === undefined) return { daily: s.source === "homepage_digest", blog: s.source === "blog", news: false };
   return { daily: !!s.daily, blog: !!s.blog, news: !!s.news };
 }
-
-function stamp(iso: string) {
-  return new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-}
-
-const Tick = ({ on }: { on: boolean }) => (on ? <span aria-label="Yes" className="font-bold text-ink">✓</span> : <span aria-label="No" className="text-ink-3">–</span>);
 
 export default async function EmailPage() {
   const { supabase } = await requireAdmin();
@@ -96,7 +88,7 @@ export default async function EmailPage() {
             <span className="font-mono text-sm font-bold tabular-nums">{list.length.toLocaleString("en-US")}</span>
           </div>
           <p className="m-0 text-sm text-ink-2">
-            Everyone who gets at least one email, newest first. People choose on their account page or in a sign-up box; an address with both gets each email once.
+            Everyone who gets at least one email, newest first. People choose on their account page or in a sign-up box; an address with both gets each email once. Edit changes what an address gets; Remove takes a sign-up off the list, and Turn off stops a member&apos;s emails but keeps their account.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -110,32 +102,7 @@ export default async function EmailPage() {
         {unreadable ? (
           <p className="m-0 text-sm text-ink-3">The list isn&apos;t readable from the admin right now.</p>
         ) : list.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="py-2 pr-3 font-semibold">Email</th>
-                  <th className="py-2 pr-3 text-center font-semibold">Daily 20</th>
-                  <th className="py-2 pr-3 text-center font-semibold">Blog</th>
-                  <th className="py-2 pr-3 text-center font-semibold">News</th>
-                  <th className="py-2 pr-3 font-semibold">Chosen on</th>
-                  <th className="py-2 font-semibold">Since</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((p) => (
-                  <tr key={p.email.toLowerCase()} className="border-t border-divider">
-                    <td className="py-2 pr-3 select-all">{p.email}</td>
-                    <td className="py-2 pr-3 text-center"><Tick on={p.daily} /></td>
-                    <td className="py-2 pr-3 text-center"><Tick on={p.blog} /></td>
-                    <td className="py-2 pr-3 text-center"><Tick on={p.news} /></td>
-                    <td className="py-2 pr-3 text-ink-2">{p.account && p.box ? "Account + sign-up box" : p.account ? "Account" : "Sign-up box"}</td>
-                    <td className="py-2 whitespace-nowrap tabular-nums">{p.since ? stamp(p.since) : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <EmailList people={list} />
         ) : (
           <p className="m-0 text-sm text-ink-3">No one yet.</p>
         )}

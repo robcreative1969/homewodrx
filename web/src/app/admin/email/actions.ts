@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import { getPost } from "@/lib/blog";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
@@ -106,4 +107,36 @@ export async function testDaily(view: DailyView): Promise<SendState> {
   const j = await callDaily(view, "test");
   if (j.error) return { ok: false, message: `Not sent: ${j.error}` };
   return { ok: true, message: `Test sent to ${j.sent}.` };
+}
+
+export type Lists = { daily: boolean; blog: boolean; news: boolean };
+
+/**
+ * Change which emails one address gets. Sign-up box entries are updated (or removed when
+ * everything is off); a member's account email settings are switched to match. The account stays.
+ */
+export async function savePerson(email: string, lists: Lists, where: { account: boolean; box: boolean }): Promise<SendState> {
+  const { supabase } = await requireAdmin();
+  const e = String(email).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+$/.test(e)) return { ok: false, message: "That address doesn't look right." };
+  const l = { daily: lists.daily === true, blog: lists.blog === true, news: lists.news === true };
+  const none = !l.daily && !l.blog && !l.news;
+  const match = e.replace(/[\\%_]/g, "\\$&");
+  const needsUpdate = "The database needs its update first (2026-12-01_admin_edit_email_list.sql).";
+
+  if (where.box) {
+    const q = none
+      ? supabase.from("email_subscribers").delete().ilike("email", match).select("id")
+      : supabase.from("email_subscribers").update(l).ilike("email", match).select("id");
+    const { data, error } = await q;
+    if (error) return { ok: false, message: `Not saved: ${error.message}` };
+    if (!data?.length) return { ok: false, message: needsUpdate };
+  }
+  if (where.account) {
+    const { data, error } = await supabase.rpc("admin_set_member_emails", { p_email: e, p_daily: l.daily, p_blog: l.blog, p_news: l.news });
+    if (error) return { ok: false, message: error.code === "PGRST202" ? needsUpdate : `Not saved: ${error.message}` };
+    if (data !== true) return { ok: false, message: "Couldn't find that member's account." };
+  }
+  revalidatePath("/admin/email");
+  return { ok: true, message: none ? `${e} won't get any emails now.` : `Saved for ${e}.` };
 }
