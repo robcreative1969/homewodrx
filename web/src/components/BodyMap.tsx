@@ -26,7 +26,7 @@ function path(pts: Pt[]) {
 // Shared outline pieces that are never shaded.
 const HEAD: Shape[] = [
   { g: null, pts: [[60, 6], [70, 10], [73, 22], [69, 34], [60, 38], [51, 34], [47, 22], [50, 10]] },
-  { g: null, pts: [[54, 36], [66, 36], [67, 46], [53, 46]] },
+  { g: "neck", pts: [[54, 36], [66, 36], [67, 46], [53, 46]] },
 ];
 const LIMB_ENDS: Shape[] = [
   { g: null, pts: [[24, 132], [33, 131], [33, 142], [28, 147], [23, 141]], mirror: true }, // hand
@@ -80,16 +80,18 @@ function Figure({ shapes, label, fill }: { shapes: Shape[]; label: string; fill:
 }
 
 /** Front and back figure with the worked muscles shaded, and the same in plain words. */
-export function BodyMap({ map, title = "Muscles worked" }: { map: MuscleMap; title?: string }) {
+export function BodyMap({ map, title, stretch = false }: { map: MuscleMap; title?: string; stretch?: boolean }) {
+  const heading = title ?? (stretch ? "Muscles stretched" : "Muscles worked");
+  const verb = stretch ? "Stretches" : "Works";
   const main = new Set<string>(map.main);
   const secondary = new Set<string>(map.secondary);
   const fill = (g: MuscleGroup | null) => (g && main.has(g) ? MAIN : g && secondary.has(g) ? ALSO : "var(--chip-line)");
   const words = (list: string[]) => list.map(muscleLabel).join(", ");
-  const summary = `Works: ${words(map.main)}${map.secondary.length ? `. Also: ${words(map.secondary)}` : ""}.`;
+  const summary = `${verb}: ${words(map.main)}${map.secondary.length ? `. Also: ${words(map.secondary)}` : ""}.`;
 
   return (
-    <section aria-label={title} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-      <h2 className="m-0 text-lg font-bold">{title}</h2>
+    <section aria-label={heading} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+      <h2 className="m-0 text-lg font-bold">{heading}</h2>
       <div className="grid grid-cols-2 gap-3" role="img" aria-label={summary}>
         <Figure shapes={FRONT} label="Front" fill={fill} />
         <Figure shapes={BACK} label="Back" fill={fill} />
@@ -97,7 +99,7 @@ export function BodyMap({ map, title = "Muscles worked" }: { map: MuscleMap; tit
       <div className="flex flex-col gap-1 text-sm">
         <p className="m-0 flex items-start gap-2">
           <span aria-hidden="true" className="mt-1 inline-block h-3 w-3 shrink-0 rounded-sm" style={{ background: MAIN }} />
-          <span><b>Works:</b> {words(map.main)}</span>
+          <span><b>{verb}:</b> {words(map.main)}</span>
         </p>
         {map.secondary.length ? (
           <p className="m-0 flex items-start gap-2">

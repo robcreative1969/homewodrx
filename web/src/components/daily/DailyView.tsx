@@ -11,7 +11,7 @@ import { bodyFocusLabel, formatLongDate, getDaily10, getDaily20, shiftDate, toda
 import { movementLinker } from "@/lib/workouts";
 import { currentChallenge } from "@/lib/challenges";
 import { BodyMap } from "@/components/BodyMap";
-import { workoutMuscles } from "@/lib/muscles";
+import { routineMuscles, workoutMuscles } from "@/lib/muscles";
 
 /** Link to one day: today lives at /daily-wod, every past day at its own address. */
 export function dayHref(date: string, today: string) {
@@ -24,6 +24,7 @@ export async function DailyView({ date }: { date: string }) {
   const isToday = date === today;
   const [wod, stretch, linkFor] = await Promise.all([getDaily20(date), getDaily10(date), movementLinker()]);
   const muscleMap = wod ? await workoutMuscles(wod.rows.map((r) => r.slug ?? linkFor(r.movement))) : null;
+  const stretchMap = stretch ? await routineMuscles(stretch.rows.map((x) => x.slug)) : null;
   const goHref = isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`;
   // Point to the monthly challenge while it's running, and in the week before it starts.
   const challenge = currentChallenge(today);
@@ -131,6 +132,8 @@ export async function DailyView({ date }: { date: string }) {
           </ol>
         </Card>
       ) : null}
+
+      {stretchMap ? <BodyMap map={stretchMap} stretch title="Muscles the Daily 10 stretches" /> : null}
 
       {wod ? (
         <BottomBar>

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { BodyMap } from "@/components/BodyMap";
+import { routineMuscles } from "@/lib/muscles";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomBar, primaryAction } from "@/components/BottomBar";
@@ -37,6 +39,7 @@ export default async function StretchBuilderPage({ searchParams }: PageProps<"/s
   if (params && !params.seed) redirect(`/stretchbuilder?${stretchQuery(params, newSeed())}`);
 
   const routine = params?.seed ? buildStretchRoutine(await loadStretchPool(), params, params.seed) : null;
+  const muscleMap = routine ? await routineMuscles(routine.steps.map((x) => x.slug)) : null;
   const query = params ? stretchQuery(params) : "";
   const anotherHref = params ? `/stretchbuilder?${stretchQuery(params, null)}` : "/stretchbuilder";
   const focus = new Set(params?.focus ?? ["full"]);
@@ -89,6 +92,8 @@ export default async function StretchBuilderPage({ searchParams }: PageProps<"/s
           </div>
         </Card>
       ) : null}
+
+      {muscleMap ? <BodyMap map={muscleMap} stretch /> : null}
 
       <form id="builder-form" action="/stretchbuilder" className="flex flex-col gap-4" aria-labelledby="choices">
         <h2 id="choices" className={routine ? "m-0 mt-2 text-lg font-bold" : "sr-only"}>Your choices</h2>

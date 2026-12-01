@@ -1,4 +1,6 @@
 import { ShareButton } from "@/components/ShareButton";
+import { BodyMap } from "@/components/BodyMap";
+import { stretchIndex } from "@/lib/muscles";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
 import Link from "next/link";
@@ -37,7 +39,8 @@ export default async function StretchPage({ params }: PageProps<"/stretches/[slu
   if (!s) notFound();
   const video = youtubeId(s.youtube_url);
   const intro = splitLede(s.description);
-  const routines = await routinesWithStretch(s.slug);
+  const [routines, stretchMaps] = await Promise.all([routinesWithStretch(s.slug), stretchIndex()]);
+  const muscleMap = stretchMaps.get(s.slug);
   const holds = [
     ["Beginner", s.hold_beginner],
     ["Intermediate", s.hold_intermediate],
@@ -69,6 +72,7 @@ export default async function StretchPage({ params }: PageProps<"/stretches/[slu
         </section>
       </div>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-4 pb-8">
+        {muscleMap?.main.length ? <BodyMap map={muscleMap} stretch /> : null}
         {intro.rest ? (
           <Card title="About this stretch" labelledBy="about">
             <p className="m-0 text-[15px]">{intro.rest}</p>

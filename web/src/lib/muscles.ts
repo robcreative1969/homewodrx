@@ -20,6 +20,7 @@ export const MUSCLE_GROUPS = [
   ["quads", "Quads"],
   ["hamstrings", "Hamstrings"],
   ["calves", "Calves"],
+  ["neck", "Neck"],
 ] as const;
 
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number][0];
@@ -44,12 +45,32 @@ export const muscleIndex = cache(async (): Promise<Map<string, MuscleMap>> => {
   );
 });
 
+/** Every stretch's groups by slug (migration 2026-12-01_stretch_muscle_groups.sql). */
+export const stretchIndex = cache(async (): Promise<Map<string, MuscleMap>> => {
+  const { data, error } = await publicClient().from("stretches").select("slug,muscle_main,muscle_secondary");
+  if (error || !data) return new Map();
+  return new Map(
+    (data as { slug: string; muscle_main: string[] | null; muscle_secondary: string[] | null }[]).map((s) => [
+      s.slug,
+      { main: tidy(s.muscle_main), secondary: tidy(s.muscle_secondary), conditioning: false },
+    ]),
+  );
+});
+
+/** A whole stretch routine's map, combined the same way as a workout's. */
+export async function routineMuscles(slugs: (string | null | undefined)[]): Promise<MuscleMap | null> {
+  return combine(await stretchIndex(), slugs);
+}
+
 /**
  * A whole workout's map: a group is main if any movement works it as main, otherwise
  * secondary if any lists it. Conditioning if most of the movements are.
  */
 export async function workoutMuscles(slugs: (string | null | undefined)[]): Promise<MuscleMap | null> {
-  const index = await muscleIndex();
+  return combine(await muscleIndex(), slugs);
+}
+
+function combine(index: Map<string, MuscleMap>, slugs: (string | null | undefined)[]): MuscleMap | null {
   const maps = slugs.map((s) => (s ? index.get(s) : undefined)).filter((m): m is MuscleMap => !!m && m.main.length > 0);
   if (!maps.length) return null;
   const main = tidy(maps.flatMap((m) => m.main));

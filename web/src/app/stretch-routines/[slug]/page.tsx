@@ -1,4 +1,6 @@
 import { ShareButton } from "@/components/ShareButton";
+import { BodyMap } from "@/components/BodyMap";
+import { routineMuscles } from "@/lib/muscles";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,6 +33,7 @@ export default async function RoutinePage({ params }: PageProps<"/stretch-routin
   const [r, stretches] = await Promise.all([getRoutine(slug), listStretches()]);
   if (!r) notFound();
   const known = new Set(stretches.map((s) => s.slug));
+  const muscleMap = await routineMuscles((r.stretches ?? []).map((s) => s.slug));
   const facts = [
     ["Time", r.duration ? `${r.duration} min` : null],
     ["Level", r.level_label],
@@ -88,6 +91,8 @@ export default async function RoutinePage({ params }: PageProps<"/stretch-routin
           <p className="m-0 text-[15px] text-ink-2">{r.description}</p>
         </section>
       ) : null}
+
+      {muscleMap ? <BodyMap map={muscleMap} stretch /> : null}
 
       {r.benefits?.length ? (
         <Card title="Why it helps" labelledBy="benefits">
