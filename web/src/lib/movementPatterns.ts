@@ -1,0 +1,233 @@
+// What each movement trains, finer than movements.movement_pattern, so The Daily 20 can
+// spread a workout across squat, lunge, hinge, jump and so on, and keep near-duplicates
+// (banded deadlift one day, kettlebell deadlift the next) apart.
+//
+//   pattern: the kind of movement. Each pattern belongs to one group (GROUP_OF below).
+//   family:  movements close enough that two in a row feel like the same thing.
+//
+// A movement missing here falls back to its database movement_pattern and its own slug
+// as family; `npm run test:daily20` lists any that are missing.
+
+export type Pattern =
+  // legs
+  | "squat" | "lunge" | "lateral" | "plyo" | "hinge" | "glutes" | "calves"
+  // upper body
+  | "push-h" | "push-v" | "dip" | "raise" | "pull-h" | "pull-v" | "curl"
+  // core
+  | "flex" | "brace" | "oblique"
+  // whole body
+  | "total" | "burpee" | "slam" | "carry" | "crawl" | "gymnastics"
+  // engine
+  | "run" | "row" | "bike" | "rope" | "engine";
+
+export type Group = "knee" | "hip" | "jump" | "calves" | "push" | "pull" | "core" | "total" | "engine";
+
+export const GROUP_OF: Record<Pattern, Group> = {
+  squat: "knee", lunge: "knee", lateral: "knee",
+  hinge: "hip", glutes: "hip",
+  plyo: "jump",
+  calves: "calves",
+  "push-h": "push", "push-v": "push", dip: "push", raise: "push",
+  "pull-h": "pull", "pull-v": "pull", curl: "pull",
+  flex: "core", brace: "core", oblique: "core",
+  total: "total", burpee: "total", slam: "total", carry: "total", crawl: "total", gymnastics: "total",
+  run: "engine", row: "engine", bike: "engine", rope: "engine", engine: "engine",
+};
+
+const P = (pattern: Pattern, family: string) => ({ pattern, family });
+
+export const MOVEMENT_PATTERNS: Record<string, { pattern: Pattern; family: string }> = {
+  // Runs, rows, bikes, ropes
+  "1-mile-run": P("run", "run"),
+  "200m-run": P("run", "run"),
+  "400m-run": P("run", "run"),
+  "800m-run": P("run", "run"),
+  "5k-run": P("run", "run"),
+  "shuttle-run": P("run", "shuttle-run"),
+  "treadmill-incline-walk": P("run", "incline-walk"),
+  "1000m-row": P("row", "row-erg"),
+  "500m-row": P("row", "row-erg"),
+  "row-for-calories": P("row", "row-erg"),
+  rowing: P("row", "row-erg"),
+  "air-bike-calories": P("bike", "air-bike"),
+  "air-bike-intervals": P("bike", "air-bike"),
+  "double-unders": P("rope", "jump-rope"),
+  "single-unders": P("rope", "jump-rope"),
+  "jump-rope-intervals": P("rope", "jump-rope"),
+  "high-knees": P("engine", "high-knees"),
+  "battle-ropes": P("engine", "battle-ropes"),
+  "sled-push": P("engine", "sled"),
+
+  // Squats
+  "air-squats": P("squat", "squat"),
+  "banded-squats": P("squat", "squat"),
+  "back-squat": P("squat", "squat"),
+  "front-squats": P("squat", "squat"),
+  "zercher-squat": P("squat", "squat"),
+  "db-goblet-squat": P("squat", "squat"),
+  "kb-goblet-squats": P("squat", "squat"),
+  "dumbbell-front-squat": P("squat", "squat"),
+  "slam-ball-squat": P("squat", "squat"),
+  "sissy-squats": P("squat", "sissy-squat"),
+
+  // Lunges and single-leg work
+  "walking-lunges": P("lunge", "lunge"),
+  "db-lunges": P("lunge", "lunge"),
+  "barbell-lunge": P("lunge", "lunge"),
+  "step-ups": P("lunge", "step-up"),
+  "db-step-ups": P("lunge", "step-up"),
+  "box-step-overs": P("lunge", "step-up"),
+
+  // Side to side
+  "lateral-lunges": P("lateral", "lateral-lunge"),
+  "curtsy-lunges": P("lateral", "curtsy-lunge"),
+
+  // Jumps
+  "jump-squats": P("plyo", "jump-squat"),
+  "broad-jumps": P("plyo", "broad-jump"),
+  "box-jumps": P("plyo", "box-jump"),
+  "box-jump-over": P("plyo", "box-jump"),
+  "box-jump-step-down": P("plyo", "box-jump"),
+
+  // Hinges and hamstrings
+  "banded-deadlift": P("hinge", "deadlift"),
+  "db-deadlift": P("hinge", "deadlift"),
+  "kb-deadlift": P("hinge", "deadlift"),
+  deadlifts: P("hinge", "deadlift"),
+  "romanian-deadlift": P("hinge", "deadlift"),
+  "romanian-deadlift-bodyweight": P("hinge", "deadlift"),
+  "db-romanian-deadlift": P("hinge", "deadlift"),
+  "kb-single-leg-deadlift": P("hinge", "deadlift"),
+  "kettlebell-swings": P("hinge", "swing"),
+  "kb-sumo-deadlift-high-pull": P("hinge", "high-pull"),
+  "barbell-good-morning": P("hinge", "good-morning"),
+  "nordic-hamstring-curls": P("hinge", "nordic-curl"),
+
+  // Glutes
+  "glute-bridges": P("glutes", "bridge"),
+  "single-leg-glute-bridge": P("glutes", "bridge"),
+  "frog-pumps": P("glutes", "bridge"),
+  "hip-thrusts": P("glutes", "hip-thrust"),
+  "banded-hip-thrusts": P("glutes", "hip-thrust"),
+  "barbell-hip-thrust": P("glutes", "hip-thrust"),
+  "donkey-kicks": P("glutes", "glute-kick"),
+  "fire-hydrants": P("glutes", "glute-kick"),
+  "reverse-hypers": P("glutes", "reverse-hyper"),
+
+  // Calves
+  "calf-raises": P("calves", "calf-raise"),
+
+  // Pushing
+  "push-ups": P("push-h", "push-up"),
+  "archer-push-ups": P("push-h", "push-up"),
+  "clapping-push-ups": P("push-h", "push-up"),
+  "deficit-push-ups": P("push-h", "push-up"),
+  "hindu-push-ups": P("push-h", "push-up"),
+  "pseudo-planche-push-ups": P("push-h", "push-up"),
+  "ring-push-ups": P("push-h", "push-up"),
+  "staggered-push-ups": P("push-h", "push-up"),
+  "banded-chest-press": P("push-h", "chest-press"),
+  "db-floor-press": P("push-h", "chest-press"),
+  "overhead-press": P("push-v", "overhead-press"),
+  "shoulder-to-overhead": P("push-v", "overhead-press"),
+  "db-shoulder-press": P("push-v", "overhead-press"),
+  "db-arnold-press": P("push-v", "overhead-press"),
+  "db-push-press": P("push-v", "overhead-press"),
+  "kb-overhead-press": P("push-v", "overhead-press"),
+  "kb-push-press": P("push-v", "overhead-press"),
+  "elevated-pike-push-ups": P("push-v", "pike-push-up"),
+  "handstand-hold": P("push-v", "handstand"),
+  "wall-walk": P("push-v", "handstand"),
+  "bar-dips": P("dip", "dip"),
+  "tricep-dips": P("dip", "dip"),
+  "db-front-raises": P("raise", "raise"),
+  "db-lateral-raises": P("raise", "raise"),
+
+  // Pulling
+  "banded-rows": P("pull-h", "row"),
+  "db-bent-over-row": P("pull-h", "row"),
+  "kb-rows": P("pull-h", "row"),
+  "db-renegade-row": P("pull-h", "renegade-row"),
+  "banded-face-pulls": P("pull-h", "face-pull"),
+  "banded-pull-aparts": P("pull-h", "pull-apart"),
+  "pull-ups": P("pull-v", "pull-up"),
+  "chin-ups": P("pull-v", "pull-up"),
+  "negative-pull-ups": P("pull-v", "pull-up"),
+  "legless-rope-climb": P("pull-v", "rope-climb"),
+  "db-bicep-curls": P("curl", "curl"),
+
+  // Core
+  "sit-ups": P("flex", "sit-up"),
+  "v-ups": P("flex", "v-up"),
+  "toe-touches": P("flex", "crunch"),
+  "hollow-rocks": P("flex", "hollow"),
+  "hanging-knee-raises": P("flex", "knee-raise"),
+  "toes-to-bar": P("flex", "knee-raise"),
+  "dragon-flag": P("flex", "dragon-flag"),
+  "plank-hold": P("brace", "plank"),
+  "hollow-holds": P("brace", "hollow"),
+  "ab-wheel-rollout": P("brace", "rollout"),
+  "mountain-climbers": P("brace", "mountain-climber"),
+  "l-sit": P("brace", "l-sit"),
+  "superman-hold": P("brace", "superman"),
+  "side-plank": P("oblique", "side-plank"),
+  "windshield-wipers": P("oblique", "wipers"),
+  "floor-wipers": P("oblique", "wipers"),
+  "rotational-ball-slams": P("oblique", "slam"),
+  "kb-windmill": P("oblique", "windmill"),
+
+  // Whole body
+  thrusters: P("total", "thruster"),
+  "db-thrusters": P("total", "thruster"),
+  "kb-thruster": P("total", "thruster"),
+  "wall-balls": P("total", "wall-ball"),
+  "db-clean": P("total", "clean"),
+  "db-clean-and-press": P("total", "clean"),
+  "dumbbell-hang-clean-and-jerk": P("total", "clean"),
+  "kb-clean": P("total", "clean"),
+  "clean-pull": P("total", "clean"),
+  "hang-squat-clean": P("total", "clean"),
+  "medicine-ball-clean": P("total", "clean"),
+  "slam-ball-clean": P("total", "clean"),
+  "slam-ball-over-the-shoulder": P("total", "over-the-shoulder"),
+  "db-snatch": P("total", "snatch"),
+  "kb-snatch": P("total", "snatch"),
+  "snatch-balance": P("total", "snatch"),
+  "split-jerk": P("total", "jerk"),
+  "kb-turkish-get-up": P("total", "get-up"),
+  burpees: P("burpee", "burpee"),
+  "burpee-box-jump-over": P("burpee", "burpee"),
+  "lateral-burpee-over-dumbbell": P("burpee", "burpee"),
+  "tuck-jump-burpees": P("burpee", "burpee"),
+  "ball-slams": P("slam", "slam"),
+  "medicine-ball-slam": P("slam", "slam"),
+  "overhead-slam": P("slam", "slam"),
+  "farmers-carry": P("carry", "carry"),
+  "db-farmer-carry": P("carry", "carry"),
+  "kb-farmer-carry": P("carry", "carry"),
+  "sandbag-carry": P("carry", "carry"),
+  "bear-hug-ball-carry": P("carry", "carry"),
+  "bear-crawls": P("crawl", "crawl"),
+  inchworms: P("crawl", "inchworm"),
+  "bar-muscle-up": P("gymnastics", "muscle-up"),
+  "skin-the-cat": P("gymnastics", "skin-the-cat"),
+};
+
+const FALLBACK: Record<string, Pattern> = {
+  squat: "squat",
+  hinge: "hinge",
+  push: "push-h",
+  press: "push-v",
+  pull: "pull-h",
+  core: "brace",
+  fullbody: "total",
+  gymnastics: "gymnastics",
+  olympic: "total",
+  carry: "carry",
+  monostructural: "engine",
+};
+
+/** A movement's pattern and family, from the table above or, failing that, its database pattern. */
+export function patternOf(slug: string, dbPattern: string | null): { pattern: Pattern; family: string } {
+  return MOVEMENT_PATTERNS[slug] ?? { pattern: FALLBACK[dbPattern ?? ""] ?? "total", family: slug };
+}

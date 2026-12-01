@@ -17,6 +17,9 @@ export type PoolMovement = {
   tabata: boolean;
   timed: boolean;
   reps: { beginner: RepValue; intermediate: RepValue; advanced: RepValue };
+  /** From movementPatterns.ts: the kind of movement (squat, lunge, hinge…), its group
+   *  (knee, hip, push…) and its family of near-duplicates. Only the Daily 20 uses them. */
+  move?: { pattern: string; group: string; family: string };
 };
 type RepValue = number | string | (number | string)[] | null;
 
@@ -160,7 +163,7 @@ function repsFor(m: Tagged, level: Level, rng: () => number) {
 
 /** Spreads picks across leg, push, pull, core and full-body work, then makes sure every
  *  chosen piece of equipment gets used at least once. */
-function balancedPick(pool: Tagged[], count: number, rng: () => number) {
+function oldBalancedPick(pool: Tagged[], count: number, rng: () => number) {
   const buckets: Record<string, Tagged[]> = { lower: [], push: [], pull: [], core: [], full: [], other: [] };
   for (const m of pool) buckets[bucketOf(m)].push(m);
   const order =
@@ -194,12 +197,145 @@ function balancedPick(pool: Tagged[], count: number, rng: () => number) {
   return result;
 }
 
+// ── Variety (The Daily 20) ───────────────────────────────────────────────────
+// The Daily 20 passes the last few days' movements. A workout then spreads across
+// movement groups and patterns (a leg day gets a squat, a hinge, a lunge or side lunge,
+// a jump…, not two squats), never repeats yesterday's movements, and avoids
+// near-duplicates of yesterday's (the same family) and anything from the last few days.
+
+export type RecentDay = { slugs: string[]; families: string[] };
+/** Most recent first: [yesterday, the day before, …]. */
+export type Variety = { recent: RecentDay[] };
+
+type FocusPlan = { merge?: Record<string, string>; weights: Record<string, number> };
+const LEGS = { knee: "legs", hip: "legs", jump: "legs", calves: "legs" };
+const FOCUS_PLAN: Record<Focus, FocusPlan> = {
+  "full-body": { merge: LEGS, weights: { legs: 1.25, push: 1, pull: 1, core: 1, total: 1, engine: 0.5 } },
+  "upper-body": { weights: { push: 1, pull: 1 } },
+  "lower-body": { weights: { knee: 1, hip: 1, jump: 0.5, calves: 0.25 } },
+  "legs-glutes": { weights: { knee: 1, hip: 1.25, jump: 0.5, calves: 0.25 } },
+  core: { weights: { core: 1 } },
+  push: { weights: { push: 1 } },
+  pull: { weights: { pull: 1 } },
+  cardio: { merge: LEGS, weights: { engine: 1, total: 1, legs: 0.5, core: 0.5 } },
+};
+
+function planFor(focus: Focus[]): FocusPlan {
+  if (focus.length === 1) return FOCUS_PLAN[focus[0]];
+  const weights: Record<string, number> = {};
+  for (const f of focus) for (const [g, w] of Object.entries(FOCUS_PLAN[f].weights)) weights[g] = Math.max(weights[g] ?? 0, w);
+  return focus.includes("full-body") || focus.includes("cardio") ? { merge: LEGS, weights: FOCUS_PLAN["full-body"].weights } : { weights };
+}
+
+const groupIn = (m: Tagged, plan: FocusPlan) => {
+  const g = m.move?.group ?? bucketOf(m);
+  return plan.merge?.[g] ?? g;
+};
+
+/** The pool for a varied workout: movements whose group the focus uses. A conditioning
+ *  day keeps to movements tagged cardio or full body, plus runs, rows, ropes and jumps. */
+function focusPool(pool: Tagged[], focus: Focus[]) {
+  const plan = planFor(focus);
+  const cardioOnly = focus.length === 1 && focus[0] === "cardio";
+  const inFocus = pool.filter(
+    (m) =>
+      plan.weights[groupIn(m, plan)] > 0 &&
+      (!cardioOnly || m.tags.includes("cardio") || m.tags.includes("full") || ["engine", "jump"].includes(m.move?.group ?? "")),
+  );
+  return inFocus.length >= 3 ? inFocus : pool;
+}
+
+// What picking a movement costs against variety. Hard costs bend only when nothing else
+// is left: a family twice in one workout, yesterday's movement, a near-duplicate of
+// yesterday's. Soft costs (used two or three days ago) give way to pattern balance:
+// a leg day takes a lunge from three days ago over a second squat.
+const HARD = { familyInWorkout: 60, yesterday: 100, yesterdayFamily: 12 };
+const SOFT = { recentSlug: 10, recentFamily: 2 };
+const STEPS = [0, 12, 60, 100, Infinity];
+
+function varietyCost(m: Tagged, picked: Tagged[], variety: Variety) {
+  const family = m.move?.family ?? m.slug;
+  let hard = 0;
+  let soft = 0;
+  if (picked.some((p) => (p.move?.family ?? p.slug) === family)) hard += HARD.familyInWorkout;
+  variety.recent.forEach((day, i) => {
+    if (day.slugs.includes(m.slug)) {
+      if (i === 0) hard += HARD.yesterday;
+      else soft += SOFT.recentSlug;
+    } else if (day.families.includes(family)) {
+      if (i === 0) hard += HARD.yesterdayFamily;
+      else soft += SOFT.recentFamily;
+    }
+  });
+  return { hard, soft };
+}
+
+const ACCESSORY = new Set(["curl", "raise", "calves"]);
+
+function pickRandom<T>(arr: T[], rng: () => number) {
+  return arr[Math.floor(rng() * arr.length)];
+}
+
+/** Picks `count` movements: groups in proportion to the focus, then the least-used pattern
+ *  in the group, then the freshest movement of that pattern, preferring new equipment. */
+function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Focus[], variety: Variety) {
+  const plan = planFor(focus);
+  const result: Tagged[] = [];
+  const groupUses: Record<string, number> = {};
+  const patternUses: Record<string, number> = {};
+  const patternOf = (m: Tagged) => m.move?.pattern ?? m.pattern ?? "other";
+  while (result.length < count) {
+    const left = pool.filter((m) => !result.includes(m));
+    if (!left.length) break;
+    const costs = new Map(left.map((m) => [m, varietyCost(m, result, variety)]));
+    const limit = STEPS.find((s) => left.some((m) => costs.get(m)!.hard <= s))!;
+    const open = left.filter((m) => costs.get(m)!.hard <= limit);
+
+    // Group: the one furthest behind its share (fewest uses for its weight).
+    const groups = [...new Set(open.map((m) => groupIn(m, plan)))];
+    const share = (g: string) => ((groupUses[g] ?? 0) + 1) / (plan.weights[g] || 0.1);
+    const bestShare = Math.min(...groups.map(share));
+    const group = pickRandom(groups.filter((g) => share(g) === bestShare).sort(), rng);
+
+    // Pattern: the least used so far in this workout. Small add-ons (curls, raises, calf
+    // raises) count as used once already, so the main patterns come first.
+    const inGroup = open.filter((m) => groupIn(m, plan) === group);
+    const patterns = [...new Set(inGroup.map(patternOf))];
+    const uses = (p: string) => (patternUses[p] ?? 0) + (ACCESSORY.has(p) ? 1 : 0);
+    const fewest = Math.min(...patterns.map(uses));
+    const pattern = pickRandom(patterns.filter((p) => uses(p) === fewest).sort(), rng);
+
+    // Movement: the freshest, then gear not used yet.
+    const choices = inGroup.filter((m) => patternOf(m) === pattern);
+    const total = (m: Tagged) => costs.get(m)!.hard + costs.get(m)!.soft;
+    const cheapest = Math.min(...choices.map(total));
+    let finalists = choices.filter((m) => total(m) === cheapest);
+    const newGear = finalists.filter((m) => m.eq !== "bodyweight" && !result.some((r) => r.eq === m.eq));
+    if (newGear.length && rng() < 0.6) finalists = newGear;
+    const pick = pickRandom(finalists, rng);
+
+    result.push(pick);
+    groupUses[group] = (groupUses[group] ?? 0) + 1;
+    patternUses[pattern] = (patternUses[pattern] ?? 0) + 1;
+  }
+  return result;
+}
+
 const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: [21, 15, 9], advanced: [30, 20, 10] };
 
-export function generateWorkout(movements: PoolMovement[], opts: GeneratorOptions, seed: number): GeneratedWorkout | null {
+/**
+ * `variety` (The Daily 20 only) turns on pattern balance and the recent-days rules. The
+ * WOD Builder leaves it out, so its links keep giving the same workouts.
+ */
+export function generateWorkout(movements: PoolMovement[], opts: GeneratorOptions, seed: number, variety?: Variety): GeneratedWorkout | null {
   const rng = seededRng(seed);
-  const pool = buildPool(movements, opts.equipment, opts.level, opts.focus.length ? opts.focus : ["full-body"]);
+  const focus: Focus[] = opts.focus.length ? opts.focus : ["full-body"];
+  const pool = variety
+    ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
+    : buildPool(movements, opts.equipment, opts.level, focus);
   if (pool.length < 2) return null;
+  const balancedPick = (from: Tagged[], count: number, r: () => number) =>
+    variety ? variedPick(from, count, r, focus, variety) : oldBalancedPick(from, count, r);
   const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
   const format = formats[Math.floor(rng() * formats.length)];
   const minutes = opts.minutes;

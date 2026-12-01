@@ -1,0 +1,96 @@
+// The Daily 20's day-by-day plan, kept free of the database so it can be tested on its
+// own (scripts/daily20.test.mjs). Each day is still the same for everyone and the same
+// every time it's built: a date's workout depends only on the movement list, the admin's
+// settings, any hand-made workouts, and the days before it, which are built the same way.
+
+import { generateWorkout, type Focus, type Format, type GeneratedWorkout, type Level, type PoolMovement, type RecentDay } from "./generator";
+
+/** The first day built with the variety rules. Days before it keep the workouts they had. */
+export const VARIETY_START = "2026-12-02";
+
+/** How many earlier days a workout looks back at. */
+export const LOOKBACK_DAYS = 3;
+
+export type DailyConfig = {
+  equipment: string[];
+  difficultyByDay: Record<number, Level>;
+  bodyFocusByDay: Record<number, Focus>;
+  formatByDay: Record<number, Format>;
+};
+
+export const DEFAULT_DAILY_CONFIG: DailyConfig = {
+  equipment: ["bodyweight", "kettlebell", "dumbbell", "pullupbar", "jumprope", "resistancebands"],
+  difficultyByDay: { 0: "beginner", 1: "intermediate", 2: "advanced", 3: "intermediate", 4: "advanced", 5: "advanced", 6: "intermediate" },
+  bodyFocusByDay: { 0: "core", 1: "full-body", 2: "lower-body", 3: "upper-body", 4: "cardio", 5: "full-body", 6: "legs-glutes" },
+  formatByDay: { 0: "circuit", 1: "amrap", 2: "fortime", 3: "emom", 4: "amrap", 5: "fortime", 6: "circuit" },
+};
+
+/** "2026-12-01" plus or minus whole days. */
+export function shiftDate(date: string, days: number) {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function seedForDate(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  return y * 10000 + m * 100 + d;
+}
+
+export function dayOfWeek(date: string) {
+  return new Date(`${date}T12:00:00Z`).getUTCDay();
+}
+
+export function daySettings(date: string, config: DailyConfig) {
+  const dow = dayOfWeek(date);
+  return {
+    level: config.difficultyByDay[dow] ?? ("intermediate" as Level),
+    bodyFocus: config.bodyFocusByDay[dow] ?? ("full-body" as Focus),
+    format: config.formatByDay[dow] ?? ("amrap" as Format),
+  };
+}
+
+/** The movements of a hand-made Daily 20, as slugs (rows may carry only a name). */
+export type ManualDays = Record<string, { slug?: string; movement?: string }[]>;
+
+type Plan = { key: string; days: Map<string, GeneratedWorkout | null> };
+let memo: Plan | null = null;
+
+/**
+ * The generated Daily 20 for `date` (null when the pool can't make one). Days from
+ * VARIETY_START on are built in order, each one avoiding the last few days' movements.
+ * Results are kept between calls while the inputs stay the same.
+ */
+export function plannedDaily20(date: string, pool: PoolMovement[], config: DailyConfig, manual: ManualDays = {}): GeneratedWorkout | null {
+  const build = (d: string, recent?: RecentDay[]) => {
+    const s = daySettings(d, config);
+    return generateWorkout(
+      pool,
+      { equipment: config.equipment ?? ["bodyweight"], focus: [s.bodyFocus], level: s.level, format: s.format, minutes: 20 },
+      seedForDate(d),
+      recent ? { recent } : undefined,
+    );
+  };
+  if (date < VARIETY_START) return build(date);
+
+  const key = JSON.stringify([pool.map((m) => [m.slug, m.reps, m.equipment, m.move]), config, manual]);
+  if (memo?.key !== key) memo = { key, days: new Map() };
+  const days = memo.days;
+
+  const bySlug = new Map(pool.map((m) => [m.slug, m]));
+  const byName = new Map(pool.map((m) => [m.name.toLowerCase(), m]));
+  const recentDay = (d: string): RecentDay => {
+    const rows = manual[d] ?? (d < VARIETY_START ? build(d) : days.get(d))?.rows ?? [];
+    const moves = rows
+      .map((r) => (r.slug && bySlug.get(r.slug)) || byName.get((r.movement ?? "").toLowerCase()))
+      .filter((m): m is PoolMovement => !!m);
+    return { slugs: moves.map((m) => m.slug), families: moves.map((m) => m.move?.family ?? m.slug) };
+  };
+
+  for (let d = VARIETY_START; d <= date; d = shiftDate(d, 1)) {
+    if (days.has(d)) continue;
+    const recent = Array.from({ length: LOOKBACK_DAYS }, (_, i) => recentDay(shiftDate(d, -(i + 1))));
+    days.set(d, build(d, recent));
+  }
+  return days.get(date) ?? null;
+}

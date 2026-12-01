@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:weights": "node --no-warnings --test scripts/weights.test.mjs"
+    "test:weights": "node --no-warnings --test scripts/weights.test.mjs",
+    "test:daily20": "node --no-warnings --test scripts/daily20.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

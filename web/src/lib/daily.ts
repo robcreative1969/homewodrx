@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { FORMAT_LABEL, generateWorkout, type Focus, type Format, type Level } from "@/lib/generator";
+import { FORMAT_LABEL, type Format, type Level } from "@/lib/generator";
+import { DEFAULT_DAILY_CONFIG, VARIETY_START, LOOKBACK_DAYS, daySettings, dayOfWeek, plannedDaily20, seedForDate, shiftDate, type DailyConfig, type ManualDays } from "@/lib/dailyPlan";
 import { equipmentLabel } from "@/lib/builderOptions";
 import { loadMovementPool } from "@/lib/movementPool";
 import { publicClient } from "@/lib/supabase/public";
@@ -21,12 +22,7 @@ export function todayEastern(now = new Date()) {
 /** The first day in the past Daily 20s list and the sitemap: the day the new site went live. */
 export const ARCHIVE_START = "2026-11-22";
 
-/** "2026-12-01" plus or minus whole days. */
-export function shiftDate(date: string, days: number) {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
+export { shiftDate, DEFAULT_DAILY_CONFIG, type DailyConfig };
 
 /** Every past day from ARCHIVE_START up to yesterday, newest first. */
 export function pastDays(today: string): string[] {
@@ -47,15 +43,6 @@ function seededRng(seed: number) {
   };
 }
 
-function seedForDate(date: string) {
-  const [y, m, d] = date.split("-").map(Number);
-  return y * 10000 + m * 100 + d;
-}
-
-function dayOfWeek(date: string) {
-  return new Date(`${date}T12:00:00Z`).getUTCDay();
-}
-
 function seededShuffle<T>(arr: T[], rng: () => number) {
   const out = [...arr];
   for (let i = out.length - 1; i > 0; i--) {
@@ -67,7 +54,9 @@ function seededShuffle<T>(arr: T[], rng: () => number) {
 
 // ── The Daily 20 ─────────────────────────────────────────────────────────────
 // The day's settings (level, focus, format) come from the admin's daily_wod_config;
-// the workout itself comes from the shared generator, seeded by the date.
+// the workout itself comes from the shared generator, seeded by the date. From
+// VARIETY_START on, each day also steers clear of the last few days' movements
+// (dailyPlan.ts).
 
 export type DailyRow = { movement: string; slug?: string; reps: string; tip?: string };
 
@@ -87,24 +76,24 @@ export type Daily20 = {
   isManual: boolean;
 };
 
-export type DailyConfig = {
-  equipment: string[];
-  difficultyByDay: Record<number, Level>;
-  bodyFocusByDay: Record<number, Focus>;
-  formatByDay: Record<number, Format>;
-};
-
-export const DEFAULT_DAILY_CONFIG: DailyConfig = {
-  equipment: ["bodyweight", "kettlebell", "dumbbell", "pullupbar", "jumprope", "resistancebands"],
-  difficultyByDay: { 0: "beginner", 1: "intermediate", 2: "advanced", 3: "intermediate", 4: "advanced", 5: "advanced", 6: "intermediate" },
-  bodyFocusByDay: { 0: "core", 1: "full-body", 2: "lower-body", 3: "upper-body", 4: "cardio", 5: "full-body", 6: "legs-glutes" },
-  formatByDay: { 0: "circuit", 1: "amrap", 2: "fortime", 3: "emom", 4: "amrap", 5: "fortime", 6: "circuit" },
-};
-
 /** The admin's Daily 20 settings (daily_wod_config, row id 1), over the defaults. */
 export const loadConfig = cache(async (): Promise<DailyConfig> => {
   const { data } = await publicClient().from("daily_wod_config").select("config").maybeSingle();
   return { ...DEFAULT_DAILY_CONFIG, ...((data?.config as Partial<DailyConfig>) ?? {}) };
+});
+
+/** Hand-made Daily 20s from just before VARIETY_START on, so the next days avoid their movements too. */
+const loadManualDays = cache(async (): Promise<ManualDays> => {
+  const { data } = await publicClient()
+    .from("daily_wods")
+    .select("wod_date, workout_data")
+    .gte("wod_date", shiftDate(VARIETY_START, -LOOKBACK_DAYS));
+  const out: ManualDays = {};
+  for (const r of data ?? []) {
+    const rows = (r.workout_data as { rows?: DailyRow[] } | null)?.rows;
+    if (rows?.length) out[r.wod_date as string] = rows;
+  }
+  return out;
 });
 
 export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> => {
@@ -113,10 +102,8 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
     .select("workout_data")
     .eq("wod_date", date)
     .maybeSingle();
-  const dow = dayOfWeek(date);
   const config = await loadConfig();
-  const level = config.difficultyByDay[dow] ?? "intermediate";
-  const bodyFocus = config.bodyFocusByDay[dow] ?? "full-body";
+  const { level, bodyFocus } = daySettings(date, config);
 
   if (override?.workout_data) {
     const w = override.workout_data as Partial<Daily20> & { rows?: DailyRow[] };
@@ -138,11 +125,8 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
     };
   }
 
-  const workout = generateWorkout(
-    await loadMovementPool(),
-    { equipment: config.equipment ?? ["bodyweight"], focus: [bodyFocus], level, format: config.formatByDay[dow] ?? "amrap", minutes: 20 },
-    seedForDate(date),
-  );
+  const [pool, manual] = await Promise.all([loadMovementPool(), date >= VARIETY_START ? loadManualDays() : {}]);
+  const workout = plannedDaily20(date, pool, config, manual);
   if (!workout) return null;
   return {
     date,
