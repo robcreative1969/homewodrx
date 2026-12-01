@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
     title: post.title,
     description: post.description,
     alternates: { canonical: `https://homewodrx.com/blog/${post.slug}` },
-    openGraph: { title: post.title, description: post.description, type: "article", publishedTime: post.date, images: postImage(post.slug) ? [{ url: postImage(post.slug)!.src, width: 1280, height: 720, alt: postImage(post.slug)!.alt }] : [OG_IMAGE] },
+    openGraph: { url: `https://homewodrx.com/blog/${post.slug}`, siteName: "HomeWODRx", title: post.title, description: post.description, type: "article", publishedTime: post.date, images: postImage(post.slug) ? [{ url: postImage(post.slug)!.src, width: 1280, height: 720, alt: postImage(post.slug)!.alt }] : [OG_IMAGE] },
   };
 }
 

@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: PageProps<"/workouts/[slug]">
     title,
     description,
     alternates: { canonical: `https://homewodrx.com/workouts/${w.slug}` },
-    openGraph: { title, description, type: "article", images: [OG_IMAGE] },
+    openGraph: { url: `https://homewodrx.com/workouts/${w.slug}`, siteName: "HomeWODRx", title, description, type: "article", images: [OG_IMAGE] },
   };
 }
 

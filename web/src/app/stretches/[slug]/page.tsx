@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/stretches/[slug]"
     title,
     description,
     alternates: { canonical: `https://homewodrx.com/stretches/${s.slug}` },
-    openGraph: { title, description, type: "article", images: [OG_IMAGE] },
+    openGraph: { url: `https://homewodrx.com/stretches/${s.slug}`, siteName: "HomeWODRx", title, description, type: "article", images: [OG_IMAGE] },
   };
 }
 

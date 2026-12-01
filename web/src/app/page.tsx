@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { OG_IMAGE } from "@/lib/site";
 import { EmailSignup } from "@/components/EmailSignup";
 import { HeroTiles } from "@/components/HeroTiles";
 import { HomeAccountPromo } from "@/components/account/HomeAccountPromo";
@@ -14,6 +16,12 @@ import { currentChallenge } from "@/lib/challenges";
 
 // Rebuilt every ten minutes, so "Today" turns over shortly after midnight Eastern.
 export const revalidate = 600;
+
+// The home page's own og:url (other pages without one fall back to their canonical link).
+export const metadata: Metadata = {
+  alternates: { canonical: "https://homewodrx.com/" },
+  openGraph: { url: "https://homewodrx.com/", type: "website", siteName: "HomeWODRx", images: [OG_IMAGE] },
+};
 
 export default async function Home() {
   const today = todayEastern();

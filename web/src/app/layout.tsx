@@ -29,7 +29,8 @@ export const metadata: Metadata = {
   description:
     "The training platform for functional fitness athletes, at the box, the health club, or at home.",
   metadataBase: new URL("https://homewodrx.com"),
-  openGraph: { images: [OG_IMAGE] },
+  // og:type and og:site_name for every page; detail pages add their own og:url (= canonical).
+  openGraph: { type: "website", siteName: "HomeWODRx", images: [OG_IMAGE] },
   // The rebuild stays out of search results until it replaces the live site.
   robots: isIndexable() ? undefined : { index: false, follow: false },
   // Pinterest website claim (2026-11-21).

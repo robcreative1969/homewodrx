@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/movements/[slug]"
     title,
     description,
     alternates: { canonical: `https://homewodrx.com/movements/${m.slug}` },
-    openGraph: { title, description, type: "article", images: [OG_IMAGE] },
+    openGraph: { url: `https://homewodrx.com/movements/${m.slug}`, siteName: "HomeWODRx", title, description, type: "article", images: [OG_IMAGE] },
   };
 }
 
