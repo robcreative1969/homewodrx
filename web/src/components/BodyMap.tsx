@@ -92,11 +92,12 @@ export function BodyMap({ map, title, stretch = false }: { map: MuscleMap; title
   return (
     <section aria-label={heading} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
       <h2 className="m-0 text-lg font-bold">{heading}</h2>
-      <div className="grid grid-cols-2 gap-3" role="img" aria-label={summary}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
+      <div className="mx-auto grid w-full max-w-[320px] shrink-0 grid-cols-2 gap-3 sm:mx-0" role="img" aria-label={summary}>
         <Figure shapes={FRONT} label="Front" fill={fill} />
         <Figure shapes={BACK} label="Back" fill={fill} />
       </div>
-      <div className="flex flex-col gap-1 text-sm">
+      <div className="flex flex-1 flex-col gap-1.5 text-[15px]">
         <p className="m-0 flex items-start gap-2">
           <span aria-hidden="true" className="mt-1 inline-block h-3 w-3 shrink-0 rounded-sm" style={{ background: MAIN }} />
           <span><b>{verb}:</b> {words(map.main)}</span>
@@ -108,6 +109,7 @@ export function BodyMap({ map, title, stretch = false }: { map: MuscleMap; title
           </p>
         ) : null}
         {map.conditioning ? <p className="m-0 text-ink-2">Plus conditioning: heart and lungs.</p> : null}
+      </div>
       </div>
     </section>
   );
