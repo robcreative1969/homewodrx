@@ -1,7 +1,7 @@
 import { muscleLabel, type MuscleGroup, type MuscleMap } from "@/lib/muscles";
 
 // An original front-and-back figure drawn in code. Each muscle group is one or more shapes;
-// main groups are shaded in the accent colour, secondary ones lighter, the rest stay grey.
+// main groups are shaded in the accent colour, secondary ones lighter, "also strengthens" dark grey, the rest stay grey.
 
 type Pt = [number, number];
 type Shape = { g: MuscleGroup | null; pts: Pt[]; mirror?: boolean };
