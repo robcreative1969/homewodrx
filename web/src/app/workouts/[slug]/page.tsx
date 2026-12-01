@@ -1,4 +1,6 @@
 import { ShareButton } from "@/components/ShareButton";
+import { BodyMap } from "@/components/BodyMap";
+import { workoutMuscles } from "@/lib/muscles";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
 import Link from "next/link";
@@ -54,6 +56,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
   // The old site had a few underscore addresses (fight_gone_bad); send them to the real page.
   if (!w && slug.includes("_")) permanentRedirect(`/workouts/${slug.replace(/_/g, "-")}`);
   if (!w) notFound();
+  const muscleMap = await workoutMuscles((w.movements ?? []).map((m) => m.slug ?? linkFor(m.name)));
 
   const video = youtubeId(w.youtube_url);
   const targets = scoreTargets(w.scoring_notes);
@@ -128,6 +131,8 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
           })}
         </ul>
       </Card>
+
+      {muscleMap ? <BodyMap map={muscleMap} /> : null}
 
       {video ? (
         <Card title="Watch it first" labelledBy="watch-it-first">

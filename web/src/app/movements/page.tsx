@@ -1,6 +1,7 @@
 import { PageBanner } from "@/components/PageBanner";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { mainMuscles, muscleIndex } from "@/lib/muscles";
 import { redirect } from "next/navigation";
 import { LibrarySwitch } from "@/components/LibrarySwitch";
 import {
@@ -55,7 +56,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
     redirect(filterHref(f.area ?? null, f.equipment ?? null));
   }
   const { area, equipment } = readFilters(sp);
-  const all = await listMovements();
+  const [all, muscles] = await Promise.all([listMovements(), muscleIndex()]);
   const inArea = (m: (typeof all)[number]) => !area || m.body_area === area;
   const inEquipment = (m: (typeof all)[number]) => !equipment || equipmentGroup(m.equipment_category).key === equipment;
   const movements = all.filter((m) => inArea(m) && inEquipment(m));
@@ -137,7 +138,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
                     {[!area ? bodyAreaLabel(m.body_area) : null, !equipment ? equipmentGroup(m.equipment_category).label : null].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                {m.muscles ? <span className="text-sm text-ink-2">{m.muscles}</span> : null}
+                {mainMuscles(muscles.get(m.slug)) ?? m.muscles ? <span className="text-sm text-ink-2">{mainMuscles(muscles.get(m.slug)) ?? m.muscles}</span> : null}
               </Link>
             </li>
           ))}

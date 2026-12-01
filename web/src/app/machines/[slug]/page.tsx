@@ -1,4 +1,5 @@
 import { ShareButton } from "@/components/ShareButton";
+import { mainMuscles, muscleIndex } from "@/lib/muscles";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
 import Link from "next/link";
@@ -35,7 +36,7 @@ export default async function MachinePage({ params }: PageProps<"/machines/[slug
   const { slug } = await params;
   const m = await getMachine(slug);
   if (!m) notFound();
-  const [movements] = await Promise.all([machineMovements(m.id)]);
+  const [movements, moveMuscles] = await Promise.all([machineMovements(m.id), muscleIndex()]);
   const video = youtubeId(m.youtube_url);
   const intro = splitLede(m.overview);
   const muscles = muscleGroupLabels(m.muscle_groups);
@@ -104,7 +105,7 @@ export default async function MachinePage({ params }: PageProps<"/machines/[slug
               {movements.map((mv) => (
                 <Link key={mv.slug} href={`/movements/${mv.slug}`} className="flex flex-col rounded-[14px] border border-line bg-surface px-3.5 py-3 text-ink no-underline">
                   <span className="text-[17px] font-bold">{mv.name}</span>
-                  {mv.muscles ? <span className="text-[13px] text-ink-2">{mv.muscles}</span> : null}
+                  {mainMuscles(moveMuscles.get(mv.slug)) ?? mv.muscles ? <span className="text-[13px] text-ink-2">{mainMuscles(moveMuscles.get(mv.slug)) ?? mv.muscles}</span> : null}
                 </Link>
               ))}
             </div>

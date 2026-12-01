@@ -16,6 +16,8 @@ import {
   workoutsWithMovement,
 } from "@/lib/movements";
 import { youtubeId } from "@/lib/youtube";
+import { BodyMap } from "@/components/BodyMap";
+import { mainMuscles, muscleIndex } from "@/lib/muscles";
 
 export const revalidate = 3600;
 
@@ -49,6 +51,9 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
   const workouts = await workoutsWithMovement(m.slug);
   const area = bodyAreaLabel(m.body_area);
   const gear = equipmentGroup(m.equipment_category);
+  // The body map replaces the old muscle sentence; that sentence shows only if a movement has no groups yet.
+  const muscleMap = (await muscleIndex()).get(m.slug);
+  const worksLine = mainMuscles(muscleMap) ?? m.muscles;
 
   return (
     <div className="flex flex-col">
@@ -71,10 +76,10 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
           </div>
           <h1 className="m-0 text-[40px] leading-none font-extrabold tracking-tight">{m.name}</h1>
           {intro.lede ? <p className="m-0 text-ink-2"><Weight text={intro.lede} hint={m.name} /></p> : null}
-          {m.muscles || m.machine ? (
+          {worksLine || m.machine ? (
             <dl className="m-0 grid grid-cols-1 gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm">
-              {m.muscles ? (
-                <div className="flex flex-col"><dt className="text-ink-3">Muscles</dt><dd className="m-0 font-semibold">{m.muscles}</dd></div>
+              {worksLine ? (
+                <div className="flex flex-col"><dt className="text-ink-3">Works</dt><dd className="m-0 font-semibold">{worksLine}</dd></div>
               ) : null}
               {m.machine ? (
                 <div className="flex flex-col">
@@ -88,6 +93,7 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
       </div>
 
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-4 pb-8">
+        {muscleMap?.main.length ? <BodyMap map={muscleMap} /> : null}
         {intro.rest ? (
           <Card title="About the movement" labelledBy="about">
             <p className="m-0 text-[15px]"><Weight text={intro.rest} hint={m.name} /></p>
