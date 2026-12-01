@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { requireAdmin } from "@/lib/admin";
-import { listPosts } from "@/lib/blog";
+import { adminListPosts } from "@/lib/blog";
 
 export const metadata: Metadata = { title: "Content" };
 export const dynamic = "force-dynamic";
@@ -30,11 +30,12 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
   const terms = norm(q).split(" ").filter(Boolean);
   const want = (t: string) => type === "all" || type === t;
 
-  const [w, m, mc, st] = await Promise.all([
+  const [w, m, mc, st, blog] = await Promise.all([
     want("workouts") ? supabase.from("benchmark_workouts").select("slug,name,category,scheme,updated_at").order("name") : null,
     want("movements") ? supabase.from("movements").select("slug,name,category,equipment_category,updated_at").order("name") : null,
     want("machines") ? supabase.from("machines").select("slug,name,updated_at").order("name") : null,
     want("stretches") ? supabase.from("stretches").select("slug,name,modality,updated_at").order("name") : null,
+    want("blog") ? adminListPosts(supabase) : null,
   ]);
 
   let items: Item[] = [
@@ -42,7 +43,7 @@ export default async function ContentPage({ searchParams }: PageProps<"/admin/co
     ...(m?.data ?? []).map((r) => ({ type: "movements", typeLabel: "Movement", slug: r.slug, name: r.name, detail: r.equipment_category ?? r.category ?? "", href: `/admin/content/movements/${r.slug}`, publicHref: `/movements/${r.slug}`, updated: r.updated_at })),
     ...(mc?.data ?? []).map((r) => ({ type: "machines", typeLabel: "Machine", slug: r.slug, name: r.name, detail: "", href: `/admin/content/machines/${r.slug}`, publicHref: `/machines/${r.slug}`, updated: r.updated_at })),
     ...(st?.data ?? []).map((r) => ({ type: "stretches", typeLabel: "Stretch", slug: r.slug, name: r.name, detail: r.modality ?? "", href: `/admin/content/stretches/${r.slug}`, publicHref: `/stretches/${r.slug}`, updated: r.updated_at })),
-    ...(want("blog") ? listPosts().map((p) => ({ type: "blog", typeLabel: "Blog post", slug: p.slug, name: p.title, detail: p.categoryLabel, href: null, publicHref: `/blog/${p.slug}`, updated: p.date })) : []),
+    ...(blog?.posts ?? []).map((p) => ({ type: "blog", typeLabel: p.draft ? "Blog post · draft" : "Blog post", slug: p.slug, name: p.title, detail: p.categoryLabel, href: `/admin/blog/${p.slug}`, publicHref: p.draft ? `/admin/blog/${p.slug}/preview` : `/blog/${p.slug}`, updated: p.updatedAt ?? p.date })),
   ];
   if (terms.length) items = items.filter((i) => { const t = norm(`${i.name} ${i.slug} ${i.detail}`); return terms.every((x) => t.includes(x)); });
   else items.sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? ""));

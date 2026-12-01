@@ -9,15 +9,17 @@ import { formatDate, getPost, listPosts, relatedPosts } from "@/lib/blog";
 import { postImage } from "@/lib/blogImages";
 import { PostThumb } from "@/components/PostThumb";
 
-export const dynamicParams = false;
+// Posts saved in Admin > Blog can appear after a build, so unknown slugs are looked up
+// on first visit (and 404 if there is no such post).
+export const revalidate = 3600;
 
-export function generateStaticParams() {
-  return listPosts().map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await listPosts()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = await getPost(slug);
   if (!post) return {};
   return {
     title: post.title,
@@ -29,10 +31,10 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 
 export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = await getPost(slug);
   if (!post) notFound();
   const cover = postImage(post.slug);
-  const related = relatedPosts(post);
+  const related = await relatedPosts(post);
 
   const articleData = {
     "@context": "https://schema.org",
@@ -92,7 +94,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         </details>
       ) : null}
 
-      {/* Imported from the old site by scripts/import-blog.mjs; written by Rob, not visitors.
+      {/* Written by Rob (files, or Admin > Blog, which cleans the HTML on save), not visitors.
           The email sign-up sits before the third section, where readers still are (the end of a page is rarely reached). */}
       <div className="article-body" dangerouslySetInnerHTML={{ __html: bodyStart }} />
       {bodyEnd ? (

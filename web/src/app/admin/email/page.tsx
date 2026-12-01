@@ -56,7 +56,7 @@ export default async function EmailPage() {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const tomorrow = new Date(Date.parse(today + "T12:00:00Z") + 86400000).toISOString().slice(0, 10);
   // Emails link to homewodrx.com, so drafts (preview site only) are left out.
-  const posts = listPosts().filter((p) => !p.draft).map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt }));
+  const posts = (await listPosts()).filter((p) => !p.draft).map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt }));
 
   return (
     <>

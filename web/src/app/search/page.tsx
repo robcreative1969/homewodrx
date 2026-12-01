@@ -39,12 +39,13 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     return terms.length > 0 && terms.every((t) => stems(t).some((v) => text.includes(v)));
   };
 
-  const [workouts, movements, stretches, routines, machines] = await Promise.all([
+  const [workouts, movements, stretches, routines, machines, posts] = await Promise.all([
     listWorkouts(),
     listMovements(),
     listStretches(),
     listRoutines(),
     listMachines(),
+    listPosts(),
   ]);
   const counts = {
     workouts: workouts.length,
@@ -52,7 +53,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     stretches: stretches.length,
     routines: routines.length,
     machines: machines.length,
-    posts: listPosts().length,
+    posts: posts.length,
     gear: listGear().reduce((n, sec) => n + sec.items.length, 0),
   };
   let groups: { label: string; hits: Hit[] }[] = [];
@@ -93,7 +94,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       },
       {
         label: "Blog",
-        hits: listPosts()
+        hits: posts
           .filter((p) => matches(p.title, p.excerpt, ...p.tags))
           .map((p) => ({ href: `/blog/${p.slug}`, title: p.title, detail: p.categoryLabel })),
       },

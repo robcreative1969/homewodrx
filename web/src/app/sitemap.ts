@@ -53,6 +53,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...routines.map((r) => page(`/stretch-routines/${r.slug}`)),
     ...machines.map((m) => page(`/machines/${m.slug}`)),
     ...pastDays(todayEastern()).map((d) => ({ ...page(`/daily-wod/${d}`, 0.5), lastModified: d })),
-    ...listPosts().map((p) => ({ ...page(`/blog/${p.slug}`), lastModified: p.date })),
+    ...(await listPosts()).map((p) => ({ ...page(`/blog/${p.slug}`), lastModified: p.date })),
   ];
 }

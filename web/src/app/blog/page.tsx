@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   const { category } = await searchParams;
-  const all = listPosts();
+  const all = await listPosts();
   const categories = [...new Map(all.map((p) => [p.category, p.categoryLabel])).entries()];
   const active = typeof category === "string" && categories.some(([c]) => c === category) ? category : null;
   const posts = active ? all.filter((p) => p.category === active) : all;

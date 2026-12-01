@@ -33,7 +33,7 @@ export async function sendBroadcast(_prev: SendState, form: FormData): Promise<S
 
   let payload: Record<string, string | null>;
   if (type === "blog") {
-    const post = getPost(String(form.get("post") ?? ""));
+    const post = await getPost(String(form.get("post") ?? ""));
     if (!post) return { ok: false, message: "Pick a blog post." };
     payload = {
       type: "blog",

@@ -27,7 +27,7 @@ export default async function Home() {
   const counts = new Map<string, number>();
   for (const w of workouts) counts.set(w.category, (counts.get(w.category) ?? 0) + 1);
   const categories = CATEGORIES.filter((c) => counts.get(c.code));
-  const posts = listPosts().slice(0, 4);
+  const posts = (await listPosts()).slice(0, 4);
   // The monthly challenge, from a week before it starts until its last day.
   const challenge = currentChallenge(today);
   const weekAhead = new Date(`${today}T12:00:00Z`);
