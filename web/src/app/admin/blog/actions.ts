@@ -6,6 +6,10 @@ import { BLOG_TAG, adminListPosts, blogCategories, type BlogRow } from "@/lib/bl
 import { cleanBody, readTime, withContents } from "@/lib/blogEdit";
 import { todayEastern } from "@/lib/daily";
 
+function niceDate(iso: string) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+}
+
 export type Done = { ok: boolean; message: string; status?: "draft" | "published"; date?: string } | null;
 
 export type PostInput = {
@@ -22,9 +26,9 @@ const NEEDS_DB = "Saving needs the database update first (2026-12-01_blog_posts.
 
 /**
  * Saves a post from Admin > Blog. "publish" puts it on the blog with the date in the form
- * (the editor fills in today unless Rob picked a date),
- * "draft" takes it off the blog, "save" keeps it as it is. The database's admin rules
- * check again that the caller is an admin.
+ * (the editor fills in today unless Rob picked a date); a future date schedules it, and it
+ * appears on its own that day. "draft" takes it off the blog (or out of the schedule),
+ * "save" keeps it as it is. The database's admin rules check again that the caller is an admin.
  */
 export async function saveBlogPost(slug: string, input: PostInput, intent: "save" | "publish" | "draft"): Promise<Done> {
   const { supabase, user } = await requireAdmin();
@@ -54,7 +58,8 @@ export async function saveBlogPost(slug: string, input: PostInput, intent: "save
 
   const wasPublished = !current.draft;
   const status = intent === "publish" ? "published" : intent === "draft" ? "draft" : wasPublished ? "published" : "draft";
-  if (date > todayEastern()) return { ok: false, message: "The date can't be in the future. Scheduling posts for a later day isn't built yet." };
+  const later = status === "published" && date > todayEastern();
+  const wasLive = wasPublished && current.date <= todayEastern();
 
   const row: BlogRow & { updated_by: string } = {
     slug: current.slug, title, excerpt, description, category: category.value, category_label: category.label,
@@ -67,9 +72,11 @@ export async function saveBlogPost(slug: string, input: PostInput, intent: "save
   updateTag(BLOG_TAG);
   for (const p of ["/blog", `/blog/${current.slug}`, "/", "/search", "/sitemap.xml", "/admin/blog", `/admin/blog/${current.slug}`]) revalidatePath(p);
 
+  const day = niceDate(date);
   const message =
-    intent === "publish" && !wasPublished ? "Published. It's on the blog now. Send its email from Admin > Email when you're ready."
-    : intent === "draft" && wasPublished ? "Moved back to draft. It's off the blog now."
+    later ? `Scheduled. It goes on the blog by itself on ${day} (within an hour after midnight). Send its email from Admin > Email that day.${wasLive ? " It's off the blog until then." : ""}`
+    : intent === "publish" && !wasPublished ? "Published. It's on the blog now. Send its email from Admin > Email when you're ready."
+    : intent === "draft" && wasPublished ? (wasLive ? "Moved back to draft. It's off the blog now." : "Unscheduled. It's a draft again.")
     : status === "published" ? "Saved. The blog shows the new version now."
     : "Saved. It's still a draft, not on the blog.";
   return { ok: true, message, status, date };

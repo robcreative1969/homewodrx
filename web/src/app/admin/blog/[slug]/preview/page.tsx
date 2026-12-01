@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { adminListPosts, formatDate } from "@/lib/blog";
 import { postImage } from "@/lib/blogImages";
+import { todayEastern } from "@/lib/daily";
 
 export const metadata: Metadata = { title: "Preview post", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function PreviewPostPage({ params }: { params: Promise<{ sl
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <p className="m-0 flex flex-wrap items-center gap-3 rounded-xl bg-surface-muted px-3 py-2 text-sm">
-        <span className="font-bold">{post.draft ? "Draft preview: not on the blog yet." : "Published version."}</span>
+        <span className="font-bold">{post.draft ? "Draft preview: not on the blog yet." : post.date > todayEastern() ? `Scheduled for ${formatDate(post.date)}: not on the blog yet.` : "Published version."}</span>
         <Link href={`/admin/blog/${post.slug}`} className="font-semibold">Edit</Link>
         <Link href="/admin/blog" className="font-semibold">All posts</Link>
       </p>

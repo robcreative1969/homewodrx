@@ -58,6 +58,8 @@ export function BlogEditor({
   const [pending, start] = useTransition();
   const body = useRef<HTMLDivElement>(null);
   const [bodyHtml, setBodyHtml] = useState(initial.bodyHtml);
+  // Whether the saved version is already scheduled for a later day.
+  const wasLater = useRef(wasPublished && initial.date > today());
 
   const set = (k: keyof PostInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.value });
   const currentBody = () => (htmlMode ? bodyHtml : body.current?.innerHTML ?? bodyHtml);
@@ -67,9 +69,13 @@ export function BlogEditor({
     setHtmlMode(!htmlMode);
   }
 
+  const later = v.date > today();
+  const scheduled = published && later;
+
   function go(intent: "save" | "publish" | "draft") {
-    if (intent === "publish" && !window.confirm(`Publish this post on the blog now, dated ${niceDate(v.date)}?`)) return;
-    if (intent === "draft" && !window.confirm("Take this post off the blog and move it back to draft?")) return;
+    if (intent === "publish" && !window.confirm(later ? `Schedule this post? It goes on the blog by itself on ${niceDate(v.date)}.` : `Publish this post on the blog now, dated ${niceDate(v.date)}?`)) return;
+    if (intent === "draft" && !window.confirm(scheduled ? "Unschedule this post and make it a draft again?" : "Take this post off the blog and move it back to draft?")) return;
+    if (intent === "save" && published && later && !wasLater.current && !window.confirm(`This date is in the future, so the post comes off the blog until ${niceDate(v.date)}. Save?`)) return;
     const html = currentBody();
     setBodyHtml(html);
     start(async () => {
@@ -77,6 +83,7 @@ export function BlogEditor({
       setS(r);
       if (r?.ok && r.status) setPublished(r.status === "published");
       if (r?.ok && r.date) setV((old) => ({ ...old, date: r.date! }));
+      if (r?.ok) wasLater.current = !!r.date && r.date > today();
     });
   }
 
@@ -84,9 +91,9 @@ export function BlogEditor({
     <div className="flex flex-col gap-4">
       <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${published ? "bg-ink text-ground" : "bg-accent text-accent-ink"}`}>
-          {published ? "PUBLISHED" : "DRAFT · NOT ON THE BLOG"}
+          {scheduled ? `SCHEDULED · ${niceDate(v.date).toUpperCase()}` : published ? "PUBLISHED" : "DRAFT · NOT ON THE BLOG"}
         </span>
-        {published ? (
+        {published && !scheduled ? (
           <a href={`/blog/${slug}`} target="_blank" rel="noopener" className="font-semibold">View on the blog</a>
         ) : (
           <Link href={`/admin/blog/${slug}/preview`} className="font-semibold">Preview as a reader sees it</Link>
@@ -117,8 +124,8 @@ export function BlogEditor({
           </label>
           <label className="flex flex-col gap-1.5">
             <span className={label}>Date</span>
-            <span className="text-[13px] text-ink-2">{published ? "The date readers see on the post." : "The date it shows when you publish. Today unless you change it."}</span>
-            <input type="date" value={v.date} max={today()} onChange={set("date")} className={field} />
+            <span className="text-[13px] text-ink-2">{published ? "The date readers see. A later day schedules it." : "Today publishes now; a later day schedules it."}</span>
+            <input type="date" value={v.date} onChange={set("date")} className={field} />
           </label>
         </div>
         <label className="flex flex-col gap-1.5">
@@ -172,11 +179,11 @@ export function BlogEditor({
         </button>
         {published ? (
           <button type="button" disabled={pending} onClick={() => go("draft")} className="h-11 rounded-xl px-4 text-sm font-bold text-accent-text disabled:opacity-60">
-            Move back to draft
+            {scheduled ? "Unschedule" : "Move back to draft"}
           </button>
         ) : (
           <button type="button" disabled={pending} onClick={() => go("publish")} className="h-11 rounded-xl bg-accent px-4 text-sm font-bold text-accent-ink disabled:opacity-60">
-            Publish now
+            {later ? `Schedule for ${niceDate(v.date)}` : "Publish now"}
           </button>
         )}
         {s ? <p role="status" className={`m-0 text-sm font-semibold ${s.ok ? "text-ink-2" : "text-accent-text"}`}>{s.message}</p> : null}

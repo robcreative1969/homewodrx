@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
+import { todayEastern } from "@/lib/daily";
 
 export type BlogPost = {
   slug: string;
@@ -77,7 +78,8 @@ function merge(files: BlogPost[], db: BlogPost[]) {
 
 /**
  * Public posts, newest first. A saved row replaces the file with the same slug; a row moved
- * back to draft hides its file too. File drafts still show on the preview site, as before.
+ * back to draft or scheduled for later hides its file too. File drafts still show on the
+ * preview site, as before.
  * If the database is down, the files alone keep the blog up.
  */
 export const listPosts = cache(async (): Promise<BlogPost[]> => {
@@ -85,7 +87,9 @@ export const listPosts = cache(async (): Promise<BlogPost[]> => {
   const [db, hidden] = await Promise.all([rows(client), client.rpc("blog_draft_slugs")]);
   const drafts = new Set(((hidden.data ?? []) as string[]).filter((s) => typeof s === "string"));
   const files = filePosts().filter((p) => !drafts.has(p.slug));
-  return merge(files, db ?? []).filter((p) => !(p.draft && (LIVE || p.source === "db")));
+  // Posts scheduled for a later day stay hidden until that day (New York time).
+  const today = todayEastern();
+  return merge(files, db ?? []).filter((p) => !(p.draft && (LIVE || p.source === "db")) && p.date <= today);
 });
 
 export async function getPost(slug: string) {
