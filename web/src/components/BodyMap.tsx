@@ -64,6 +64,8 @@ const BACK: Shape[] = [
 
 const MAIN = "var(--accent)";
 const ALSO = "color-mix(in srgb, var(--accent) 40%, var(--chip-line))";
+// Muscles a stretch also strengthens: a dark grey, clearly not a stretch colour.
+const STRONG = "color-mix(in srgb, var(--ink) 55%, var(--chip-line))";
 
 function Figure({ shapes, label, fill }: { shapes: Shape[]; label: string; fill: (g: MuscleGroup | null) => string }) {
   const all = shapes.flatMap((s) => (s.mirror ? [s, { ...s, pts: mirror(s.pts), mirror: false }] : [s]));
@@ -85,9 +87,10 @@ export function BodyMap({ map, title, stretch = false }: { map: MuscleMap; title
   const verb = stretch ? "Stretches" : "Works";
   const main = new Set<string>(map.main);
   const secondary = new Set<string>(map.secondary);
-  const fill = (g: MuscleGroup | null) => (g && main.has(g) ? MAIN : g && secondary.has(g) ? ALSO : "var(--chip-line)");
+  const strong = new Set<string>(map.strengthens ?? []);
+  const fill = (g: MuscleGroup | null) => (g && main.has(g) ? MAIN : g && secondary.has(g) ? ALSO : g && strong.has(g) ? STRONG : "var(--chip-line)");
   const words = (list: string[]) => list.map(muscleLabel).join(", ");
-  const summary = `${verb}: ${words(map.main)}${map.secondary.length ? `. Also: ${words(map.secondary)}` : ""}.`;
+  const summary = `${verb}: ${words(map.main)}${map.secondary.length ? `. Also: ${words(map.secondary)}` : ""}${map.strengthens?.length ? `. Also strengthens: ${words(map.strengthens)}` : ""}.`;
 
   return (
     <section aria-label={heading} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
@@ -106,6 +109,12 @@ export function BodyMap({ map, title, stretch = false }: { map: MuscleMap; title
           <p className="m-0 flex items-start gap-2">
             <span aria-hidden="true" className="mt-1 inline-block h-3 w-3 shrink-0 rounded-sm" style={{ background: ALSO }} />
             <span><b>Also:</b> {words(map.secondary)}</span>
+          </p>
+        ) : null}
+        {map.strengthens?.length ? (
+          <p className="m-0 flex items-start gap-2">
+            <span aria-hidden="true" className="mt-1 inline-block h-3 w-3 shrink-0 rounded-sm" style={{ background: STRONG }} />
+            <span><b>Also strengthens:</b> {words(map.strengthens)}</span>
           </p>
         ) : null}
         {map.conditioning ? <p className="m-0 text-ink-2">Plus conditioning: heart and lungs.</p> : null}

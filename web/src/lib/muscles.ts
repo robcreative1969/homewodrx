@@ -24,7 +24,8 @@ export const MUSCLE_GROUPS = [
 ] as const;
 
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number][0];
-export type MuscleMap = { main: MuscleGroup[]; secondary: MuscleGroup[]; conditioning: boolean };
+/** strengthens: stretches only, the muscles a stretch also works (Bridge Pose, Warrior I…). */
+export type MuscleMap = { main: MuscleGroup[]; secondary: MuscleGroup[]; conditioning: boolean; strengthens?: MuscleGroup[] };
 
 const ORDER = new Map<string, number>(MUSCLE_GROUPS.map(([g], i) => [g, i]));
 const LABEL = new Map<string, string>(MUSCLE_GROUPS);
@@ -47,12 +48,14 @@ export const muscleIndex = cache(async (): Promise<Map<string, MuscleMap>> => {
 
 /** Every stretch's groups by slug (migration 2026-12-01_stretch_muscle_groups.sql). */
 export const stretchIndex = cache(async (): Promise<Map<string, MuscleMap>> => {
-  const { data, error } = await publicClient().from("stretches").select("slug,muscle_main,muscle_secondary");
+  // muscle_strengthens arrives with a later migration; read without it until then.
+  let { data, error } = await publicClient().from("stretches").select("slug,muscle_main,muscle_secondary,muscle_strengthens");
+  if (error) ({ data, error } = await publicClient().from("stretches").select("slug,muscle_main,muscle_secondary"));
   if (error || !data) return new Map();
   return new Map(
-    (data as { slug: string; muscle_main: string[] | null; muscle_secondary: string[] | null }[]).map((s) => [
+    (data as { slug: string; muscle_main: string[] | null; muscle_secondary: string[] | null; muscle_strengthens?: string[] | null }[]).map((s) => [
       s.slug,
-      { main: tidy(s.muscle_main), secondary: tidy(s.muscle_secondary), conditioning: false },
+      { main: tidy(s.muscle_main), secondary: tidy(s.muscle_secondary), conditioning: false, strengthens: tidy(s.muscle_strengthens) },
     ]),
   );
 });
@@ -75,7 +78,8 @@ function combine(index: Map<string, MuscleMap>, slugs: (string | null | undefine
   if (!maps.length) return null;
   const main = tidy(maps.flatMap((m) => m.main));
   const secondary = tidy(maps.flatMap((m) => m.secondary)).filter((g) => !main.includes(g));
-  return { main, secondary, conditioning: maps.filter((m) => m.conditioning).length * 2 >= maps.length };
+  const strengthens = tidy(maps.flatMap((m) => m.strengthens ?? []));
+  return { main, secondary, conditioning: maps.filter((m) => m.conditioning).length * 2 >= maps.length, strengthens };
 }
 
 /** "Glutes & hips, Hamstrings" for list cards: the main groups in plain words. */

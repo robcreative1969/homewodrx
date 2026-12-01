@@ -1,6 +1,6 @@
 import { ShareButton } from "@/components/ShareButton";
 import { BodyMap } from "@/components/BodyMap";
-import { stretchIndex } from "@/lib/muscles";
+import { mainMuscles, stretchIndex } from "@/lib/muscles";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
 import Link from "next/link";
@@ -65,7 +65,7 @@ export default async function StretchPage({ params }: PageProps<"/stretches/[slu
           <h1 className="m-0 text-[40px] leading-none font-extrabold tracking-tight">{s.name}</h1>
           <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm">
             <div className="flex flex-col"><dt className="text-ink-3">Type</dt><dd className="m-0 font-semibold">{modalityLabel(s.modality)}</dd></div>
-            <div className="flex flex-col"><dt className="text-ink-3">Focus</dt><dd className="m-0 font-semibold">{focusLabels(s.focus).join(", ")}</dd></div>
+            <div className="flex flex-col"><dt className="text-ink-3">Stretches</dt><dd className="m-0 font-semibold">{mainMuscles(muscleMap) ?? focusLabels(s.focus).join(", ")}</dd></div>
             {s.sides ? <div className="col-span-2 flex flex-col"><dt className="text-ink-3">Sides</dt><dd className="m-0 font-semibold">Do each side</dd></div> : null}
           </dl>
           {intro.lede ? <p className="m-0 text-ink-2">{intro.lede}</p> : null}
