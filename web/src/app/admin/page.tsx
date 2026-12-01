@@ -107,6 +107,7 @@ function DayPanel({ detail, range }: { detail: DayDetail; range: number }) {
       </div>
       <div className="flex flex-col gap-2">
         <h3 className="m-0 text-base font-bold">Visitors, in order of arrival</h3>
+        {detail.automated ? <p className="m-0 text-[13px] text-ink-3">Not counted: {detail.automated} automated page views from Singapore.</p> : null}
         {detail.journeys.length ? (
           <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
             {detail.journeys.map((j) => (
@@ -208,6 +209,11 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
         <Stat label={`Page views, ${days} days`} value={n(stats.views)} />
         <Stat label="Site searches" value={n(stats.searchCount)} note={(() => { const none = stats.emptySearches.reduce((a, s) => a + s.count, 0); return stats.searchCount === 0 ? "None yet" : none === 0 ? "All found results" : `${n(none)} found nothing`; })()} />
       </div>
+      {stats.automated.views ? (
+        <p className="m-0 text-[13px] text-ink-3">
+          Automated visits not counted: {n(stats.automated.today)} today, {n(stats.automated.views)} in {days} days. A program in Singapore reads the site page by page; it isn&apos;t people.
+        </p>
+      ) : null}
 
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <h2 className="m-0 text-base font-bold">Per day</h2>

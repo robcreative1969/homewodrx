@@ -5,6 +5,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Only real visitors to the live site count: the preview and local copies are left out.
 const LIVE_HOSTS = ["homewodrx.com", "www.homewodrx.com"];
 
+// Automated traffic the bot filter can't catch (it poses as a normal browser). Since Nov 22,
+// 2026 a program in Singapore reads the site page by page around the clock: one page per
+// "visitor", no referrer, always desktop. Left out of every count and shown on its own line.
+// Nothing is deleted; remove a country here to count it again.
+const AUTOMATED_COUNTRIES = new Set(["SG"]);
+const automated = (e: Event) => e.kind === "view" && !!e.country && AUTOMATED_COUNTRIES.has(e.country);
+
 type Event = {
   at: string;
   kind: "view" | "search";
@@ -35,6 +42,7 @@ export type SiteStats = {
   emptySearches: Count[];
   searchCount: number;
   since: string | null; // first event ever recorded, so the page can say how much history exists
+  automated: { views: number; today: number }; // page views left out as automated
 };
 
 /** Day key in US Eastern time, the site's home time zone. */
@@ -102,9 +110,15 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
   const firstSeenToday = new Set<string>(); // count each visitor's referrer once per day
   let views = 0;
   let searchCount = 0;
+  const auto = { views: 0, today: 0 };
 
   for (const e of rows) {
     const d = dayKey(e.at);
+    if (automated(e)) {
+      auto.views++;
+      if (d === todayKey) auto.today++;
+      continue;
+    }
     if (e.kind === "search") {
       searchCount++;
       bump(searches, e.query);
@@ -147,6 +161,7 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
     emptySearches: top(empty),
     searchCount,
     since: first?.at ?? null,
+    automated: auto,
   };
 }
 
@@ -170,6 +185,7 @@ export type DayDetail = {
   devices: Count[];
   searches: Count[];
   journeys: Journey[];
+  automated: number; // page views left out as automated
 };
 
 function hourKey(iso: string) {
@@ -204,9 +220,14 @@ export async function loadDayDetail(supabase: SupabaseClient, day: string): Prom
   const searches = new Map<string, number>();
   const journeys = new Map<string, Journey>();
   let views = 0;
+  let auto = 0;
 
   for (const e of rows) {
     if (dayKey(e.at) !== day) continue;
+    if (automated(e)) {
+      auto++;
+      continue;
+    }
     if (e.kind === "search") {
       bump(searches, e.query);
       continue;
@@ -238,5 +259,6 @@ export async function loadDayDetail(supabase: SupabaseClient, day: string): Prom
     devices: top(devices, 3),
     searches: top(searches, 15),
     journeys: [...journeys.values()].sort((a, b) => a.first.localeCompare(b.first)),
+    automated: auto,
   };
 }
