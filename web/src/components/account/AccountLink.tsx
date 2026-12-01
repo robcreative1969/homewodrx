@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { useSignedIn } from "./useSignedIn";
 import { SignOutButton } from "./SignOutButton";
 
 const item = "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-semibold text-ink no-underline hover:bg-surface-muted";
 
 /**
- * Header account control (desktop). Signed out: "Log in". Signed in: a "Me" menu with
+ * Header account control (desktop). Signed out: "Log in". Signed in: a "Me" menu that
+ * opens with "Hi, <username>", then
  * Your history, Your workouts, Accomplishments, Your account and Log out, so logging out is two clicks from any page.
  * Hidden until the session is known.
  */
@@ -17,6 +19,21 @@ export function AccountLink() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const [username, setUsername] = useState<string | null>(null);
+
+  // The greeting at the top of the menu, so it's clear which account is signed in.
+  useEffect(() => {
+    if (!signedIn) return;
+    const supabase = createClient();
+    let live = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      const id = data.session?.user.id;
+      if (!id) return;
+      const { data: row } = await supabase.from("profiles").select("username").eq("id", id).maybeSingle();
+      if (live) setUsername(typeof row?.username === "string" && row.username ? row.username : null);
+    });
+    return () => { live = false; };
+  }, [signedIn]);
 
   useEffect(() => {
     if (!open) return;
@@ -77,8 +94,13 @@ export function AccountLink() {
       <div
         id="header-account"
         hidden={!open}
-        className="absolute top-full right-0 z-40 mt-1 flex min-w-48 flex-col rounded-xl border border-line bg-surface p-1.5 shadow-lg"
+        className="absolute top-full right-0 z-40 mt-1 flex min-w-48 max-w-72 flex-col rounded-xl border border-line bg-surface p-1.5 shadow-lg"
       >
+        {username ? (
+          <p className="m-0 mb-1 truncate border-b border-divider px-3 pt-1.5 pb-2.5 text-[15px] text-ink-2">
+            Hi, <span className="font-bold text-ink">{username}</span>
+          </p>
+        ) : null}
         <Link href="/history" onClick={() => setOpen(false)} className={item}>Your history</Link>
         <Link href="/my-workouts" onClick={() => setOpen(false)} className={item}>Your workouts</Link>
         <Link href="/accomplishments" onClick={() => setOpen(false)} className={item}>Accomplishments</Link>

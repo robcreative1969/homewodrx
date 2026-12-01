@@ -27,8 +27,8 @@ export default async function MePage() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8">
       <div>
-        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">Me</h1>
-        <p className="m-0 text-ink-2">Signed in as {username || user.email}</p>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-tight break-words">{username ? `Hi, ${username}` : "Me"}</h1>
+        <p className="m-0 text-ink-2 break-words">Signed in as {user.email}</p>
       </div>
 
       <Link href="/history" className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-surface px-[18px] text-[17px] font-bold text-ink no-underline">
