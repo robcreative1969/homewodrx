@@ -6,12 +6,13 @@ import { sendBroadcast, type SendState } from "./actions";
 const input = "w-full rounded-xl border-[1.5px] border-chip-line bg-surface px-3.5 py-2.5 text-base text-ink";
 const label = "text-sm font-bold";
 
-export function BroadcastForm({ posts, recipients }: { posts: { slug: string; title: string; excerpt: string }[]; recipients: { blog: number; product: number } }) {
+export function BroadcastForm({ posts, recipients }: { posts: { slug: string; title: string; excerpt: string }[]; recipients: { blog: string[]; product: string[] } }) {
   const [state, action, pending] = useActionState<SendState, FormData>(sendBroadcast, null);
   const [type, setType] = useState<"announcement" | "blog">("announcement");
   const [post, setPost] = useState(posts[0]?.slug ?? "");
   const excerpt = posts.find((p) => p.slug === post)?.excerpt ?? "";
-  const count = type === "blog" ? recipients.blog : recipients.product;
+  const people = type === "blog" ? recipients.blog : recipients.product;
+  const count = people.length;
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -78,13 +79,23 @@ export function BroadcastForm({ posts, recipients }: { posts: { slug: string; ti
             Send me a test
           </button>
           <button type="submit" name="mode" value="all" disabled={pending} className="h-12 rounded-xl bg-accent px-5 font-bold text-accent-ink disabled:opacity-60">
-            Send to {count} {count === 1 ? "member" : "members"}
+            Send to {count} {count === 1 ? "person" : "people"}
           </button>
         </div>
         <label htmlFor="confirm" className="flex items-start gap-2 text-sm">
           <input id="confirm" name="confirm" type="checkbox" className="mt-0.5 h-5 w-5 accent-[var(--accent)]" />
-          <span>I&apos;ve checked the test email. Send to every member who opted in to {type === "blog" ? "blog emails" : "news emails"}. This can&apos;t be undone.</span>
+          <span>I&apos;ve checked the test email. Send to everyone who chose {type === "blog" ? "blog emails" : "news emails"}. This can&apos;t be undone.</span>
         </label>
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold">Who gets it ({count})</summary>
+          {count ? (
+            <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-ink-2">
+              {people.map((e) => <li key={e} className="select-all">{e}</li>)}
+            </ul>
+          ) : (
+            <p className="m-0 mt-2 text-ink-3">No one has chosen {type === "blog" ? "blog emails" : "news emails"} yet.</p>
+          )}
+        </details>
         {pending ? <p className="m-0 text-sm text-ink-2">Sending…</p> : state ? <p role="status" className={`m-0 text-sm font-semibold ${state.ok ? "text-ink" : "text-accent-text"}`}>{state.message}</p> : null}
       </div>
     </form>
