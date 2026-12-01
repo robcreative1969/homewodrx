@@ -44,6 +44,7 @@ export const EQUIPMENT_GROUPS: { key: string; label: string; codes: string[] }[]
   { key: "bands", label: "Bands", codes: ["resistancebands"] },
   { key: "box-rope", label: "Box & Jump Rope", codes: ["box", "jumprope"] },
   { key: "machines", label: "Machines", codes: ["machine", "latpulldown", "rower", "airbike", "skierg", "ghd"] },
+  { key: "sled-sandbag", label: "Sled, Sandbag & Ropes", codes: ["sled", "sandbag", "battleropes"] },
 ];
 
 export function equipmentGroup(code: string | null | undefined) {

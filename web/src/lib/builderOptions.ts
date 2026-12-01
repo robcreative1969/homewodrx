@@ -51,6 +51,9 @@ const EQUIPMENT_LABELS: Record<string, string> = {
   assaultbike: "Air Bike",
   dipbar: "Dip Bars",
   rope: "Climbing Rope",
+  sled: "Sled",
+  sandbag: "Sandbag",
+  battleropes: "Battle Ropes",
 };
 
 export function equipmentLabel(code: string) {
