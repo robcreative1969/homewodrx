@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { field } from "./ui";
 
-/** A password box with a Show/Hide button, so one box is enough (no "type it again"). */
+/** A password box with a Show/Hide button, so one box is enough (no "type it again"). Used on every login form. */
 export function PasswordInput(props: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "className">) {
   const [shown, setShown] = useState(false);
   return (
