@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteMetrics } from "@/components/SiteMetrics";
+import { LastSeen } from "@/components/account/LastSeen";
 import { Analytics } from "@/components/Analytics";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { ChallengeBanner } from "@/components/challenge/ChallengeBanner";
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteFooter />
         <BottomNav />
         <SiteMetrics />
+        <LastSeen />
         <ConsentBanner />
         <Analytics />
       </body>
