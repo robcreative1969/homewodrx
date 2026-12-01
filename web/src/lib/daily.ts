@@ -18,6 +18,23 @@ export function todayEastern(now = new Date()) {
   return now.toLocaleDateString("en-CA", { timeZone: DAILY_TIME_ZONE });
 }
 
+/** The first day in the past Daily 20s list and the sitemap: the day the new site went live. */
+export const ARCHIVE_START = "2026-11-22";
+
+/** "2026-12-01" plus or minus whole days. */
+export function shiftDate(date: string, days: number) {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Every past day from ARCHIVE_START up to yesterday, newest first. */
+export function pastDays(today: string): string[] {
+  const out: string[] = [];
+  for (let d = shiftDate(today, -1); d >= ARCHIVE_START; d = shiftDate(d, -1)) out.push(d);
+  return out;
+}
+
 export function isDateString(s: unknown): s is string {
   return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T12:00:00Z`));
 }

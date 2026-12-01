@@ -35,6 +35,6 @@ export function saveTitle(t: SaveTarget) {
 
 export function savedHref(s: Pick<SavedWorkout, "id" | "kind" | "ref">) {
   if (s.kind === "library") return `/workouts/${s.ref}`;
-  if (s.kind === "daily20") return `/daily-wod?date=${s.ref}`;
+  if (s.kind === "daily20") return `/daily-wod/${s.ref}`;
   return `/my-workouts/${s.id}`;
 }

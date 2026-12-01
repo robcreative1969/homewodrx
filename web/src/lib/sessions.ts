@@ -36,7 +36,7 @@ export function sessionFromDaily20(d: Daily20, today: boolean): Session {
     minutes: d.format === "circuit" ? null : 20,
     rounds: d.rounds ?? null,
     rows: d.rows.map((r) => ({ name: r.movement, reps: repLadder(r.reps.replace(/^Minute \d+:\s*/, "").replace(/\s*reps$/, "")) })),
-    backHref: today ? "/daily-wod" : `/daily-wod?date=${d.date}`,
+    backHref: today ? "/daily-wod" : `/daily-wod/${d.date}`,
     log: { source: "daily20", date: d.date, title: "The Daily 20", score: scoreKindFor(d.format) },
   };
 }

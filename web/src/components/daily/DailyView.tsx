@@ -1,0 +1,143 @@
+import { PageBanner } from "@/components/PageBanner";
+import { ShareButton } from "@/components/ShareButton";
+import Link from "next/link";
+import { BottomBar, primaryAction } from "@/components/BottomBar";
+import { Card } from "@/components/Card";
+import { LogPanel } from "@/components/log/LogPanel";
+import { SaveButton } from "@/components/saved/SaveButton";
+import { scoreKindFor } from "@/lib/log";
+import { levelLabel } from "@/lib/labels";
+import { bodyFocusLabel, formatLongDate, getDaily10, getDaily20, shiftDate, todayEastern } from "@/lib/daily";
+import { movementLinker } from "@/lib/workouts";
+import { currentChallenge } from "@/lib/challenges";
+
+/** Link to one day: today lives at /daily-wod, every past day at its own address. */
+export function dayHref(date: string, today: string) {
+  return date >= today ? "/daily-wod" : `/daily-wod/${date}`;
+}
+
+/** One day's Daily 20 and Daily 10: the page at /daily-wod (today) and /daily-wod/<date> (past days). */
+export async function DailyView({ date }: { date: string }) {
+  const today = todayEastern();
+  const isToday = date === today;
+  const [wod, stretch, linkFor] = await Promise.all([getDaily20(date), getDaily10(date), movementLinker()]);
+  const goHref = isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`;
+  // Point to the monthly challenge while it's running, and in the week before it starts.
+  const challenge = currentChallenge(today);
+  const showChallenge = today <= challenge.last && shiftDate(today, 7) >= challenge.first;
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
+      <div className="flex items-end justify-between gap-3">
+        <div className="flex flex-col">
+          <h1 className="m-0 text-[32px] leading-tight font-extrabold tracking-tight">{isToday ? "Today" : formatLongDate(date)}</h1>
+          <p className="m-0 font-mono text-[13px] text-ink-2">{isToday ? formatLongDate(date) : "A past day"}</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {wod ? <SaveButton target={{ kind: "daily20", date: wod.date, title: "The Daily 20" }} /> : null}
+          <ShareButton title="The Daily 20 on HomeWODRx" />
+        </div>
+      </div>
+
+      {/* Labelled, so past workouts are easy to find (Rob, Nov 28: the bare arrows weren't obvious). */}
+      <nav aria-label="Other days" className="flex flex-wrap gap-2">
+        <Link href={dayHref(shiftDate(date, -1), today)} className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[15px] font-semibold text-ink no-underline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          Previous day
+        </Link>
+        {!isToday ? (
+          <>
+            <Link href={dayHref(shiftDate(date, 1), today)} className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[15px] font-semibold text-ink no-underline">
+              Next day
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </Link>
+            <Link href="/daily-wod" className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[15px] font-semibold text-accent-text no-underline">
+              Back to today
+            </Link>
+          </>
+        ) : null}
+        <Link href="/daily-wod/past" className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[15px] font-semibold text-ink no-underline">
+          All past days
+        </Link>
+      </nav>
+
+      <PageBanner name="daily-20" focus="50% 38%" alt="A woman doing a kettlebell squat in her living room at sunrise" />
+      <p className="m-0 text-[15px] text-ink-2">
+        A new, free workout and stretch routine every day.
+      </p>
+
+      {wod ? (
+        <Card title="The Daily 20" labelledBy="daily-20" aside={<span className="font-mono text-[13px] text-ink-2">{wod.formatLabel} · 20 min</span>}>
+          <dl className="m-0 grid grid-cols-3 gap-2 text-sm">
+            <div className="flex flex-col"><dt className="text-ink-3">Level</dt><dd className="m-0 font-semibold">{levelLabel(wod.difficulty)}</dd></div>
+            <div className="flex flex-col"><dt className="text-ink-3">Focus</dt><dd className="m-0 font-semibold">{bodyFocusLabel(wod.bodyFocus)}</dd></div>
+            <div className="flex flex-col"><dt className="text-ink-3">Equipment</dt><dd className="m-0 font-semibold">{wod.equipment.length ? wod.equipment.join(", ") : "None"}</dd></div>
+          </dl>
+          <p className="m-0 text-[15px]">{wod.description}</p>
+          <ul className="m-0 flex list-none flex-col p-0">
+            {wod.rows.map((r) => (
+              <li key={r.movement} className="flex flex-col border-t border-divider py-3">
+                <span className="flex items-baseline justify-between gap-3">
+                  {linkFor(r.movement) ? (
+                    <Link href={`/movements/${linkFor(r.movement)}`} className="text-lg font-bold text-ink">{r.movement}</Link>
+                  ) : (
+                    <span className="text-lg font-bold">{r.movement}</span>
+                  )}
+                  {r.reps && !r.movement.toLowerCase().includes(r.reps.toLowerCase()) ? (
+                    <span className="shrink-0 font-mono text-sm text-ink-2">{r.reps}</span>
+                  ) : null}
+                </span>
+                {r.tip ? <span className="text-sm text-ink-2">{r.tip}</span> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[15px]"><strong>Score:</strong> {wod.scoring}</p>
+        </Card>
+      ) : null}
+
+      {showChallenge ? (
+        <Link href="/challenge" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-[18px] py-3 text-ink no-underline">
+          <span className="flex flex-col">
+            <span className="font-bold">{challenge.title}</span>
+            <span className="text-sm text-ink-2">Do 20 Daily 20s in {challenge.label.split(" ")[0]}. Missed a day? You can still catch up.</span>
+          </span>
+          <span aria-hidden="true" className="text-ink-2">›</span>
+        </Link>
+      ) : null}
+
+      {wod ? <LogPanel target={{ source: "daily20", date: wod.date, title: "The Daily 20", score: scoreKindFor(wod.format) }} /> : null}
+
+      {stretch ? (
+        <Card title="The Daily 10" labelledBy="daily-10-title" aside={<span className="font-mono text-[13px] text-ink-2">{stretch.totalMin} min</span>}>
+          <p className="m-0 font-semibold">{stretch.label}</p>
+          <ol className="m-0 flex list-none flex-col p-0">
+            {stretch.rows.map((s, i) => (
+              <li key={s.slug} className="flex gap-3 border-t border-divider py-2.5">
+                <span className="w-5 shrink-0 font-mono font-bold text-accent-text">{i + 1}</span>
+                <span className="flex flex-1 flex-col">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <Link href={`/stretches/${s.slug}`} className="font-bold text-ink">{s.name}</Link>
+                    <span className="shrink-0 font-mono text-sm text-ink-2">{s.hold} sec{s.sides ? " each side" : ""}</span>
+                  </span>
+                  {s.tip ? <span className="text-sm text-ink-2">{s.tip}</span> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      ) : null}
+
+      {wod ? (
+        <BottomBar>
+          <Link href={goHref} className={primaryAction}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 2.5M9 2h6" />
+            </svg>
+            Start The Daily 20
+          </Link>
+        </BottomBar>
+      ) : null}
+    </div>
+  );
+}

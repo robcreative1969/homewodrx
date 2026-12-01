@@ -4,6 +4,7 @@ import { listMachines } from "@/lib/machines";
 import { listMovements } from "@/lib/movements";
 import { listRoutines, listStretches } from "@/lib/stretches";
 import { listWorkouts } from "@/lib/workouts";
+import { pastDays, todayEastern } from "@/lib/daily";
 
 const BASE = "https://homewodrx.com";
 
@@ -33,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/machines", 0.7),
     page("/blog", 0.7),
     page("/daily-wod", 0.8),
+    page("/daily-wod/past", 0.6),
     page("/challenge", 0.7),
     page("/free-account", 0.6),
     page("/wodbuilder", 0.8),
@@ -50,6 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...stretches.map((s) => page(`/stretches/${s.slug}`)),
     ...routines.map((r) => page(`/stretch-routines/${r.slug}`)),
     ...machines.map((m) => page(`/machines/${m.slug}`)),
+    ...pastDays(todayEastern()).map((d) => ({ ...page(`/daily-wod/${d}`, 0.5), lastModified: d })),
     ...listPosts().map((p) => ({ ...page(`/blog/${p.slug}`), lastModified: p.date })),
   ];
 }

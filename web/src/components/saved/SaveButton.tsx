@@ -20,7 +20,7 @@ function Icon({ filled }: { filled: boolean }) {
 
 function backHref(t: SaveTarget) {
   if (t.kind === "library") return `/workouts/${t.slug}`;
-  if (t.kind === "daily20") return `/daily-wod?date=${t.date}`;
+  if (t.kind === "daily20") return `/daily-wod/${t.date}`;
   return `/wodbuilder?${t.query}`;
 }
 

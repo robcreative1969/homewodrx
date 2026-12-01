@@ -104,7 +104,7 @@ export function entryTitle(e: LogEntry) {
 
 export function entryHref(e: LogEntry): string | null {
   if (e.source === "library" && e.benchmark_slug) return `/workouts/${e.benchmark_slug}`;
-  if (e.source === "daily20" && e.daily20_date) return `/daily-wod?date=${e.daily20_date}`;
+  if (e.source === "daily20" && e.daily20_date) return `/daily-wod/${e.daily20_date}`;
   if (e.source === "builder" && e.builder_query) return `/wodbuilder?${e.builder_query}`;
   return null;
 }
