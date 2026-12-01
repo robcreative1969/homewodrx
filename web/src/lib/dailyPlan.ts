@@ -6,7 +6,7 @@
 import { generateWorkout, type Focus, type Format, type GeneratedWorkout, type Level, type PoolMovement, type RecentDay } from "./generator";
 
 /** The first day built with the variety rules. Days before it keep the workouts they had. */
-export const VARIETY_START = "2026-12-02";
+export const VARIETY_START = "2026-12-08";
 
 /** How many earlier days a workout looks back at. */
 export const LOOKBACK_DAYS = 3;
