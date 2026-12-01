@@ -3,6 +3,7 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { requireAdmin } from "@/lib/admin";
 import { listPosts } from "@/lib/blog";
 import { BroadcastForm } from "./BroadcastForm";
+import { DailyPreview } from "./DailyPreview";
 
 export const metadata: Metadata = { title: "Email" };
 export const dynamic = "force-dynamic";
@@ -60,6 +61,8 @@ export default async function EmailPage() {
   const recipients = { blog: who("blog"), product: who("news") };
   const totals = { daily: who("daily").length, blog: recipients.blog.length, news: recipients.product.length };
   const unreadable = !!subs.error || !!athletes.error;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const tomorrow = new Date(Date.parse(today + "T12:00:00Z") + 86400000).toISOString().slice(0, 10);
   const posts = listPosts().map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt }));
 
   return (
@@ -71,6 +74,14 @@ export default async function EmailPage() {
           Each email goes to members who chose it on their account page and to sign-ups who chose it. The Daily 20 goes out by itself every morning at 6:00 AM Eastern.
         </p>
       </div>
+
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="m-0 text-lg font-bold">The Daily 20 email</h2>
+          <p className="m-0 text-sm text-ink-2">Goes out by itself at 6:00 AM Eastern with that day&apos;s workout. This is the real email; looking at it sends nothing.</p>
+        </div>
+        <DailyPreview today={today} tomorrow={tomorrow} />
+      </section>
 
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <h2 className="m-0 text-lg font-bold">Send an email</h2>

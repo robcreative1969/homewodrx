@@ -20,6 +20,9 @@
 // Endpoints:
 //   POST /  (header x-cron-secret) — generate + send digest
 //        optional JSON body: { "date": "YYYY-MM-DD", "test_email": "a@b.com" }
+//   POST /  (header Authorization: a signed-in admin's token) — the admin Email page:
+//        { "preview": true, "date"?, "test_as"? } returns { subject, html } without sending;
+//        { "test": true, "date"?, "test_as"? } sends one copy to that admin only.
 //   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>  — member: daily off
 // Sign-ups manage their emails at homewodrx.com/email-preferences (link in the footer);
 // their one-click unsubscribe goes to the subscribe function.
@@ -481,8 +484,52 @@ async function signupRecipients(skip: Set<string>): Promise<(Signup & { hasAccou
     .map((s) => ({ ...s, hasAccount: accountEmails.has(s.email.toLowerCase()) }));
 }
 
+/** The signed-in admin calling from the admin's Email page, or null. */
+async function adminEmail(req: Request): Promise<{ email: string; name: string | null } | null> {
+  const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return null;
+  const { data: { user } } = await sb.auth.getUser(jwt);
+  if (!user?.email) return null;
+  const { data } = await sb.from("profiles").select("is_admin,first_name").eq("id", user.id).maybeSingle();
+  return data?.is_admin === true ? { email: user.email, name: data.first_name ?? null } : null;
+}
+
+/**
+ * Admin page: { preview: true, date?, test_as? } returns the email without sending it;
+ * { test: true, date?, test_as? } sends one copy to the admin's own address. Never the list.
+ */
+async function handleAdmin(req: Request, me: { email: string; name: string | null }): Promise<Response> {
+  let body: Move = {};
+  try { body = await req.json(); } catch { /* empty body is fine */ }
+  const dateStr: string = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date ?? "")) ? body.date : new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const wod = await generate(dateStr);
+  const asSub = body.test_as === "subscriber";
+  const q = `sid=test&token=${await hmacHex("sub:test")}`;
+  const unsubUrl = asSub ? `${SUB_FN}?action=unsub&list=daily&${q}` : `${FN_BASE}?action=unsub&uid=test&token=${await hmacHex("test")}`;
+  const extras: Extras = asSub ? { intro: WELCOME, promo: true, prefsUrl: `${BASE}/email-preferences?${q}` } : {};
+  const subject = digestSubject(wod, dateStr);
+  const html = buildEmailHtml(wod, dateStr, asSub ? null : me.name, unsubUrl, extras);
+  const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
+  if (body.preview) return reply({ date: dateStr, subject, html });
+  if (!RESEND_KEY) return reply({ error: "RESEND_API_KEY not configured" }, 500);
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM, to: [me.email], subject: `[Test] ${subject}`, html }),
+  });
+  return res.ok ? reply({ sent: me.email }) : reply({ error: `Resend ${res.status}` }, 502);
+}
+
+function digestSubject(wod: Move, dateStr: string) {
+  const d = new Date(dateStr + "T12:00:00");
+  const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+  return `Your Daily 20 for ${dayName}: ${FMT_LABEL[wod.format] || "WOD"} · ${FOCUS_LABEL[wod.bodyFocus] || ""}`.trim();
+}
+
 async function handleSend(req: Request): Promise<Response> {
   if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) {
+    const me = await adminEmail(req);
+    if (me) return await handleAdmin(req, me);
     return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
   }
   if (!RESEND_KEY) {
@@ -538,9 +585,7 @@ async function handleSend(req: Request): Promise<Response> {
     }
   }
 
-  const d = new Date(dateStr + "T12:00:00");
-  const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
-  const subject = `Your Daily 20 for ${dayName}: ${FMT_LABEL[wod.format] || "WOD"} · ${FOCUS_LABEL[wod.bodyFocus] || ""}`.trim();
+  const subject = digestSubject(wod, dateStr);
 
   let sent = 0;
   const errors: string[] = [];

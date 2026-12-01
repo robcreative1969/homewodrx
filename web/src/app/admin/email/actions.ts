@@ -76,3 +76,34 @@ export async function sendBroadcast(_prev: SendState, form: FormData): Promise<S
   if (mode === "test") return { ok: true, message: `Test sent to ${user.email}. Check your inbox before sending to everyone.` };
   return { ok: true, message: json.message ?? `Sent to ${json.sent ?? 0} of ${json.total ?? 0} opted-in members.` };
 }
+
+export type DailyView = { date: string; as: "member" | "subscriber" };
+export type DailyPreview = { ok: true; subject: string; html: string } | { ok: false; message: string };
+
+/** Calls the daily-wod-digest function as this admin: preview returns the email, test sends one copy to this admin. */
+async function callDaily(view: DailyView, mode: "preview" | "test") {
+  const { supabase } = await requireAdmin();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return { error: "Your login expired. Log in again." } as Record<string, string>;
+  const res = await fetch(`${supabaseUrl()}/functions/v1/daily-wod-digest`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: supabaseAnonKey(), Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify({ [mode]: true, date: /^\d{4}-\d{2}-\d{2}$/.test(view.date) ? view.date : undefined, test_as: view.as === "subscriber" ? "subscriber" : undefined }),
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, string>;
+  if (!res.ok) return { error: json.error === "unauthorized" ? "The Daily 20 function needs its update before this works." : json.error ?? `error ${res.status}` };
+  return json;
+}
+
+export async function previewDaily(view: DailyView): Promise<DailyPreview> {
+  const j = await callDaily(view, "preview");
+  if (j.error || !j.html) return { ok: false, message: j.error ?? "No email came back." };
+  return { ok: true, subject: j.subject, html: j.html };
+}
+
+export async function testDaily(view: DailyView): Promise<SendState> {
+  const j = await callDaily(view, "test");
+  if (j.error) return { ok: false, message: `Not sent: ${j.error}` };
+  return { ok: true, message: `Test sent to ${j.sent}.` };
+}
