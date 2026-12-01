@@ -22,7 +22,7 @@
 //
 // Secrets (Dashboard → Edge Functions → Secrets): TURNSTILE_SECRET_KEY, DIGEST_UNSUB_SECRET
 // POST { email, source: "homepage_digest" | "blog", captchaToken }
-// Needs the migration 2026-11-30_email_preferences.sql.
+// Needs the migration 2026-11-30_email_preferences.sql. New addresses ping the signup-alert function.
 // ============================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -137,9 +137,21 @@ Deno.serve(async (req: Request) => {
   // One row per address: turn this email on for an existing row, or add a new one.
   const list = source === "blog" ? "blog" : "daily";
   const { data: existing } = await sb.from("email_subscribers").select("id").ilike("email", email.replace(/[\\%_]/g, "\\$&")).maybeSingle();
-  const { error } = existing
-    ? await sb.from("email_subscribers").update({ [list]: true }).eq("id", existing.id)
-    : await sb.from("email_subscribers").insert({ email, source, [list]: true });
+  if (existing) {
+    const { error } = await sb.from("email_subscribers").update({ [list]: true }).eq("id", existing.id);
+    if (error) return reply(req, { error: "Something went wrong. Please try again." }, 500);
+    return reply(req, { ok: true });
+  }
+  const { data: added, error } = await sb.from("email_subscribers").insert({ email, source, [list]: true }).select("id").maybeSingle();
   if (error && error.code !== "23505") return reply(req, { error: "Something went wrong. Please try again." }, 500);
+  // Tell the admins about a new address (signup-alert function). Never holds up or fails the sign-up.
+  if (added?.id) {
+    await fetch(`${SUPABASE_URL}/functions/v1/signup-alert`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "subscriber", id: added.id }),
+      signal: AbortSignal.timeout(4000),
+    }).catch(() => {});
+  }
   return reply(req, { ok: true });
 });
