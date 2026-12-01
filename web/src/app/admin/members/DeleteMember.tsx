@@ -1,10 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteMember } from "./actions";
 
 /** Delete with a confirm step: type the username, so a slip of the finger can't remove someone. */
-export function DeleteMember({ id, username }: { id: string; username: string | null }) {
+export function DeleteMember({ id, username, goTo }: { id: string; username: string | null; goTo?: string }) {
+  const router = useRouter();
   const name = username ?? "";
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -41,6 +43,7 @@ export function DeleteMember({ id, username }: { id: string; username: string | 
             const problem = await deleteMember(id);
             setBusy(false);
             if (problem) setError(problem);
+            else if (goTo) router.push(goTo);
           }}
           className="h-9 rounded-lg bg-accent px-3 text-sm font-bold text-accent-ink disabled:opacity-50"
         >

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { requireAdmin } from "@/lib/admin";
 import { DeleteMember } from "./DeleteMember";
@@ -54,7 +55,7 @@ export default async function MembersPage() {
       <AdminNav current="/admin/members" />
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[30px] font-extrabold tracking-tight">Members</h1>
-        <p className="m-0 text-sm text-ink-2">Free accounts on homewodrx.com, newest first.</p>
+        <p className="m-0 text-sm text-ink-2">Free accounts on homewodrx.com, newest first. Click a username for their details and support tools.</p>
       </div>
       <div className="grid grid-cols-3 gap-3">
         {[
@@ -87,7 +88,7 @@ export default async function MembersPage() {
             <tbody>
               {list.map((m) => (
                 <tr key={m.id} className="border-t border-divider">
-                  <td className="py-2 pr-3 font-semibold">{m.username ?? "—"}{m.is_admin ? <span className="ml-2 rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold text-ground">ADMIN</span> : null}</td>
+                  <td className="py-2 pr-3 font-semibold"><Link href={`/admin/members/${m.id}`} className="text-ink underline decoration-line underline-offset-2">{m.username ?? "(no username)"}</Link>{m.is_admin ? <span className="ml-2 rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold text-ground">ADMIN</span> : null}</td>
                   <td className="py-2 pr-3">{[m.first_name, m.last_name].filter(Boolean).join(" ") || "—"}</td>
                   <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{whenTime(m.created_at)}</td>
                   <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{whenTime(m.last_seen)}</td>
