@@ -21,7 +21,8 @@ export type PostInput = {
 const NEEDS_DB = "Saving needs the database update first (2026-12-01_blog_posts.sql).";
 
 /**
- * Saves a post from Admin > Blog. "publish" puts it on the blog with today's date,
+ * Saves a post from Admin > Blog. "publish" puts it on the blog with the date in the form
+ * (the editor fills in today unless Rob picked a date),
  * "draft" takes it off the blog, "save" keeps it as it is. The database's admin rules
  * check again that the caller is an admin.
  */
@@ -39,7 +40,7 @@ export async function saveBlogPost(slug: string, input: PostInput, intent: "save
   const description = String(input.description ?? "").trim() || excerpt;
   const category = blogCategories(posts).find((c) => c.value === String(input.category));
   const tags = String(input.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean);
-  let date = String(input.date ?? "");
+  const date = String(input.date ?? "");
 
   if (!title || title.length > 200) return { ok: false, message: "The title needs 1–200 characters." };
   if (excerpt.length > 600 || description.length > 600) return { ok: false, message: "Keep the summary and search description under 600 characters." };
@@ -53,7 +54,7 @@ export async function saveBlogPost(slug: string, input: PostInput, intent: "save
 
   const wasPublished = !current.draft;
   const status = intent === "publish" ? "published" : intent === "draft" ? "draft" : wasPublished ? "published" : "draft";
-  if (intent === "publish" && !wasPublished) date = todayEastern();
+  if (date > todayEastern()) return { ok: false, message: "The date can't be in the future. Scheduling posts for a later day isn't built yet." };
 
   const row: BlogRow & { updated_by: string } = {
     slug: current.slug, title, excerpt, description, category: category.value, category_label: category.label,

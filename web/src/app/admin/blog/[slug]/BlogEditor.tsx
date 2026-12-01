@@ -31,6 +31,14 @@ const TOOLS: { label: string; title: string; run: () => void }[] = [
   { label: "Undo", title: "Undo", run: () => document.execCommand("undo") },
 ];
 
+function today() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+}
+
+function niceDate(iso: string) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
 export function BlogEditor({
   slug,
   initial,
@@ -42,7 +50,8 @@ export function BlogEditor({
   published: boolean;
   categories: { value: string; label: string }[];
 }) {
-  const [v, setV] = useState(initial);
+  // A draft's date is filled in with today, so Publish dates it today unless Rob picks another day.
+  const [v, setV] = useState(() => (wasPublished ? initial : { ...initial, date: today() }));
   const [published, setPublished] = useState(wasPublished);
   const [htmlMode, setHtmlMode] = useState(false);
   const [s, setS] = useState<Done>(null);
@@ -59,7 +68,7 @@ export function BlogEditor({
   }
 
   function go(intent: "save" | "publish" | "draft") {
-    if (intent === "publish" && !window.confirm("Publish this post on the blog now, dated today?")) return;
+    if (intent === "publish" && !window.confirm(`Publish this post on the blog now, dated ${niceDate(v.date)}?`)) return;
     if (intent === "draft" && !window.confirm("Take this post off the blog and move it back to draft?")) return;
     const html = currentBody();
     setBodyHtml(html);
@@ -99,7 +108,7 @@ export function BlogEditor({
           <span className="text-[13px] text-ink-2">What Google shows. Leave empty to use the summary.</span>
           <textarea value={v.description} onChange={set("description")} rows={2} maxLength={600} className={area} />
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
           <label className="flex flex-col gap-1.5">
             <span className={label}>Category</span>
             <select value={v.category} onChange={set("category")} className={field}>
@@ -108,7 +117,8 @@ export function BlogEditor({
           </label>
           <label className="flex flex-col gap-1.5">
             <span className={label}>Date</span>
-            <input type="date" value={v.date} onChange={set("date")} className={field} />
+            <span className="text-[13px] text-ink-2">{published ? "The date readers see on the post." : "The date it shows when you publish. Today unless you change it."}</span>
+            <input type="date" value={v.date} max={today()} onChange={set("date")} className={field} />
           </label>
         </div>
         <label className="flex flex-col gap-1.5">
