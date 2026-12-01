@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { PasswordInput } from "@/components/account/PasswordInput";
 import { createClient } from "@/lib/supabase/client";
 
 // Cloudflare Turnstile: Supabase requires a human-check token on every sign-in.
@@ -68,7 +69,7 @@ export function LoginForm() {
       <label htmlFor="admin-email" className="text-sm font-semibold text-ink-2">Email</label>
       <input id="admin-email" name="email" type="email" autoComplete="email" required className={field} />
       <label htmlFor="admin-password" className="text-sm font-semibold text-ink-2">Password</label>
-      <input id="admin-password" name="password" type="password" autoComplete="current-password" required className={field} />
+      <PasswordInput id="admin-password" name="password" autoComplete="current-password" required />
       <div ref={box} className="min-h-[65px]" />
       {error ? <p role="alert" className="m-0 text-sm font-semibold text-accent-text">{error}</p> : null}
       <button type="submit" disabled={busy} className="h-12 rounded-xl bg-accent font-bold text-accent-ink disabled:opacity-60">
