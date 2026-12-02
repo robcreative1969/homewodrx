@@ -43,7 +43,7 @@ export const EQUIPMENT_GROUPS: { key: string; label: string; codes: string[] }[]
   { key: "balls", label: "Med & Slam Balls", codes: ["slamball", "medicineball"] },
   { key: "bands", label: "Bands", codes: ["resistancebands"] },
   { key: "box-rope", label: "Box & Jump Rope", codes: ["box", "jumprope"] },
-  { key: "machines", label: "Machines", codes: ["machine", "latpulldown", "rower", "airbike", "skierg", "ghd"] },
+  { key: "machines", label: "Machines", codes: ["machine", "latpulldown", "rower", "airbike", "skierg", "ghd", "treadmill"] },
   { key: "sled-sandbag", label: "Sled, Sandbag & Ropes", codes: ["sled", "sandbag", "battleropes"] },
 ];
 
