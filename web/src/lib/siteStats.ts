@@ -22,10 +22,46 @@ type Event = {
   visitor: string | null;
   query: string | null;
   results: number | null;
+  // From the landing page's UTM tags (utm_source etc.), first page of a visit only.
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
 };
+
+const COLUMNS = "at,kind,path,referrer,device,country,visitor,query,results";
+const UTM_COLUMNS = ",utm_source,utm_medium,utm_campaign";
+let hasUtm = true;
+
+/**
+ * Reads site_events with the UTM columns, or without them if the database doesn't have
+ * them yet (site/migrations/2026-12-02_site_events_utm.sql adds them), so the dashboard
+ * works either way.
+ */
+async function readEvents(supabase: SupabaseClient, apply: (q: ReturnType<ReturnType<SupabaseClient["from"]>["select"]>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>) {
+  if (hasUtm) {
+    const res = await apply(supabase.from("site_events").select(COLUMNS + UTM_COLUMNS));
+    if (!res.error) return res;
+    if (res.error.code !== "42703") return res;
+    hasUtm = false;
+  }
+  return apply(supabase.from("site_events").select(COLUMNS));
+}
 
 export type Count = { label: string; count: number };
 export type Day = { day: string; views: number; visitors: number };
+
+/** "instagram bio (tag)": where a tagged link was posted. Untagged visits use the referrer. */
+function sourceLabel(e: Event) {
+  if (!e.utm_source) return referrerLabel(e.referrer);
+  const medium = e.utm_medium && e.utm_medium !== "social" ? ` ${e.utm_medium}` : "";
+  return `${e.utm_source}${medium} (tag)`;
+}
+
+/** "instagram · bio · daily20": the full tag, for the tagged-links list. */
+function tagLabel(e: Event) {
+  if (!e.utm_source) return null;
+  return [e.utm_source, e.utm_medium, e.utm_campaign].filter(Boolean).join(" · ");
+}
 
 export type SiteStats = {
   days: number;
@@ -36,6 +72,7 @@ export type SiteStats = {
   pages: Count[];
   workouts: Count[];
   referrers: Count[];
+  tags: Count[]; // visits that arrived on a UTM-tagged link: source · medium · campaign
   devices: Count[];
   countries: Count[];
   searches: Count[];
@@ -83,16 +120,13 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
   const rows: Event[] = [];
   // Pages of 1,000 (the API's limit per request).
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase
-      .from("site_events")
-      .select("at,kind,path,referrer,device,country,visitor,query,results")
-      .in("host", LIVE_HOSTS)
-      .gte("at", since)
-      .order("at", { ascending: true })
-      .range(from, from + 999);
+    const { data, error } = await readEvents(supabase, (q) =>
+      q.in("host", LIVE_HOSTS).gte("at", since).order("at", { ascending: true }).range(from, from + 999),
+    );
     if (error) throw new Error(`Could not load site metrics: ${error.message}`);
-    rows.push(...((data ?? []) as Event[]));
-    if (!data || data.length < 1000) break;
+    const page = (data ?? []) as Event[];
+    rows.push(...page);
+    if (page.length < 1000) break;
   }
   const { data: first } = await supabase.from("site_events").select("at").in("host", LIVE_HOSTS).order("at").limit(1).maybeSingle();
 
@@ -103,6 +137,7 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
   const pages = new Map<string, number>();
   const workouts = new Map<string, number>();
   const referrers = new Map<string, number>();
+  const tags = new Map<string, number>();
   const devices = new Map<string, number>();
   const countries = new Map<string, number>();
   const searches = new Map<string, number>();
@@ -138,7 +173,8 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
     const key = `${d}|${e.visitor ?? e.at}`;
     if (!firstSeenToday.has(key)) {
       firstSeenToday.add(key);
-      bump(referrers, referrerLabel(e.referrer));
+      bump(referrers, sourceLabel(e));
+      bump(tags, tagLabel(e));
       bump(devices, e.device ?? "unknown");
       bump(countries, e.country ?? "Unknown");
     }
@@ -155,6 +191,7 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
     pages: top(pages),
     workouts: top(workouts),
     referrers: top(referrers, 8),
+    tags: top(tags, 10),
     devices: top(devices, 3),
     countries: top(countries, 8),
     searches: top(searches),
@@ -181,6 +218,7 @@ export type DayDetail = {
   hourly: number[]; // page views per hour, US Eastern
   pages: Count[];
   referrers: Count[];
+  tags: Count[];
   countries: Count[];
   devices: Count[];
   searches: Count[];
@@ -199,22 +237,19 @@ export async function loadDayDetail(supabase: SupabaseClient, day: string): Prom
   const to = new Date(new Date(`${day}T00:00:00Z`).getTime() + 2 * 86400000).toISOString();
   const rows: Event[] = [];
   for (let start = 0; ; start += 1000) {
-    const { data, error } = await supabase
-      .from("site_events")
-      .select("at,kind,path,referrer,device,country,visitor,query,results")
-      .in("host", LIVE_HOSTS)
-      .gte("at", from)
-      .lt("at", to)
-      .order("at", { ascending: true })
-      .range(start, start + 999);
+    const { data, error } = await readEvents(supabase, (q) =>
+      q.in("host", LIVE_HOSTS).gte("at", from).lt("at", to).order("at", { ascending: true }).range(start, start + 999),
+    );
     if (error) throw new Error(`Could not load site metrics: ${error.message}`);
-    rows.push(...((data ?? []) as Event[]));
-    if (!data || data.length < 1000) break;
+    const page = (data ?? []) as Event[];
+    rows.push(...page);
+    if (page.length < 1000) break;
   }
 
   const hourly = Array.from({ length: 24 }, () => 0);
   const pages = new Map<string, number>();
   const referrers = new Map<string, number>();
+  const tags = new Map<string, number>();
   const countries = new Map<string, number>();
   const devices = new Map<string, number>();
   const searches = new Map<string, number>();
@@ -239,9 +274,11 @@ export async function loadDayDetail(supabase: SupabaseClient, day: string): Prom
     const id = e.visitor ?? e.at;
     let j = journeys.get(id);
     if (!j) {
-      j = { visitor: id, first: e.at, referrer: referrerLabel(e.referrer), country: e.country ?? "Unknown", device: e.device ?? "unknown", pages: [] };
+      const tag = tagLabel(e);
+      j = { visitor: id, first: e.at, referrer: tag ? `${tag} (tag)` : referrerLabel(e.referrer), country: e.country ?? "Unknown", device: e.device ?? "unknown", pages: [] };
       journeys.set(id, j);
-      bump(referrers, j.referrer);
+      bump(referrers, sourceLabel(e));
+      bump(tags, tag);
       bump(countries, j.country);
       bump(devices, j.device);
     }
@@ -255,6 +292,7 @@ export async function loadDayDetail(supabase: SupabaseClient, day: string): Prom
     hourly,
     pages: top(pages, 15),
     referrers: top(referrers, 10),
+    tags: top(tags, 10),
     countries: top(countries, 10),
     devices: top(devices, 3),
     searches: top(searches, 15),

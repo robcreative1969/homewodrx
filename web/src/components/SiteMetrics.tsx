@@ -12,6 +12,25 @@ function device() {
   return w < 700 ? "mobile" : w < 1100 ? "tablet" : "desktop";
 }
 
+/**
+ * UTM tags on the landing link (?utm_source=instagram&utm_medium=bio&utm_campaign=daily20),
+ * so visits from apps that send no referrer (Instagram, TikTok) still show where they came
+ * from. Only short, plain tags are sent; anything else is left out. GA reads them itself.
+ */
+function utmTags(): Record<string, string> {
+  const out: Record<string, string> = {};
+  try {
+    const q = new URLSearchParams(location.search);
+    for (const k of ["source", "medium", "campaign"]) {
+      const v = (q.get(`utm_${k}`) ?? "").trim().toLowerCase();
+      if (/^[a-z0-9._-]{1,40}$/.test(v)) out[`p_utm_${k}`] = v;
+    }
+  } catch {
+    // No tags.
+  }
+  return out;
+}
+
 function send(body: Record<string, unknown>) {
   if (location.hostname === "localhost") return;
   try {
@@ -31,10 +50,11 @@ export function SiteMetrics() {
   const first = useRef(true);
   useEffect(() => {
     if (path.startsWith("/admin")) return;
-    // The referrer only means something on the first page of a visit.
+    // The referrer and UTM tags only mean something on the first page of a visit.
     const referrer = first.current ? document.referrer || null : null;
+    const tags = first.current ? utmTags() : {};
     first.current = false;
-    send({ p_kind: "view", p_host: location.hostname, p_path: path, p_referrer: referrer, p_device: device() });
+    send({ p_kind: "view", p_host: location.hostname, p_path: path, p_referrer: referrer, p_device: device(), ...tags });
   }, [path]);
   return null;
 }

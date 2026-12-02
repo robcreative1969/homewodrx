@@ -101,6 +101,7 @@ function DayPanel({ detail, range }: { detail: DayDetail; range: number }) {
       <div className="grid gap-3 md:grid-cols-2">
         <List title="Pages" rows={detail.pages} empty="No page views." href={(p) => p} />
         <List title="Where visitors came from" rows={detail.referrers} empty="No visitors." />
+        {detail.tags.length ? <List title="Tagged links (source · medium · campaign)" rows={detail.tags} empty="" /> : null}
         <List title="Countries" rows={detail.countries} empty="No visitors." />
         <List title="Devices" rows={detail.devices} empty="No visitors." />
         {detail.searches.length ? <List title="Searches" rows={detail.searches} empty="" href={(q) => `/search?q=${encodeURIComponent(q)}`} /> : null}
@@ -226,6 +227,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
         <List title="Top pages" rows={stats.pages} empty="No page views yet." href={(p) => p} />
         <List title="Top workouts" rows={topWorkouts} empty="No workout pages viewed yet." href={(name) => `/workouts/${topWorkouts.find((w) => w.label === name)?.slug ?? ""}`} />
         <List title="Where visitors come from" rows={stats.referrers} empty="No visitors yet." />
+        {stats.tags.length ? <List title="Tagged links (source · medium · campaign)" rows={stats.tags} empty="" /> : null}
         <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
           <h2 className="m-0 text-base font-bold">Devices</h2>
           {stats.devices.length ? (
