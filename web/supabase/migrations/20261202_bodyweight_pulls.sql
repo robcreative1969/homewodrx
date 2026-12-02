@@ -30,7 +30,7 @@ from json_populate_recordset(null::movements, $json$
     ],
     "scaling_options": "[{\"level\":\"beginner\",\"movement\":\"Table rows with knees bent\",\"notes\":\"Bend your knees and plant your feet flat, so your legs take some of your weight.\"},{\"level\":\"scaled\",\"movement\":\"Doorframe rows\",\"notes\":\"Stand in a doorway, hold both sides of the frame and lean back; walk your feet closer to make it harder.\"},{\"level\":\"rx\",\"movement\":\"Table rows\",\"notes\":\"Legs straight, body in one line, chest to the table and arms straight at the bottom of every rep.\"}]",
     "common_faults": "[{\"mistake\":\"Hips sagging\",\"fix\":\"Squeeze your glutes and brace your trunk so your body moves as one straight line.\"},{\"mistake\":\"Half reps\",\"fix\":\"Straighten your arms fully at the bottom and bring your chest to the table at the top.\"},{\"mistake\":\"Pulling with the arms only\",\"fix\":\"Start each rep by pulling your shoulder blades back, then finish with the arms.\"},{\"mistake\":\"Using a light or wobbly table\",\"fix\":\"Only use a heavy, stable table. If it shifts at all, switch to doorframe rows.\"}]",
-    "youtube_url": null,
+    "youtube_url": "https://www.youtube.com/watch?v=jjSaYXeKiNk",
     "equipment": [
       "sturdy table"
     ],
@@ -89,7 +89,7 @@ from json_populate_recordset(null::movements, $json$
     ],
     "scaling_options": "[{\"level\":\"beginner\",\"movement\":\"Doorframe rows, standing tall\",\"notes\":\"Keep your feet back so you lean only a little; the more upright you are, the easier it is.\"},{\"level\":\"scaled\",\"movement\":\"Single-arm doorframe rows\",\"notes\":\"Hold one side of the frame and row with one arm at a time, at a gentle lean.\"},{\"level\":\"rx\",\"movement\":\"Doorframe rows\",\"notes\":\"Feet close to the doorway, a deep lean, chest to the frame on every rep.\"}]",
     "common_faults": "[{\"mistake\":\"Bending at the hips\",\"fix\":\"Keep your body in one straight line; bending at the hips takes the work off your back.\"},{\"mistake\":\"Shrugging\",\"fix\":\"Keep your shoulders down and away from your ears as you pull.\"},{\"mistake\":\"Dropping back fast\",\"fix\":\"Lower under control; the slow return builds strength too.\"},{\"mistake\":\"Hands slipping\",\"fix\":\"Grip a solid part of the frame with dry hands, and wear shoes that won't slide.\"}]",
-    "youtube_url": null,
+    "youtube_url": "https://www.youtube.com/watch?v=ArEa-iXsVuE",
     "equipment": [],
     "daily_wod_eligible": true,
     "timed": false,
@@ -146,7 +146,7 @@ from json_populate_recordset(null::movements, $json$
     ],
     "scaling_options": "[{\"level\":\"beginner\",\"movement\":\"T raises only\",\"notes\":\"Lift your arms out to the sides only; the T is easier to control than the Y.\"},{\"level\":\"scaled\",\"movement\":\"Y-T raises, smaller lift\",\"notes\":\"Lift your arms only a few inches, with a slow, controlled squeeze.\"},{\"level\":\"rx\",\"movement\":\"Prone Y-T raises\",\"notes\":\"Full Y and full T on every rep, with a one-second pause at the top.\"}]",
     "common_faults": "[{\"mistake\":\"Shrugging up to the ears\",\"fix\":\"Pull your shoulder blades down and back before you lift.\"},{\"mistake\":\"Arching the lower back to lift higher\",\"fix\":\"Keep your hips and legs on the floor; lift with your upper back, not by bending your lower back.\"},{\"mistake\":\"Rushing\",\"fix\":\"Slow down and pause at the top; speed hides weak upper-back muscles.\"}]",
-    "youtube_url": null,
+    "youtube_url": "https://www.youtube.com/watch?v=ZpZEQ2JCXyc",
     "equipment": [],
     "daily_wod_eligible": true,
     "timed": false,
