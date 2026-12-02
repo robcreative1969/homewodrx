@@ -10,6 +10,8 @@ export type SessionRow = {
   /** Reps per round. One entry repeats every round; a ladder ("21-15-9") has one per round. */
   reps: string[];
   load?: string;
+  /** A no-gear swap, as "No kettlebell? Glute Bridges" (The Daily 20 only). */
+  swap?: string;
 };
 
 export type Session = {

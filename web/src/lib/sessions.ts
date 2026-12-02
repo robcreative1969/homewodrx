@@ -4,6 +4,7 @@ import type { GeneratedWorkout } from "@/lib/generator";
 import { firstNumber, modeFromFormat, repLadder, type Session } from "@/lib/session";
 import type { BenchmarkWorkout } from "@/lib/workouts";
 import { scoreKindFor } from "@/lib/log";
+import type { GearSwap } from "@/lib/gearSwaps";
 
 export function sessionFromBenchmark(w: BenchmarkWorkout): Session {
   const mode = modeFromFormat(w.format);
@@ -28,14 +29,19 @@ export function sessionFromBenchmark(w: BenchmarkWorkout): Session {
   };
 }
 
-export function sessionFromDaily20(d: Daily20, today: boolean): Session {
+/** The Daily 20 in workout mode; `swaps` lines up with its rows (see gearSwapsFor). */
+export function sessionFromDaily20(d: Daily20, today: boolean, swaps: (GearSwap | null)[] = []): Session {
   return {
     name: "The Daily 20",
     subtitle: `${d.formatLabel} · 20 min`,
     mode: d.format,
     minutes: d.format === "circuit" ? null : 20,
     rounds: d.rounds ?? null,
-    rows: d.rows.map((r) => ({ name: r.movement, reps: repLadder(r.reps.replace(/^Minute \d+:\s*/, "").replace(/\s*reps$/, "")) })),
+    rows: d.rows.map((r, i) => ({
+      name: r.movement,
+      reps: repLadder(r.reps.replace(/^Minute \d+:\s*/, "").replace(/\s*reps$/, "")),
+      swap: swaps[i] ? `No ${swaps[i].gear}? ${swaps[i].swap}` : undefined,
+    })),
     backHref: today ? "/daily-wod" : `/daily-wod/${d.date}`,
     log: { source: "daily20", date: d.date, title: "The Daily 20", score: scoreKindFor(d.format) },
   };

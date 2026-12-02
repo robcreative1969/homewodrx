@@ -246,9 +246,12 @@ export function WorkoutMode({ session }: { session: Session }) {
             <div className="flex flex-col gap-2 rounded-[20px] bg-surface p-5">
               {rows.map((r, i) => (
                 <div key={`${r.name}-${i}`} className="flex items-baseline justify-between gap-3 border-t border-line py-2 first:border-t-0">
-                  <span className="font-bold">
-                    <span className="mr-2 font-mono text-accent-text">{r.reps.join("-")}</span>
-                    {r.name}
+                  <span className="flex flex-col">
+                    <span className="font-bold">
+                      <span className="mr-2 font-mono text-accent-text">{r.reps.join("-")}</span>
+                      {r.name}
+                    </span>
+                    {r.swap ? <span className="text-sm text-ink-2">{r.swap}</span> : null}
                   </span>
                   {r.load ? <span className="shrink-0 font-mono text-sm text-ink-2"><Weight text={r.load} hint={r.name} /></span> : null}
                 </div>
@@ -338,6 +341,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   )}
                 </div>
                 {current.load ? <span className="font-mono text-[15px] text-ink-2"><Weight text={current.load} hint={current.name} /></span> : null}
+                {current.swap ? <span className="text-[15px] text-ink-2">{current.swap}</span> : null}
               </div>
             ) : null}
 
