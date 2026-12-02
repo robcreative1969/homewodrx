@@ -16,7 +16,7 @@ export const loadMovementPool = cache(async (): Promise<PoolMovement[]> => {
     .order("name");
   if (error) throw new Error(`Could not load movements for the generator: ${error.message}`);
   return (data ?? []).map((m) => {
-    const { pattern, family } = patternOf(m.slug, m.movement_pattern);
+    const { pattern, family, tier } = patternOf(m.slug, m.movement_pattern);
     return {
       name: m.name,
       slug: m.slug,
@@ -28,7 +28,7 @@ export const loadMovementPool = cache(async (): Promise<PoolMovement[]> => {
       tabata: !!m.tabata_suitable,
       timed: !!m.timed,
       reps: { beginner: m.beginner_reps, intermediate: m.intermediate_reps, advanced: m.advanced_reps },
-      move: { pattern, group: GROUP_OF[pattern], family },
+      move: { pattern, group: GROUP_OF[pattern], family, tier },
     };
   });
 });

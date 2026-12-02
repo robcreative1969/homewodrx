@@ -228,7 +228,37 @@ const FALLBACK: Record<string, Pattern> = {
   monostructural: "engine",
 };
 
+// ── Staples and less-common moves (Rob, Dec 1 2026) ──────────────────────────
+// Most of a Daily 20 should be familiar basics: squats, deadlifts, lunges, presses, rows,
+// push-ups, swings. Staples repeating on nearby days feels normal; an unusual move
+// repeating looks like a mistake. So each workout gets at most one less-common move,
+// and awkward ones (need an anchor, a bench, a wheel or real skill) turn up rarely.
+// Every movement not listed here is a staple.
+
+export type Tier = "staple" | "less-common" | "awkward";
+
+/** Unusual variants: fine now and then, one per workout at most. */
+const LESS_COMMON = [
+  "banded-deadlift", "banded-squats", "banded-chest-press", "banded-hip-thrusts",
+  "archer-push-ups", "clapping-push-ups", "deficit-push-ups", "hindu-push-ups", "staggered-push-ups", "ring-push-ups",
+  "kb-windmill", "kb-turkish-get-up", "kb-sumo-deadlift-high-pull", "kb-snatch", "dumbbell-hang-clean-and-jerk",
+  "lateral-burpee-over-dumbbell", "tuck-jump-burpees", "frog-pumps", "windshield-wipers", "floor-wipers",
+  "box-jump-step-down", "box-step-overs", "box-jump-over", "treadmill-incline-walk", "5k-run",
+];
+
+/** Need an anchor, a bench, a wheel, a rope or real skill: rare. Also one per workout at most. */
+const AWKWARD = [
+  "nordic-hamstring-curls", "sissy-squats", "dragon-flag", "pseudo-planche-push-ups", "l-sit", "skin-the-cat",
+  "bar-muscle-up", "legless-rope-climb", "handstand-hold", "wall-walk", "reverse-hypers", "ab-wheel-rollout",
+];
+
+export const TIER_OF: Record<string, Tier> = Object.fromEntries([
+  ...LESS_COMMON.map((s) => [s, "less-common"]),
+  ...AWKWARD.map((s) => [s, "awkward"]),
+]);
+
 /** A movement's pattern and family, from the table above or, failing that, its database pattern. */
-export function patternOf(slug: string, dbPattern: string | null): { pattern: Pattern; family: string } {
-  return MOVEMENT_PATTERNS[slug] ?? { pattern: FALLBACK[dbPattern ?? ""] ?? "total", family: slug };
+export function patternOf(slug: string, dbPattern: string | null): { pattern: Pattern; family: string; tier: Tier } {
+  const tier = TIER_OF[slug] ?? "staple";
+  return { ...(MOVEMENT_PATTERNS[slug] ?? { pattern: FALLBACK[dbPattern ?? ""] ?? "total", family: slug }), tier };
 }

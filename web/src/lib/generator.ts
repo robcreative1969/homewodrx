@@ -19,7 +19,7 @@ export type PoolMovement = {
   reps: { beginner: RepValue; intermediate: RepValue; advanced: RepValue };
   /** From movementPatterns.ts: the kind of movement (squat, lunge, hinge…), its group
    *  (knee, hip, push…) and its family of near-duplicates. Only the Daily 20 uses them. */
-  move?: { pattern: string; group: string; family: string };
+  move?: { pattern: string; group: string; family: string; tier?: string };
 };
 type RepValue = number | string | (number | string)[] | null;
 
@@ -249,15 +249,25 @@ function focusPool(pool: Tagged[], focus: Focus[]) {
 // is left: a family twice in one workout, yesterday's movement, a near-duplicate of
 // yesterday's. Soft costs (used two or three days ago) give way to pattern balance:
 // a leg day takes a lunge from three days ago over a second squat.
-const HARD = { familyInWorkout: 60, yesterday: 100, yesterdayFamily: 12 };
-const SOFT = { recentSlug: 10, recentFamily: 2 };
+// Staples first (Rob, Dec 1 2026): a second less-common or awkward move in one workout is
+// a hard cost; within a pattern a staple beats a less-common move, and an awkward one
+// only wins when the staples were all used in the last few days.
+const HARD = { familyInWorkout: 60, yesterday: 100, yesterdayFamily: 12, secondUnusual: 40 };
+const SOFT = { recentSlug: 10, recentFamily: 2, lessCommon: 3, awkward: 9 };
+const unusual = (m: Tagged) => (m.move?.tier ?? "staple") !== "staple";
+/** How often a workout leans toward one less-common move ("a bit of spice") instead of all staples. */
+export const SPICE_CHANCE = 0.5;
 const STEPS = [0, 12, 60, 100, Infinity];
 
-function varietyCost(m: Tagged, picked: Tagged[], variety: Variety) {
+function varietyCost(m: Tagged, picked: Tagged[], variety: Variety, spice: boolean) {
   const family = m.move?.family ?? m.slug;
   let hard = 0;
   let soft = 0;
   if (picked.some((p) => (p.move?.family ?? p.slug) === family)) hard += HARD.familyInWorkout;
+  if (unusual(m) && picked.some(unusual)) hard += HARD.secondUnusual;
+  // A spiced workout prefers one less-common move; the second is blocked above.
+  if (m.move?.tier === "less-common") soft += spice ? -SOFT.lessCommon : SOFT.lessCommon;
+  if (m.move?.tier === "awkward") soft += SOFT.awkward;
   variety.recent.forEach((day, i) => {
     if (day.slugs.includes(m.slug)) {
       if (i === 0) hard += HARD.yesterday;
@@ -278,7 +288,7 @@ function pickRandom<T>(arr: T[], rng: () => number) {
 
 /** Picks `count` movements: groups in proportion to the focus, then the least-used pattern
  *  in the group, then the freshest movement of that pattern, preferring new equipment. */
-function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Focus[], variety: Variety, pairRng: () => number) {
+function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Focus[], variety: Variety, pairRng: () => number, spice: boolean) {
   const plan = planFor(focus);
   const result: Tagged[] = [];
   const groupUses: Record<string, number> = {};
@@ -287,7 +297,7 @@ function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Foc
   while (result.length < count) {
     const left = pool.filter((m) => !result.includes(m));
     if (!left.length) break;
-    const costs = new Map(left.map((m) => [m, varietyCost(m, result, variety)]));
+    const costs = new Map(left.map((m) => [m, varietyCost(m, result, variety, spice)]));
     const limit = STEPS.find((s) => left.some((m) => costs.get(m)!.hard <= s))!;
     const open = left.filter((m) => costs.get(m)!.hard <= limit);
 
@@ -303,7 +313,11 @@ function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Foc
     const patterns = [...new Set(inGroup.map(patternOf))];
     const uses = (p: string) => (patternUses[p] ?? 0) + (ACCESSORY.has(p) ? 1 : 0);
     const fewest = Math.min(...patterns.map(uses));
-    const pattern = pickRandom(patterns.filter((p) => uses(p) === fewest).sort(), rng);
+    const leastUsed = patterns.filter((p) => uses(p) === fewest);
+    // Among those, patterns with a staple to offer (so a full-body day's "whole body"
+    // slot isn't a muscle-up just because the pattern came up).
+    const withStaple = leastUsed.filter((p) => inGroup.some((m) => patternOf(m) === p && !unusual(m)));
+    const pattern = pickRandom((withStaple.length ? withStaple : leastUsed).sort(), rng);
 
     // Movement: the freshest, then gear not used yet.
     const choices = inGroup.filter((m) => patternOf(m) === pattern);
@@ -354,7 +368,9 @@ function withSquatPair(result: Tagged[], pool: Tagged[], focus: Focus[], variety
 
   const yesterday = variety.recent[0]?.slugs ?? [];
   const recently = (m: Tagged) => variety.recent.some((d) => d.slugs.includes(m.slug));
-  const partners = pool.filter((m) => isSquat(m) && !result.includes(m) && !yesterday.includes(m.slug) && squatPairOk(first, m));
+  const partners = pool.filter(
+    (m) => isSquat(m) && !result.includes(m) && !yesterday.includes(m.slug) && squatPairOk(first, m) && !(unusual(m) && result.some(unusual)),
+  );
   const fresh = partners.filter((m) => !recently(m));
   const choices = (fresh.length ? fresh : partners).sort((a, b) => a.slug.localeCompare(b.slug));
   if (!choices.length) return result;
@@ -388,13 +404,14 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   // Its own random numbers, so squat pairs leave the rest of each day's picks alone.
   // (The seed is scrambled first: dates a week apart have close seeds.)
   const pairRng = seededRng(Math.imul(seed ^ 0x5bd1e995, 0x9e3779b1) >>> 0);
+  const spice = seededRng(Math.imul(seed ^ 0x27d4eb2f, 0x85ebca6b) >>> 0)() < SPICE_CHANCE;
   const focus: Focus[] = opts.focus.length ? opts.focus : ["full-body"];
   const pool = variety
     ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
     : buildPool(movements, opts.equipment, opts.level, focus);
   if (pool.length < 2) return null;
   const balancedPick = (from: Tagged[], count: number, r: () => number) =>
-    variety ? variedPick(from, count, r, focus, variety, pairRng) : oldBalancedPick(from, count, r);
+    variety ? variedPick(from, count, r, focus, variety, pairRng, spice) : oldBalancedPick(from, count, r);
   const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
   const format = formats[Math.floor(rng() * formats.length)];
   const minutes = opts.minutes;

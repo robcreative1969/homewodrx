@@ -39,12 +39,12 @@ const get = async (path) => {
 // The same shape loadMovementPool() builds.
 const rows = await get("movements?select=name,slug,equipment_category,tags,movement_pattern,tabata_suitable,timed,wod_tip,beginner_reps,intermediate_reps,advanced_reps&daily_wod_eligible=eq.true&order=name");
 const pool = rows.map((m) => {
-  const { pattern, family } = patternOf(m.slug, m.movement_pattern);
+  const { pattern, family, tier } = patternOf(m.slug, m.movement_pattern);
   return {
     name: m.name, slug: m.slug, tip: m.wod_tip ?? "", equipment: m.equipment_category || "bodyweight", tags: m.tags ?? [],
     pattern: m.movement_pattern ?? null, tabata: !!m.tabata_suitable, timed: !!m.timed,
     reps: { beginner: m.beginner_reps, intermediate: m.intermediate_reps, advanced: m.advanced_reps },
-    move: { pattern, group: GROUP_OF[pattern], family },
+    move: { pattern, group: GROUP_OF[pattern], family, tier },
   };
 });
 const cfgRow = (await get("daily_wod_config?select=config"))[0];
@@ -130,6 +130,27 @@ test(`${DAYS} days: no repeated family, and no repeated pattern while unused one
   }
 });
 
+// Staples first (Rob, Dec 1 2026): at most one less-common or awkward move per workout,
+// and awkward ones rare.
+const tierOf = (slug) => moveOf.get(slug).tier ?? "staple";
+let tierStats = { moves: 0, staples: 0, lessCommon: 0, awkward: 0, withUnusual: 0 };
+test(`${DAYS} days: mostly staples, at most one less-common move per workout, awkward ones rare`, () => {
+  const over = [];
+  for (const p of plan) {
+    const tiers = p.w.rows.map((r) => tierOf(r.slug));
+    const odd = tiers.filter((t) => t !== "staple").length;
+    if (odd > 1) over.push(`${p.date}: ${p.w.rows.map((r) => `${r.slug} (${tierOf(r.slug)})`).join(", ")}`);
+    tierStats.moves += tiers.length;
+    tierStats.staples += tiers.filter((t) => t === "staple").length;
+    tierStats.lessCommon += tiers.filter((t) => t === "less-common").length;
+    tierStats.awkward += tiers.filter((t) => t === "awkward").length;
+    if (odd) tierStats.withUnusual++;
+  }
+  assert.deepEqual(over, []);
+  assert.ok(tierStats.staples / tierStats.moves >= 0.8, `only ${Math.round((100 * tierStats.staples) / tierStats.moves)}% staples`);
+  assert.ok(tierStats.awkward <= Math.ceil(plan.length / 15), `${tierStats.awkward} awkward moves in ${plan.length} days`);
+});
+
 const NO_GEAR = new Set(["bodyweight", "running"]);
 
 test("every gear movement the Daily 20 can pick has a no-gear swap", () => {
@@ -177,6 +198,7 @@ test("summary", () => {
   }
   console.log(`\n${DAYS} days from ${dates[0]}: ${backToBack} back-to-back repeats, ${nearDup} back-to-back near-duplicates, ${within3} repeats 2-3 days apart`);
   const eligible = plan.filter((p) => isLegDay(p) && p.w.rows.length >= 4).length;
+  console.log(`Staples: ${Math.round((100 * tierStats.staples) / tierStats.moves)}% of moves; ${tierStats.withUnusual} of ${plan.length} workouts have one less-common or awkward move (${tierStats.lessCommon} less-common, ${tierStats.awkward} awkward)`);
   console.log(`Squat pairs: ${pairDays.length} of ${eligible} leg days with 4+ movements${pairDays.length ? ` (${pairDays.map((p) => { const { a, b } = squatPair(p); return `${p.date} ${a.slug} + ${b.slug}`; }).join("; ")})` : ""}`);
   for (const p of plan) {
     const line = p.w.rows.map((r) => `${r.slug} (${moveOf.get(r.slug).pattern})`).join(", ");
