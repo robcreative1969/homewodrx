@@ -38,7 +38,7 @@ const AREAS: Area[] = [
   },
   {
     title: "Movements and machines",
-    text: "How to do each movement, with a demo video, common faults and easier and harder versions. Machine pages show setup and safe use.",
+    text: "How to do each movement, with common faults, easier and harder versions, and a demo video for most. Machine pages show setup and safe use.",
     links: [
       { href: "/movements", label: "Movements" },
       { href: "/machines", label: "Machines" },

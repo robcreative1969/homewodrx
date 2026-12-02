@@ -42,7 +42,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/movements">
   const { area, equipment } = readFilters(await searchParams);
   return {
     title: area || equipment ? heading(area, equipment) : "Movement library",
-    description: "Every movement in every workout, with a demo video, how-to steps, common faults and easier and harder versions.",
+    description: "Every movement in every workout, with how-to steps, common faults, easier and harder versions, and a demo video for most.",
     alternates: { canonical: "https://homewodrx.com/movements" },
   };
 }
@@ -81,7 +81,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{heading(area, equipment)}</h1>
         <p className="m-0 text-ink-2">
-          <span className="font-mono font-bold text-ink">{movements.length}</span> movements, each with a demo video
+          <span className="font-mono font-bold text-ink">{movements.length}</span> movements
         </p>
       </div>
 

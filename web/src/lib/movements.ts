@@ -35,7 +35,9 @@ export const BODY_AREAS: Record<string, string> = {
 
 /** Equipment filter groups, built from each movement's equipment group code. */
 export const EQUIPMENT_GROUPS: { key: string; label: string; codes: string[] }[] = [
-  { key: "bodyweight", label: "Bodyweight", codes: ["bodyweight", "running"] },
+  { key: "bodyweight", label: "Bodyweight", codes: ["bodyweight"] },
+  // Runs, sprints and treadmill work get their own filter (Rob, Dec 2 2026).
+  { key: "running", label: "Running", codes: ["running", "treadmill"] },
   { key: "barbell", label: "Barbell", codes: ["barbell"] },
   { key: "dumbbell", label: "Dumbbell", codes: ["dumbbells", "dumbbell"] },
   { key: "kettlebell", label: "Kettlebell", codes: ["kettlebell"] },
@@ -43,7 +45,7 @@ export const EQUIPMENT_GROUPS: { key: string; label: string; codes: string[] }[]
   { key: "balls", label: "Med & Slam Balls", codes: ["slamball", "medicineball"] },
   { key: "bands", label: "Bands", codes: ["resistancebands"] },
   { key: "box-rope", label: "Box & Jump Rope", codes: ["box", "jumprope"] },
-  { key: "machines", label: "Machines", codes: ["machine", "latpulldown", "rower", "airbike", "skierg", "ghd", "treadmill"] },
+  { key: "machines", label: "Machines", codes: ["machine", "latpulldown", "rower", "airbike", "skierg", "ghd"] },
   { key: "sled-sandbag", label: "Sled, Sandbag & Ropes", codes: ["sled", "sandbag", "battleropes"] },
 ];
 

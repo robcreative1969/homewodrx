@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<"/movements/[slug]"
   const { slug } = await params;
   const m = await getMovement(slug);
   if (!m) return {};
-  const title = `${m.name}: how to do them, with video`;
+  const title = m.youtube_url ? `${m.name}: how to do them, with video` : `${m.name}: how to do them`;
   const description = (m.description ?? "").slice(0, 155);
   return {
     title,
