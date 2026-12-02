@@ -18,6 +18,7 @@ register(
 );
 const { plannedDaily20, shiftDate, daySettings, DEFAULT_DAILY_CONFIG, VARIETY_START } = await import("../src/lib/dailyPlan.ts");
 const { GROUP_OF, MOVEMENT_PATTERNS, patternOf } = await import("../src/lib/movementPatterns.ts");
+const { GEAR_SWAPS, MOVES, gearSwapsFor } = await import("../src/lib/gearSwaps.ts");
 
 const env = { ...process.env };
 try {
@@ -93,6 +94,42 @@ test(`${DAYS} days: no repeated family, and no repeated pattern while unused one
       assert.ok(pats.some((x) => ["squat", "lunge", "lateral"].includes(x)) && pats.some((x) => ["hinge", "glutes"].includes(x)), `${p.date}: needs a knee and a hip movement (${pats})`);
     }
   }
+});
+
+const NO_GEAR = new Set(["bodyweight", "running"]);
+
+test("every gear movement the Daily 20 can pick has a no-gear swap", () => {
+  const gear = pool.filter((m) => !NO_GEAR.has(m.equipment) && config.equipment.some((e) => m.equipment.startsWith(e)));
+  const missing = gear.filter((m) => !GEAR_SWAPS[m.slug]).map((m) => `${m.slug} (${m.equipment})`);
+  assert.ok(gear.length > 40, `only ${gear.length} gear movements found`);
+  assert.deepEqual(missing, [], "add these to src/lib/gearSwaps.ts");
+  const extra = pool.filter((m) => NO_GEAR.has(m.equipment) && GEAR_SWAPS[m.slug]).map((m) => m.slug);
+  assert.deepEqual(extra, [], "bodyweight moves don't need a swap");
+});
+
+test("every linked swap is a bodyweight movement with the same name", async () => {
+  const all = new Map((await get("movements?select=name,slug,equipment_category")).map((m) => [m.slug, m]));
+  const bad = Object.entries(GEAR_SWAPS)
+    .filter(([, s]) => s.slug)
+    .filter(([, s]) => { const m = all.get(s.slug); return !m || !NO_GEAR.has(m.equipment_category) || m.name !== s.swap; })
+    .map(([from, s]) => `${from} -> ${s.slug} "${s.swap}" (site has ${JSON.stringify(all.get(s.slug)?.name ?? null)})`);
+  assert.deepEqual(bad, []);
+  const badNames = Object.entries(MOVES).filter(([slug, name]) => { const m = all.get(slug); return !m || !NO_GEAR.has(m.equipment_category) || m.name !== name; });
+  assert.deepEqual(badNames, []);
+});
+
+test(`${DAYS} days: no swap repeats a move or another swap in the same workout`, () => {
+  const clashes = [];
+  for (const { date, w } of plan) {
+    const slugs = (w?.rows ?? []).map((r) => r.slug);
+    const keys = gearSwapsFor(slugs).filter(Boolean).map((s) => s.slug ?? s.swap);
+    const seen = new Set(slugs);
+    for (const k of keys) { if (seen.has(k)) clashes.push(`${date}: ${k}`); seen.add(k); }
+  }
+  assert.deepEqual(clashes, []);
+  // Today's workout has two squats; the second gets a different swap.
+  const two = gearSwapsFor(["dumbbell-front-squat", "kb-goblet-squats", "air-squats"]);
+  assert.deepEqual(two.map((s) => s?.slug ?? null), ["sumo-squats", "jump-squats", null]);
 });
 
 test("summary", () => {

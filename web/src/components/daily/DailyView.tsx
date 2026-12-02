@@ -9,6 +9,7 @@ import { scoreKindFor } from "@/lib/log";
 import { levelLabel } from "@/lib/labels";
 import { bodyFocusLabel, formatLongDate, getDaily10, getDaily20, shiftDate, todayEastern } from "@/lib/daily";
 import { movementLinker } from "@/lib/workouts";
+import { gearSwapsFor } from "@/lib/gearSwaps";
 import { currentChallenge } from "@/lib/challenges";
 import { BodyMap } from "@/components/BodyMap";
 import { routineMuscles, workoutMuscles } from "@/lib/muscles";
@@ -25,6 +26,8 @@ export async function DailyView({ date }: { date: string }) {
   const [wod, stretch, linkFor] = await Promise.all([getDaily20(date), getDaily10(date), movementLinker()]);
   const muscleMap = wod ? await workoutMuscles(wod.rows.map((r) => r.slug ?? linkFor(r.movement))) : null;
   const stretchMap = stretch ? await routineMuscles(stretch.rows.map((x) => x.slug)) : null;
+  // A no-gear swap next to each movement that needs gear, so everyone can do the same workout.
+  const swaps = wod ? gearSwapsFor(wod.rows.map((r) => r.slug ?? linkFor(r.movement))) : [];
   const goHref = isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`;
   // Point to the monthly challenge while it's running, and in the week before it starts.
   const challenge = currentChallenge(today);
@@ -79,7 +82,9 @@ export async function DailyView({ date }: { date: string }) {
           </dl>
           <p className="m-0 text-[15px]">{wod.description}</p>
           <ul className="m-0 flex list-none flex-col p-0">
-            {wod.rows.map((r) => (
+            {wod.rows.map((r, i) => {
+              const swap = swaps[i];
+              return (
               <li key={r.movement} className="flex flex-col border-t border-divider py-3">
                 <span className="flex items-baseline justify-between gap-3">
                   {linkFor(r.movement) ? (
@@ -92,8 +97,15 @@ export async function DailyView({ date }: { date: string }) {
                   ) : null}
                 </span>
                 {r.tip ? <span className="text-sm text-ink-2">{r.tip}</span> : null}
+                {swap ? (
+                  <span className="text-sm text-ink-2">
+                    <span className="font-semibold text-ink">No {swap.gear}?</span>{" "}
+                    {swap.slug ? <Link href={`/movements/${swap.slug}`} className="text-ink-2">{swap.swap}</Link> : swap.swap}
+                  </span>
+                ) : null}
               </li>
-            ))}
+              );
+            })}
           </ul>
           <p className="m-0 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[15px]"><strong>Score:</strong> {wod.scoring}</p>
         </Card>
