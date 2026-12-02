@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { repsForRound, type Session } from "@/lib/session";
 import { LogPanel } from "@/components/log/LogPanel";
 import { Weight } from "@/components/weights/Weight";
@@ -11,6 +11,34 @@ type Status = "ready" | "countdown" | "running" | "paused" | "done";
 const TABATA_WORK = 20;
 const TABATA_REST = 10;
 const TABATA_ROUNDS = 8;
+
+/**
+ * After Next or Back, further taps are ignored for this long, so a double click (or a
+ * second click while a mirrored screen catches up) can't skip a movement. Nobody
+ * finishes a set this fast (Rob, Dec 1 2026).
+ */
+const STEP_GUARD_MS = 700;
+
+type FullscreenDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
+type FullscreenEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+
+function onFullscreenChange(cb: () => void) {
+  document.addEventListener("fullscreenchange", cb);
+  document.addEventListener("webkitfullscreenchange", cb);
+  return () => {
+    document.removeEventListener("fullscreenchange", cb);
+    document.removeEventListener("webkitfullscreenchange", cb);
+  };
+}
+const inFullscreen = () => {
+  const doc = document as FullscreenDoc;
+  return !!(doc.fullscreenElement ?? doc.webkitFullscreenElement);
+};
+const fullscreenSupported = () => {
+  const el = document.documentElement as FullscreenEl;
+  return !!(el.requestFullscreen ?? el.webkitRequestFullscreen) && document.fullscreenEnabled !== false;
+};
+const never = () => () => {};
 
 function clock(totalSeconds: number) {
   const s = Math.max(0, Math.floor(totalSeconds));
@@ -37,6 +65,14 @@ export function WorkoutMode({ session }: { session: Session }) {
   const audio = useRef<AudioContext | null>(null);
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
   const lastBeep = useRef<number>(-1);
+  const lastStep = useRef(0);
+  // Bumped on every Next/Back so the movement card replays its flash.
+  const [step, setStep] = useState(0);
+  // When the last Next finished the workout: lets "Go back" pick up where it left off.
+  const [finishedByNextAt, setFinishedByNextAt] = useState<number | null>(null);
+  // Full screen, for a laptop or a TV across the room. Hidden where the browser can't do it (iPhone).
+  const canFullscreen = useSyncExternalStore(never, fullscreenSupported, () => false);
+  const isFullscreen = useSyncExternalStore(onFullscreenChange, inFullscreen, () => false);
 
   const elapsed = (accumulated + (status === "running" && startedAt !== null ? now - startedAt : 0)) / 1000;
 
@@ -166,12 +202,26 @@ export function WorkoutMode({ session }: { session: Session }) {
     }
   }
 
+  // Next and Back are for workouts you move through yourself; EMOM and Tabata move on by the clock.
+  const manualSteps = mode === "fortime" || mode === "circuit" || mode === "amrap";
+
+  /** True when a step is allowed now; starts the guard against repeat taps. */
+  function takeStep() {
+    const t = performance.now();
+    if (t - lastStep.current < STEP_GUARD_MS) return false;
+    lastStep.current = t;
+    setStep((s) => s + 1);
+    return true;
+  }
+
   function next() {
+    if (status !== "running" || !manualSteps || !takeStep()) return;
     if (index < rows.length - 1) {
       setIndex(index + 1);
       return;
     }
     if (rounds !== null && round >= rounds && (mode === "fortime" || mode === "circuit")) {
+      setFinishedByNextAt(performance.now());
       finish();
       return;
     }
@@ -179,6 +229,71 @@ export function WorkoutMode({ session }: { session: Session }) {
     setRound(round + 1);
     beep(1100, 150);
   }
+
+  const atFirstStep = index === 0 && round === 1;
+
+  /** One movement back. The clock keeps running. */
+  function back() {
+    if ((status !== "running" && status !== "paused") || !manualSteps || atFirstStep || !takeStep()) return;
+    if (index > 0) {
+      setIndex(index - 1);
+    } else {
+      setIndex(rows.length - 1);
+      setRound(round - 1);
+    }
+  }
+
+  /** Undo a Next that finished the workout: back on the last movement, clock still counting. */
+  function resumeAfterFinish() {
+    const at = finishedByNextAt;
+    if (at === null || finalSeconds === null) return;
+    const t = performance.now();
+    setFinishedByNextAt(null);
+    lastStep.current = t;
+    setAccumulated(finalSeconds * 1000 + (t - at));
+    setStartedAt(t);
+    setNow(t);
+    setFinalSeconds(null);
+    setStatus("running");
+    setStep((s) => s + 1);
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
+    nav.wakeLock?.request("screen").then((l) => (wakeLock.current = l)).catch(() => {});
+  }
+
+  function toggleFullscreen() {
+    const doc = document as FullscreenDoc;
+    if (doc.fullscreenElement ?? doc.webkitFullscreenElement) {
+      (doc.exitFullscreen?.bind(doc) ?? doc.webkitExitFullscreen?.bind(doc))?.()?.catch(() => {});
+    } else {
+      const el = document.documentElement as FullscreenEl;
+      (el.requestFullscreen?.bind(el) ?? el.webkitRequestFullscreen?.bind(el))?.()?.catch(() => {});
+    }
+  }
+
+  // Keyboard on a laptop: Space or → for Next, ← for Back, P to pause, F for full screen.
+  // The latest handlers are read through a ref so the listener is added once.
+  const keys = useRef({ next, back, pause, toggleFullscreen });
+  useEffect(() => {
+    keys.current = { next, back, pause, toggleFullscreen };
+  });
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const target = e.target instanceof Element ? e.target : null;
+      // A focused button already answers Space and Enter itself.
+      if (target?.closest("button, a, input, textarea, select, [contenteditable]")) {
+        if (e.key === " " || e.key === "Enter") return;
+      }
+      if (e.key === " " || e.key === "ArrowRight") keys.current.next();
+      else if (e.key === "ArrowLeft") keys.current.back();
+      else if (e.key === "p" || e.key === "P") keys.current.pause();
+      else if (e.key === "f" || e.key === "F") keys.current.toggleFullscreen();
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // What is happening right now.
   let current = rows[index];
@@ -209,14 +324,13 @@ export function WorkoutMode({ session }: { session: Session }) {
     phaseNote = `Time cap ${clock(capSeconds)}`;
   }
 
-  const manualSteps = mode === "fortime" || mode === "circuit" || mode === "amrap";
   const repsNow = current ? repsForRound(current, round) : "";
   const roundsDone = round - 1;
   const repsIntoRound = rows.slice(0, index).reduce((sum, r) => sum + (Number(repsForRound(r, round)) || 0), 0);
 
   return (
     <div className="workout-mode fixed inset-0 z-50 flex flex-col overflow-y-auto bg-ground text-ink">
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 pt-4 pb-[max(24px,env(safe-area-inset-bottom))] big:max-w-6xl big:gap-4 big:px-8">
         <div className="flex items-center justify-between">
           <Link href={session.backHref} aria-label="Close workout mode" className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-ink">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -224,21 +338,36 @@ export function WorkoutMode({ session }: { session: Session }) {
             </svg>
           </Link>
           <div className="flex flex-col items-center text-center">
-            <span className="text-lg font-extrabold">{session.name}</span>
-            <span className="text-[13px] text-ink-3">{session.subtitle}</span>
+            <span className="text-lg font-extrabold big:text-2xl">{session.name}</span>
+            <span className="text-[13px] text-ink-3 big:text-base">{session.subtitle}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSound((s) => !s)}
-            aria-label={sound ? "Turn sound off" : "Turn sound on"}
-            aria-pressed={sound}
-            className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-ink"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-              {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
-            </svg>
-          </button>
+          <div className="flex gap-2">
+            {canFullscreen ? (
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? "Leave full screen" : "Full screen"}
+                title={isFullscreen ? "Leave full screen (F)" : "Full screen (F)"}
+                className="hidden h-11 w-11 items-center justify-center rounded-xl bg-surface text-ink sm:flex"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {isFullscreen ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+                </svg>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setSound((s) => !s)}
+              aria-label={sound ? "Turn sound off" : "Turn sound on"}
+              aria-pressed={sound}
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-ink"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
+              </svg>
+            </button>
+          </div>
         </div>
 
         {status === "ready" ? (
@@ -295,17 +424,26 @@ export function WorkoutMode({ session }: { session: Session }) {
             ) : (
               <p className="m-0 max-w-sm text-ink-2">Write it down, so you know what to beat next time.</p>
             )}
+            {finishedByNextAt !== null ? (
+              <button
+                type="button"
+                onClick={resumeAfterFinish}
+                className="h-12 w-full max-w-sm touch-manipulation rounded-[14px] border border-line bg-transparent font-semibold text-ink active:scale-[0.98]"
+              >
+                Not done? Go back to the last movement
+              </button>
+            ) : null}
             <Link href={session.backHref} className="flex h-14 w-full max-w-sm items-center justify-center rounded-2xl bg-accent text-lg font-bold text-accent-ink no-underline">
               Back to the workout
             </Link>
           </div>
         ) : (
           <>
-            <div className="flex flex-col items-center gap-1 pt-3" aria-live="polite">
-              <span className="text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase">
+            <div className="flex flex-col items-center gap-1 pt-3 big:pt-0" aria-live="polite">
+              <span className="text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase big:text-xl">
                 {status === "countdown" ? "Get ready" : status === "paused" ? "Paused" : clockLabel}
               </span>
-              <span className="font-mono text-[88px] leading-none font-extrabold tracking-[-3px] sm:text-[112px]">
+              <span className="font-mono text-[88px] leading-none font-extrabold tracking-[-3px] tabular-nums sm:text-[112px] big:text-[min(18vw,23vh)] big:tracking-[-0.04em]">
                 {status === "countdown" ? countdown : clockValue}
               </span>
               {rounds && rounds <= 12 && manualSteps ? (
@@ -316,71 +454,94 @@ export function WorkoutMode({ session }: { session: Session }) {
                 </div>
               ) : null}
               {manualSteps ? (
-                <span className="mt-1 text-sm text-ink-2">
+                <span className="mt-1 text-sm text-ink-2 big:text-xl">
                   Round {round}
                   {rounds ? ` of ${rounds}` : ""}
+                  {rows.length > 1 ? ` · Movement ${index + 1} of ${rows.length}` : ""}
                 </span>
               ) : null}
-              {phaseNote ? <span className="text-sm text-ink-2">{phaseNote}</span> : null}
+              {phaseNote ? <span className="text-sm text-ink-2 big:text-xl">{phaseNote}</span> : null}
             </div>
 
+            {/* Big screens: the movement and what's next side by side, so it all fits a laptop. */}
+            <div className="flex flex-col gap-5 big:grid big:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] big:gap-4">
             {current ? (
-              <div className="flex flex-col gap-1.5 rounded-[20px] bg-surface px-5 py-5">
-                <span className="text-[13px] font-semibold tracking-[2px] text-accent-text uppercase">Now</span>
-                <div className="flex items-baseline gap-3.5">
+              // Keyed on the step so the card flashes each time Next or Back lands.
+              <div key={step} className="step-flash flex flex-col gap-1.5 rounded-[20px] bg-surface px-5 py-5 big:gap-2 big:px-8 big:py-6">
+                <span className="text-[13px] font-semibold tracking-[2px] text-accent-text uppercase big:text-lg">Now</span>
+                <div className="flex items-baseline gap-3.5 big:gap-6">
                   {repsNow && /^\d+$/.test(repsNow) ? (
                     <>
-                      <span className="font-mono text-[60px] leading-none font-extrabold">{repsNow}</span>
-                      <span className="text-[28px] leading-tight font-extrabold">{current.name}</span>
+                      <span className="font-mono text-[60px] leading-none font-extrabold big:text-[min(9vw,11vh)]">{repsNow}</span>
+                      <span className="text-[28px] leading-tight font-extrabold big:text-[min(4.5vw,7vh)]">{current.name}</span>
                     </>
                   ) : (
-                    <span className="text-[28px] leading-tight font-extrabold">
+                    <span className="text-[28px] leading-tight font-extrabold big:text-[min(4.5vw,7vh)]">
                       {repsNow ? <span className="mr-2 font-mono">{repsNow}</span> : null}
                       {current.name}
                     </span>
                   )}
                 </div>
-                {current.load ? <span className="font-mono text-[15px] text-ink-2"><Weight text={current.load} hint={current.name} /></span> : null}
-                {current.swap ? <span className="text-[15px] text-ink-2">{current.swap}</span> : null}
+                {current.load ? <span className="font-mono text-[15px] text-ink-2 big:text-2xl"><Weight text={current.load} hint={current.name} /></span> : null}
+                {current.swap ? <span className="text-[15px] text-ink-2 big:text-2xl">{current.swap}</span> : null}
               </div>
             ) : null}
 
             {upNext && rows.length > 1 && mode !== "tabata" ? (
-              <div className="flex items-center justify-between rounded-2xl border border-line px-4 py-3.5">
-                <span className="text-sm text-ink-3">Up next</span>
-                <span className="font-bold">{upNext.name}</span>
+              <div className="flex items-center justify-between rounded-2xl border border-line px-4 py-3.5 big:flex-col big:items-start big:justify-center big:gap-2 big:px-6">
+                <span className="text-sm text-ink-3 big:text-xl">Up next</span>
+                <span className="font-bold big:text-3xl">{upNext.name}</span>
               </div>
             ) : null}
+            </div>
 
-            <div className="mt-auto flex flex-col gap-2.5">
-              <div className={`grid gap-2.5 ${manualSteps ? "grid-cols-2" : "grid-cols-1"}`}>
-                <button
-                  type="button"
-                  onClick={pause}
-                  disabled={status === "countdown"}
-                  className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-surface text-lg font-bold text-ink disabled:opacity-50"
-                >
-                  {status === "paused" ? "Resume" : "Pause"}
-                </button>
-                {manualSteps ? (
+            <div className={`mt-auto flex flex-col gap-2.5 ${manualSteps ? "big:grid big:grid-cols-[1fr_2fr_1fr_1fr]" : ""}`}>
+              {manualSteps ? (
+                <div className="grid grid-cols-[1fr_2fr] gap-2.5 big:contents">
+                  <button
+                    type="button"
+                    onClick={back}
+                    disabled={(status !== "running" && status !== "paused") || atFirstStep}
+                    title="Back one movement (←)"
+                    className="h-16 touch-manipulation rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] active:brightness-125 disabled:opacity-50 big:h-20 big:text-xl"
+                  >
+                    Back
+                  </button>
                   <button
                     type="button"
                     onClick={next}
                     disabled={status !== "running"}
-                    className="h-16 rounded-2xl bg-accent text-lg font-bold text-accent-ink disabled:opacity-50"
+                    title="Next movement (Space or →)"
+                    className="h-16 touch-manipulation rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl"
                   >
                     Next movement
                   </button>
-                ) : null}
+                </div>
+              ) : null}
+              <div className={`grid grid-cols-2 gap-2.5 ${manualSteps ? "big:contents" : ""}`}>
+                <button
+                  type="button"
+                  onClick={pause}
+                  disabled={status === "countdown"}
+                  title="Pause (P)"
+                  className="h-14 touch-manipulation rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] disabled:opacity-50 big:h-20 big:text-xl"
+                >
+                  {status === "paused" ? "Resume" : "Pause"}
+                </button>
+                <button
+                  type="button"
+                  onClick={finish}
+                  disabled={status === "countdown"}
+                  className="h-14 touch-manipulation rounded-2xl border border-line bg-transparent font-semibold text-ink transition-transform active:scale-[0.97] disabled:opacity-50 big:h-20 big:text-xl"
+                >
+                  Finish
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={finish}
-                disabled={status === "countdown"}
-                className="h-12 rounded-[14px] border border-line bg-transparent font-semibold text-ink disabled:opacity-50"
-              >
-                Finish
-              </button>
+              {manualSteps ? (
+                <p className="m-0 hidden text-center text-sm text-ink-3 big:col-span-4 [@media(min-width:1100px)_and_(min-height:780px)]:block">
+                  Keys: Space or → next, ← back, P pause{canFullscreen ? ", F full screen" : ""}
+                </p>
+              ) : null}
             </div>
           </>
         )}

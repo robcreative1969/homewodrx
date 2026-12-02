@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Laptop, desktop and TV-size screens: workout mode reads from across the room. Phones
+   and tablets keep their own sizes. */
+@custom-variant big (@media (min-width: 1100px) and (min-height: 560px));
+
 /* HomeWODRx design tokens. Values come from STYLE-GUIDE.md; pages use the Tailwind
    names below (bg-ground, text-ink-2, border-line, bg-accent…), never raw hex. */
 
@@ -275,6 +279,18 @@ body:has([data-bottom-bar]) footer {
   --accent-ink: #ffffff;
   --accent-text: #ff6b5e;
   color-scheme: dark;
+}
+
+/* Workout mode: the movement card flashes when Next or Back lands, so a tap shows at once. */
+@keyframes step-flash {
+  from { background-color: var(--surface-muted); transform: scale(0.985); }
+  to { background-color: var(--surface); transform: none; }
+}
+.step-flash {
+  animation: step-flash 280ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-flash { animation: none; }
 }
 
 /* Legal pages (imported from the old site): section spacing and the two callout styles. */
