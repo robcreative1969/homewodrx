@@ -278,7 +278,7 @@ function pickRandom<T>(arr: T[], rng: () => number) {
 
 /** Picks `count` movements: groups in proportion to the focus, then the least-used pattern
  *  in the group, then the freshest movement of that pattern, preferring new equipment. */
-function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Focus[], variety: Variety) {
+function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Focus[], variety: Variety, pairRng: () => number) {
   const plan = planFor(focus);
   const result: Tagged[] = [];
   const groupUses: Record<string, number> = {};
@@ -318,7 +318,63 @@ function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Foc
     groupUses[group] = (groupUses[group] ?? 0) + 1;
     patternUses[pattern] = (patternUses[pattern] ?? 0) + 1;
   }
-  return result;
+  return withSquatPair(result, pool, focus, variety, pairRng);
+}
+
+// ── Squat pairs (Rob, Dec 1 2026) ────────────────────────────────────────────
+// Now and then a leg day of 4+ movements gets a second squat, but only as a deliberate
+// pair done back to back: weighted with bodyweight (KB goblet squat + air squats), or
+// two stances (regular + sumo). Never two near-identical squats, and the day keeps its
+// hinge and a lunge, side lunge or jump.
+
+/** How often an eligible leg day gets a pair. */
+export const SQUAT_PAIR_CHANCE = 0.3;
+const SQUAT_FAMILY = "squat";
+/** Wide-stance squats; every other squat counts as regular stance. */
+export const SUMO_STANCE = new Set(["sumo-squats"]);
+const PAIR_FOCUS = new Set<Focus>(["lower-body", "legs-glutes"]);
+const KEEP_ONE_OF = ["lunge", "lateral", "plyo"];
+
+const isSquat = (m: { slug: string; move?: { family: string } }) => m.move?.family === SQUAT_FAMILY;
+
+/** Two squats that make a real pair: one weighted and one bodyweight, or different stances. */
+export function squatPairOk(a: { slug: string; eq: string }, b: { slug: string; eq: string }) {
+  if (a.slug === b.slug) return false;
+  return (a.eq === "bodyweight") !== (b.eq === "bodyweight") || SUMO_STANCE.has(a.slug) !== SUMO_STANCE.has(b.slug);
+}
+
+function withSquatPair(result: Tagged[], pool: Tagged[], focus: Focus[], variety: Variety, pairRng: () => number) {
+  if (result.length < 4 || focus.length !== 1 || !PAIR_FOCUS.has(focus[0])) return result;
+  if (pairRng() >= SQUAT_PAIR_CHANCE) return result;
+  const squats = result.filter(isSquat);
+  if (squats.length !== 1) return result;
+  const first = squats[0];
+  // A squat yesterday already makes today's squat a near-repeat; don't add another.
+  if (variety.recent[0]?.families.includes(SQUAT_FAMILY)) return result;
+
+  const yesterday = variety.recent[0]?.slugs ?? [];
+  const recently = (m: Tagged) => variety.recent.some((d) => d.slugs.includes(m.slug));
+  const partners = pool.filter((m) => isSquat(m) && !result.includes(m) && !yesterday.includes(m.slug) && squatPairOk(first, m));
+  const fresh = partners.filter((m) => !recently(m));
+  const choices = (fresh.length ? fresh : partners).sort((a, b) => a.slug.localeCompare(b.slug));
+  if (!choices.length) return result;
+  const partner = choices[Math.floor(pairRng() * choices.length)];
+
+  // Give up a movement the day can spare: it must keep a hinge and a lunge, side lunge
+  // or jump. Glute and calf work goes first, then the last one picked.
+  const patternOf = (m: Tagged) => m.move?.pattern ?? "";
+  const spare = result.filter((m) => {
+    if (m === first) return false;
+    const rest = result.filter((r) => r !== m).map(patternOf);
+    return rest.includes("hinge") && rest.some((p) => KEEP_ONE_OF.includes(p));
+  });
+  if (!spare.length) return result;
+  const minor = spare.filter((m) => ["glutes", "calves"].includes(patternOf(m)));
+  const drop = (minor.length ? minor : spare)[(minor.length ? minor : spare).length - 1];
+
+  const out = result.filter((m) => m !== drop);
+  out.splice(out.indexOf(first) + 1, 0, partner);
+  return out;
 }
 
 const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: [21, 15, 9], advanced: [30, 20, 10] };
@@ -329,13 +385,16 @@ const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: 
  */
 export function generateWorkout(movements: PoolMovement[], opts: GeneratorOptions, seed: number, variety?: Variety): GeneratedWorkout | null {
   const rng = seededRng(seed);
+  // Its own random numbers, so squat pairs leave the rest of each day's picks alone.
+  // (The seed is scrambled first: dates a week apart have close seeds.)
+  const pairRng = seededRng(Math.imul(seed ^ 0x5bd1e995, 0x9e3779b1) >>> 0);
   const focus: Focus[] = opts.focus.length ? opts.focus : ["full-body"];
   const pool = variety
     ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
     : buildPool(movements, opts.equipment, opts.level, focus);
   if (pool.length < 2) return null;
   const balancedPick = (from: Tagged[], count: number, r: () => number) =>
-    variety ? variedPick(from, count, r, focus, variety) : oldBalancedPick(from, count, r);
+    variety ? variedPick(from, count, r, focus, variety, pairRng) : oldBalancedPick(from, count, r);
   const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
   const format = formats[Math.floor(rng() * formats.length)];
   const minutes = opts.minutes;

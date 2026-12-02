@@ -68,6 +68,7 @@ export const MOVEMENT_PATTERNS: Record<string, { pattern: Pattern; family: strin
   "kb-goblet-squats": P("squat", "squat"),
   "dumbbell-front-squat": P("squat", "squat"),
   "slam-ball-squat": P("squat", "squat"),
+  "sumo-squats": P("squat", "squat"),
   "sissy-squats": P("squat", "sissy-squat"),
 
   // Lunges and single-leg work

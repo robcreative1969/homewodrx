@@ -19,6 +19,7 @@ register(
 const { plannedDaily20, shiftDate, daySettings, DEFAULT_DAILY_CONFIG, VARIETY_START } = await import("../src/lib/dailyPlan.ts");
 const { GROUP_OF, MOVEMENT_PATTERNS, patternOf } = await import("../src/lib/movementPatterns.ts");
 const { GEAR_SWAPS, MOVES, gearSwapsFor } = await import("../src/lib/gearSwaps.ts");
+const { squatPairOk } = await import("../src/lib/generator.ts");
 
 const env = { ...process.env };
 try {
@@ -81,15 +82,48 @@ test(`${DAYS} days: few repeats within 3 days`, () => {
   assert.ok(n <= plan.length / 5, `${n} repeats within 3 days`);
 });
 
+// A leg day of 4+ movements may have one squat pair (Rob, Dec 1 2026): two squats next to
+// each other, one weighted and one bodyweight or two stances, with a hinge and a lunge,
+// side lunge or jump still in the day.
+const eqOf = new Map(pool.map((m) => [m.slug, m.equipment]));
+const isLegDay = (p) => ["lower-body", "legs-glutes"].includes(p.bodyFocus);
+function squatPair(p) {
+  const rows = p.w.rows;
+  const idx = rows.map((r, i) => (moveOf.get(r.slug).family === "squat" ? i : -1)).filter((i) => i >= 0);
+  if (idx.length !== 2) return null;
+  const [a, b] = idx.map((i) => ({ slug: rows[i].slug, eq: eqOf.get(rows[i].slug) }));
+  return { a, b, i: idx[0], j: idx[1] };
+}
+const pairDays = plan.filter((p) => squatPair(p));
+
+test(`${DAYS} days: squat pairs only as a real pair, side by side, on bigger leg days`, () => {
+  for (const p of pairDays) {
+    const { a, b, i, j } = squatPair(p);
+    const pats = p.w.rows.map((r) => moveOf.get(r.slug).pattern);
+    assert.ok(isLegDay(p) && p.w.rows.length >= 4, `${p.date}: a squat pair on a ${p.bodyFocus} day of ${p.w.rows.length}`);
+    assert.ok(squatPairOk(a, b), `${p.date}: ${a.slug} + ${b.slug} are too alike`);
+    assert.equal(j, i + 1, `${p.date}: the pair isn't side by side`);
+    assert.ok(pats.includes("hinge") && pats.some((x) => ["lunge", "lateral", "plyo"].includes(x)), `${p.date}: lost its hinge or lunge/jump (${pats})`);
+  }
+  // Dec 1's two weighted squats are not a pair.
+  assert.equal(squatPairOk({ slug: "dumbbell-front-squat", eq: "dumbbells" }, { slug: "kb-goblet-squats", eq: "kettlebell" }), false);
+  assert.equal(squatPairOk({ slug: "kb-goblet-squats", eq: "kettlebell" }, { slug: "air-squats", eq: "bodyweight" }), true);
+  assert.equal(squatPairOk({ slug: "air-squats", eq: "bodyweight" }, { slug: "sumo-squats", eq: "bodyweight" }), true);
+  // Occasional: never most of the days that could have one.
+  const eligible = plan.filter((p) => isLegDay(p) && p.w.rows.length >= 4).length;
+  assert.ok(pairDays.length <= Math.ceil(eligible * 0.45), `${pairDays.length} pairs on ${eligible} eligible days`);
+});
+
 test(`${DAYS} days: no repeated family, and no repeated pattern while unused ones were left`, () => {
   for (const p of plan) {
     const moves = p.w.rows.map((r) => moveOf.get(r.slug));
+    const pair = squatPair(p) ? 1 : 0;
     const fams = moves.map((m) => m.family);
-    assert.equal(new Set(fams).size, fams.length, `${p.date}: two from one family (${fams})`);
+    assert.equal(new Set(fams).size, fams.length - pair, `${p.date}: two from one family (${fams})`);
     const pats = moves.map((m) => m.pattern);
-    if (["lower-body", "legs-glutes"].includes(p.bodyFocus)) {
+    if (isLegDay(p)) {
       const legPatterns = ["squat", "lunge", "lateral", "plyo", "hinge", "glutes"];
-      const expectDistinct = Math.min(pats.length, legPatterns.length);
+      const expectDistinct = Math.min(pats.length, legPatterns.length) - pair;
       assert.ok(new Set(pats).size >= expectDistinct, `${p.date}: leg patterns ${pats}`);
       assert.ok(pats.some((x) => ["squat", "lunge", "lateral"].includes(x)) && pats.some((x) => ["hinge", "glutes"].includes(x)), `${p.date}: needs a knee and a hip movement (${pats})`);
     }
@@ -142,6 +176,8 @@ test("summary", () => {
     }
   }
   console.log(`\n${DAYS} days from ${dates[0]}: ${backToBack} back-to-back repeats, ${nearDup} back-to-back near-duplicates, ${within3} repeats 2-3 days apart`);
+  const eligible = plan.filter((p) => isLegDay(p) && p.w.rows.length >= 4).length;
+  console.log(`Squat pairs: ${pairDays.length} of ${eligible} leg days with 4+ movements${pairDays.length ? ` (${pairDays.map((p) => { const { a, b } = squatPair(p); return `${p.date} ${a.slug} + ${b.slug}`; }).join("; ")})` : ""}`);
   for (const p of plan) {
     const line = p.w.rows.map((r) => `${r.slug} (${moveOf.get(r.slug).pattern})`).join(", ");
     if (process.env.VERBOSE || ["lower-body", "legs-glutes"].includes(p.bodyFocus) || p === plan[0])
