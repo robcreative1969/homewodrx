@@ -101,6 +101,8 @@ function withReps(m: PoolMovement): PoolMovement | null {
 /** Running moves that work just as well on a treadmill (Rob, 2026-12-02). With Treadmill
  *  picked and Running Space not, these join the pool labelled as treadmill work. */
 export const TREADMILL_MOVES = new Set(["200m-run", "400m-run", "800m-run", "1-mile-run", "running", "treadmill-incline-walk"]);
+/** Short, leg-driven sprints for leg days with Running Space or Treadmill. */
+const LEG_SPRINTS = new Set(["200m-run", "shuttle-run", "hill-sprints", "treadmill-sprint-intervals"]);
 /** Too long to be one piece of a built workout (a 5K inside a 20-minute AMRAP; an 8-minute
  *  steady incline walk crowding out the runs and intervals), Dec 2 2026. */
 const TOO_LONG = new Set(["5k-run", "treadmill-incline-walk"]);
@@ -487,16 +489,38 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   const gearRng = seededRng(Math.imul(seed ^ 0x3c6ef372, 0x2545f491) >>> 0);
   const fullBodyBuilder = !variety && opts.version === 2 && focus.includes("full-body");
   const isGearEngine = (m: Tagged) => m.move?.group === "engine" && m.eq !== "bodyweight";
+  // Leg days with Running Space or Treadmill ticked get one sprint (Rob, Dec 2 2026: hill
+  // sprints belong on leg day; the rower is as much upper body, so it stays out).
+  const legBuilder = !variety && opts.version === 2 && !focus.includes("full-body") && focus.some((f) => f === "lower-body" || f === "legs-glutes");
+  const gearPool = legBuilder ? buildPool(movements, opts.equipment, opts.level, ["full-body"]) : [];
+  const fitsFormat = (m: Tagged) =>
+    runEquivalentMeters(m, opts.level) <= maxRunMeters(format, minutes) &&
+    (format !== "tabata" || (m.tabata && !isDistance(m))) &&
+    (format !== "emom" || emomSafe(m, opts.level));
   const withCardioGear = (picked: Tagged[], from: Tagged[]) => {
-    if (!fullBodyBuilder || picked.length < 3 || picked.some(isGearEngine)) return picked;
-    const options = from.filter((m) => isGearEngine(m) && !picked.includes(m));
-    if (!options.length) return picked;
-    const staples = options.filter((m) => !unusual(m));
-    const add = pickRandom(staples.length ? staples : options, gearRng);
-    // Swap out the last pick that isn't leg work (the day keeps its squat or hinge).
-    let at = picked.length - 1;
-    while (at > 0 && groupIn(picked[at], planFor(focus)) === "legs") at--;
-    return picked.map((m, i) => (i === at ? add : m));
+    if (picked.length < 3) return picked;
+    if (fullBodyBuilder && !picked.some(isGearEngine)) {
+      const options = from.filter((m) => isGearEngine(m) && !picked.includes(m));
+      if (!options.length) return picked;
+      const staples = options.filter((m) => !unusual(m));
+      const add = pickRandom(staples.length ? staples : options, gearRng);
+      // Swap out the last pick that isn't leg work (the day keeps its squat or hinge).
+      let at = picked.length - 1;
+      while (at > 0 && groupIn(picked[at], planFor(focus)) === "legs") at--;
+      return picked.map((m, i) => (i === at ? add : m));
+    }
+    if (legBuilder && !picked.some((m) => LEG_SPRINTS.has(m.slug))) {
+      const options = gearPool.filter((m) => LEG_SPRINTS.has(m.slug) && fitsFormat(m));
+      if (!options.length) return picked;
+      const add = pickRandom(options, gearRng);
+      // Replace a calf raise, then a jump, then the last pick: the squat and hinge stay.
+      const g = (m: Tagged) => m.move?.group;
+      let at = picked.findIndex((m) => g(m) === "calves");
+      if (at === -1) at = picked.findIndex((m) => g(m) === "jump");
+      if (at === -1) at = picked.length - 1;
+      return picked.map((m, i) => (i === at ? add : m));
+    }
+    return picked;
   };
   const balancedPick = (from: Tagged[], count: number, r: () => number) =>
     balance ? withCardioGear(variedPick(from, count, r, focus, balance, pairRng, spice), from) : oldBalancedPick(from, count, r);

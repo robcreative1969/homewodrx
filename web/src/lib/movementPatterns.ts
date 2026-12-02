@@ -47,6 +47,7 @@ export const MOVEMENT_PATTERNS: Record<string, { pattern: Pattern; family: strin
   "treadmill-incline-walk": P("run", "incline-walk"),
   // Same family as the runs: one run or the intervals per workout, not both.
   "treadmill-sprint-intervals": P("run", "run"),
+  "hill-sprints": P("run", "run"),
   "1000m-row": P("row", "row-erg"),
   "500m-row": P("row", "row-erg"),
   "row-for-calories": P("row", "row-erg"),
