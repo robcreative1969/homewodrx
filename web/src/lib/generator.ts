@@ -104,9 +104,10 @@ export const TREADMILL_MOVES = new Set(["200m-run", "400m-run", "800m-run", "1-m
 /** Too long to be one piece of a built workout (a 5K inside a 20-minute AMRAP; an 8-minute
  *  steady incline walk crowding out the runs and intervals), Dec 2 2026. */
 const TOO_LONG = new Set(["5k-run", "treadmill-incline-walk"]);
-/** Distance work ("400m", "1 mile") doesn't fit 20 seconds on, 10 off. */
+/** Distance work ("400m", "1 mile") doesn't fit 20 seconds on, 10 off. Runs and rows only:
+ *  strength moves named "...row" stay in. */
 const isDistance = (m: Tagged) =>
-  /-(run|row)$/.test(m.slug) || /\d\s*(m|mile|miles|k|km)$/i.test(String(firstRep(m, "intermediate") ?? ""));
+  m.pattern === "monostructural" && (/-run$/.test(m.slug) || /\d\s*(m|mile|miles|k|km)$/i.test(String(firstRep(m, "intermediate") ?? "")));
 
 export function buildPool(movements: PoolMovement[], equipment: string[], level: Level, focus: Focus[]): Tagged[] {
   const want = new Set(equipment.map((e) => (e === "dumbbell" ? "dumbbells" : e)));
@@ -525,7 +526,8 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
 
   if (format === "tabata") {
     const structure = opts.tabataStructure ?? "sequential";
-    const suitable = pool.filter((m) => m.tabata && !isDistance(m));
+    // Older (v1) links keep their workouts, so the distance rule is for v2 and the Daily 20.
+    const suitable = pool.filter((m) => m.tabata && !(byPattern && isDistance(m)));
     const usePool = suitable.length >= 2 ? suitable : pool;
     // Each movement is 8 rounds of 20 seconds on, 10 off (4 minutes); sequential adds a minute's rest between movements.
     const count = structure === "sequential"
