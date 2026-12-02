@@ -481,8 +481,25 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
     : buildPool(movements.filter((m) => !NOT_IN_V1.has(m.slug)), opts.equipment, opts.level, focus);
   if (basePool.length < 2) return null;
   const balance: Variety | null = variety ?? (opts.version === 2 ? { recent: [] } : null);
+  // Full Body Builder workouts with cardio gear ticked (treadmill, running space, rower, air
+  // bike, jump rope) use it once (Rob, Dec 2 2026): at half weight the engine group never
+  // made a 4-5 movement Full Body day. Builder v2 only; the Daily 20 is left as it is.
+  const gearRng = seededRng(Math.imul(seed ^ 0x3c6ef372, 0x2545f491) >>> 0);
+  const fullBodyBuilder = !variety && opts.version === 2 && focus.includes("full-body");
+  const isGearEngine = (m: Tagged) => m.move?.group === "engine" && m.eq !== "bodyweight";
+  const withCardioGear = (picked: Tagged[], from: Tagged[]) => {
+    if (!fullBodyBuilder || picked.length < 3 || picked.some(isGearEngine)) return picked;
+    const options = from.filter((m) => isGearEngine(m) && !picked.includes(m));
+    if (!options.length) return picked;
+    const staples = options.filter((m) => !unusual(m));
+    const add = pickRandom(staples.length ? staples : options, gearRng);
+    // Swap out the last pick that isn't leg work (the day keeps its squat or hinge).
+    let at = picked.length - 1;
+    while (at > 0 && groupIn(picked[at], planFor(focus)) === "legs") at--;
+    return picked.map((m, i) => (i === at ? add : m));
+  };
   const balancedPick = (from: Tagged[], count: number, r: () => number) =>
-    balance ? variedPick(from, count, r, focus, balance, pairRng, spice) : oldBalancedPick(from, count, r);
+    balance ? withCardioGear(variedPick(from, count, r, focus, balance, pairRng, spice), from) : oldBalancedPick(from, count, r);
   const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
   const format = formats[Math.floor(rng() * formats.length)];
   const minutes = opts.minutes;
