@@ -22,7 +22,7 @@ register(
       return next(s, c);
     }`),
 );
-const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe } = await import("../src/lib/generator.ts");
+const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe, NOT_IN_V1 } = await import("../src/lib/generator.ts");
 const { GROUP_OF, patternOf } = await import("../src/lib/movementPatterns.ts");
 
 const env = { ...process.env };
@@ -42,6 +42,17 @@ const get = async (p) => {
 
 // The same shape loadMovementPool() builds.
 const rows = await get("movements?select=name,slug,equipment_category,tags,movement_pattern,tabata_suitable,timed,wod_tip,beginner_reps,intermediate_reps,advanced_reps&daily_wod_eligible=eq.true&order=name");
+// Movements waiting for Rob's SQL (supabase/migrations/20261202_bodyweight_pulls.sql).
+// SIM_NEW=1 adds them as if the SQL had run.
+const PENDING = JSON.parse(fs.readFileSync(new URL("./new-movements-2026-12-02.json", import.meta.url), "utf8"));
+if (process.env.SIM_NEW) {
+  // Insert each where the database's name order would put it.
+  for (const m of PENDING) {
+    if (rows.some((r) => r.slug === m.slug)) continue;
+    const at = rows.findIndex((r) => r.name.localeCompare(m.name) > 0);
+    rows.splice(at < 0 ? rows.length : at, 0, m);
+  }
+}
 const pool = rows.map((m) => {
   const { pattern, family, tier } = patternOf(m.slug, m.movement_pattern);
   return {
@@ -88,7 +99,8 @@ test(`links without v give the same workouts as before (generator at ${BASELINE}
   const old = await import(file);
   const diffs = [];
   for (const { opts, seed } of cases) {
-    const before = JSON.stringify(old.generateWorkout(pool, opts, seed));
+    // The old picker never saw movements added since (NOT_IN_V1).
+    const before = JSON.stringify(old.generateWorkout(pool.filter((m) => !NOT_IN_V1.has(m.slug)), opts, seed));
     const now = JSON.stringify(generateWorkout(pool, opts, seed));
     const nowV1 = JSON.stringify(generateWorkout(pool, { ...opts, version: 1 }, seed));
     if (before !== now || before !== nowV1) diffs.push(`${JSON.stringify(opts)} seed ${seed}`);

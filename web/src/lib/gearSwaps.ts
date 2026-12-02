@@ -46,6 +46,8 @@ export const MOVES = {
   "squat-thrusts": "Squat Thrusts",
   "sumo-squats": "Sumo Squats",
   "superman-hold": "Superman Hold",
+  "table-rows": "Table Rows",
+  "doorframe-rows": "Doorframe Rows",
   "tricep-dips": "Tricep Dips",
   "tuck-jumps": "Tuck Jumps",
   "v-ups": "V-Ups",
@@ -57,8 +59,11 @@ type Move = keyof typeof MOVES;
 const to = (gear: string, slug: Move): GearSwap => ({ gear, swap: MOVES[slug], slug });
 /** A swap in plain words. */
 const say = (gear: string, swap: string): GearSwap => ({ gear, swap });
+/** A swap in plain words that also links to a movement page (shown as a link once it exists). */
+const sayLinked = (gear: string, swap: string, slug: Move): GearSwap => ({ gear, swap, slug });
 
 const TABLE_ROWS = "Rows under a sturdy table";
+const tableRows = (gear: string) => sayLinked(gear, TABLE_ROWS, "table-rows");
 
 export const GEAR_SWAPS: Record<string, GearSwap> = {
   // Kettlebell
@@ -70,7 +75,7 @@ export const GEAR_SWAPS: Record<string, GearSwap> = {
   "kb-thruster": to(KB, "squat-thrusts"),
   "kb-push-press": to(KB, "pike-push-ups"),
   "kb-overhead-press": to(KB, "pike-push-ups"),
-  "kb-rows": say(KB, TABLE_ROWS),
+  "kb-rows": tableRows(KB),
   "kb-clean": to(KB, "jump-squats"),
   "kb-snatch": to(KB, "burpees"),
   "kb-turkish-get-up": say(KB, "Turkish get-ups, no weight"),
@@ -91,8 +96,8 @@ export const GEAR_SWAPS: Record<string, GearSwap> = {
   "db-floor-press": to(DB, "push-ups"),
   "db-lateral-raises": say(DB, "Arm circles, slow and wide"),
   "db-front-raises": say(DB, "Arm circles, slow and wide"),
-  "db-bicep-curls": say(DB, TABLE_ROWS),
-  "db-bent-over-row": say(DB, TABLE_ROWS),
+  "db-bicep-curls": tableRows(DB),
+  "db-bent-over-row": tableRows(DB),
   "db-renegade-row": to(DB, "plank-shoulder-taps"),
   "db-clean": to(DB, "jump-squats"),
   "db-snatch": to(DB, "burpees"),
@@ -103,9 +108,9 @@ export const GEAR_SWAPS: Record<string, GearSwap> = {
   "farmers-carry": to(DB, "bear-crawls"),
 
   // Pull-up bar, rings, parallettes
-  "pull-ups": say(BAR, TABLE_ROWS),
-  "chin-ups": say(BAR, TABLE_ROWS),
-  "negative-pull-ups": say(BAR, TABLE_ROWS),
+  "pull-ups": tableRows(BAR),
+  "chin-ups": tableRows(BAR),
+  "negative-pull-ups": tableRows(BAR),
   "bar-muscle-up": to(BAR, "burpees"),
   "toes-to-bar": to(BAR, "v-ups"),
   "hanging-knee-raises": to(BAR, "flutter-kicks"),
@@ -123,7 +128,7 @@ export const GEAR_SWAPS: Record<string, GearSwap> = {
   "banded-squats": to(BANDS, "air-squats"),
   "banded-deadlift": to(BANDS, "good-mornings"),
   "banded-hip-thrusts": to(BANDS, "hip-thrusts"),
-  "banded-rows": say(BANDS, TABLE_ROWS),
+  "banded-rows": tableRows(BANDS),
   "banded-face-pulls": to(BANDS, "prone-cobra"),
   "banded-pull-aparts": to(BANDS, "superman-hold"),
   "banded-chest-press": to(BANDS, "push-ups"),
@@ -188,7 +193,8 @@ const SECOND: Record<string, Move> = {
   "jumping-jacks": "mountain-climbers",
   "prone-cobra": "superman-hold",
   "superman-hold": "prone-cobra",
-  [TABLE_ROWS]: "superman-hold",
+  "table-rows": "doorframe-rows",
+  "doorframe-rows": "superman-hold",
 };
 
 /** The no-gear swap for a movement, or null for bodyweight moves and anything unmapped. */

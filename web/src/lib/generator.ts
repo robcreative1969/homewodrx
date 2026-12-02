@@ -410,6 +410,13 @@ function withSquatPair(result: Tagged[], pool: Tagged[], focus: Focus[], variety
   return out;
 }
 
+/**
+ * Movements added to the library after the original picker. Old Builder links (no v) and
+ * Daily 20s before VARIETY_START never use them, so those workouts stay as they were
+ * (a new movement in the list would shift every pick after it).
+ */
+export const NOT_IN_V1 = new Set(["table-rows", "doorframe-rows", "prone-y-t-raises"]);
+
 const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: [21, 15, 9], advanced: [30, 20, 10] };
 
 /**
@@ -430,7 +437,7 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   const byPattern = !!variety || opts.version === 2;
   const pool = byPattern
     ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
-    : buildPool(movements, opts.equipment, opts.level, focus);
+    : buildPool(movements.filter((m) => !NOT_IN_V1.has(m.slug)), opts.equipment, opts.level, focus);
   if (pool.length < 2) return null;
   const balance: Variety | null = variety ?? (opts.version === 2 ? { recent: [] } : null);
   const balancedPick = (from: Tagged[], count: number, r: () => number) =>

@@ -38,6 +38,17 @@ const get = async (path) => {
 
 // The same shape loadMovementPool() builds.
 const rows = await get("movements?select=name,slug,equipment_category,tags,movement_pattern,tabata_suitable,timed,wod_tip,beginner_reps,intermediate_reps,advanced_reps&daily_wod_eligible=eq.true&order=name");
+// Movements waiting for Rob's SQL (supabase/migrations/20261202_bodyweight_pulls.sql).
+// SIM_NEW=1 adds them as if the SQL had run.
+const PENDING = JSON.parse(fs.readFileSync(new URL("./new-movements-2026-12-02.json", import.meta.url), "utf8"));
+if (process.env.SIM_NEW) {
+  // Insert each where the database's name order would put it.
+  for (const m of PENDING) {
+    if (rows.some((r) => r.slug === m.slug)) continue;
+    const at = rows.findIndex((r) => r.name.localeCompare(m.name) > 0);
+    rows.splice(at < 0 ? rows.length : at, 0, m);
+  }
+}
 const pool = rows.map((m) => {
   const { pattern, family, tier } = patternOf(m.slug, m.movement_pattern);
   return {
@@ -164,9 +175,11 @@ test("every gear movement the Daily 20 can pick has a no-gear swap", () => {
 
 test("every linked swap is a bodyweight movement with the same name", async () => {
   const all = new Map((await get("movements?select=name,slug,equipment_category")).map((m) => [m.slug, m]));
+  // Not in the database until Rob runs the SQL; the page links only once they are.
+  for (const m of PENDING) if (!all.has(m.slug)) all.set(m.slug, m);
   const bad = Object.entries(GEAR_SWAPS)
     .filter(([, s]) => s.slug)
-    .filter(([, s]) => { const m = all.get(s.slug); return !m || !NO_GEAR.has(m.equipment_category) || m.name !== s.swap; })
+    .filter(([, s]) => { const m = all.get(s.slug); return !m || !NO_GEAR.has(m.equipment_category) || m.name !== MOVES[s.slug]; })
     .map(([from, s]) => `${from} -> ${s.slug} "${s.swap}" (site has ${JSON.stringify(all.get(s.slug)?.name ?? null)})`);
   assert.deepEqual(bad, []);
   const badNames = Object.entries(MOVES).filter(([slug, name]) => { const m = all.get(slug); return !m || !NO_GEAR.has(m.equipment_category) || m.name !== name; });

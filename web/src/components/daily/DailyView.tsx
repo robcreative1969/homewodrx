@@ -9,7 +9,7 @@ import { scoreKindFor } from "@/lib/log";
 import { levelLabel } from "@/lib/labels";
 import { bodyFocusLabel, formatLongDate, getDaily10, getDaily20, shiftDate, todayEastern } from "@/lib/daily";
 import { movementLinker } from "@/lib/workouts";
-import { gearSwapsFor } from "@/lib/gearSwaps";
+import { gearSwapsFor, MOVES, type GearSwap } from "@/lib/gearSwaps";
 import { currentChallenge } from "@/lib/challenges";
 import { BodyMap } from "@/components/BodyMap";
 import { routineMuscles, workoutMuscles } from "@/lib/muscles";
@@ -28,6 +28,11 @@ export async function DailyView({ date }: { date: string }) {
   const stretchMap = stretch ? await routineMuscles(stretch.rows.map((x) => x.slug)) : null;
   // A no-gear swap next to each movement that needs gear, so everyone can do the same workout.
   const swaps = wod ? gearSwapsFor(wod.rows.map((r) => r.slug ?? linkFor(r.movement))) : [];
+  // A swap links to its movement page only once that page exists.
+  const swapHref = (s: GearSwap) => {
+    const name = s.slug ? (MOVES as Record<string, string>)[s.slug] ?? s.swap : null;
+    return name && linkFor(name) === s.slug ? `/movements/${s.slug}` : null;
+  };
   const goHref = isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`;
   // Point to the monthly challenge while it's running, and in the week before it starts.
   const challenge = currentChallenge(today);
@@ -100,7 +105,7 @@ export async function DailyView({ date }: { date: string }) {
                 {swap ? (
                   <span className="text-sm text-ink-2">
                     <span className="font-semibold text-ink">No {swap.gear}?</span>{" "}
-                    {swap.slug ? <Link href={`/movements/${swap.slug}`} className="text-ink-2">{swap.swap}</Link> : swap.swap}
+                    {swapHref(swap) ? <Link href={swapHref(swap)!} className="text-ink-2">{swap.swap}</Link> : swap.swap}
                   </span>
                 ) : null}
               </li>
