@@ -101,8 +101,12 @@ function withReps(m: PoolMovement): PoolMovement | null {
 /** Running moves that work just as well on a treadmill (Rob, 2026-12-02). With Treadmill
  *  picked and Running Space not, these join the pool labelled as treadmill work. */
 export const TREADMILL_MOVES = new Set(["200m-run", "400m-run", "800m-run", "1-mile-run", "running", "treadmill-incline-walk"]);
-/** Too long to be one piece of a built workout (a 5K inside a 20-minute AMRAP), Dec 2 2026. */
-const TOO_LONG = new Set(["5k-run"]);
+/** Too long to be one piece of a built workout (a 5K inside a 20-minute AMRAP; an 8-minute
+ *  steady incline walk crowding out the runs and intervals), Dec 2 2026. */
+const TOO_LONG = new Set(["5k-run", "treadmill-incline-walk"]);
+/** Distance work ("400m", "1 mile") doesn't fit 20 seconds on, 10 off. */
+const isDistance = (m: Tagged) =>
+  /-(run|row)$/.test(m.slug) || /\d\s*(m|mile|miles|k|km)$/i.test(String(firstRep(m, "intermediate") ?? ""));
 
 export function buildPool(movements: PoolMovement[], equipment: string[], level: Level, focus: Focus[]): Tagged[] {
   const want = new Set(equipment.map((e) => (e === "dumbbell" ? "dumbbells" : e)));
@@ -110,8 +114,6 @@ export function buildPool(movements: PoolMovement[], equipment: string[], level:
   const onTreadmill = (m: PoolMovement) => treadmillOnly && m.equipment === "running" && TREADMILL_MOVES.has(m.slug);
   let moves: Tagged[] = movements
     .filter((m) => !TOO_LONG.has(m.slug))
-    // Tagged as running in the database, but it needs a treadmill, not a track.
-    .filter((m) => m.slug !== "treadmill-incline-walk" || want.has("treadmill"))
     .filter((m) => m.equipment === "bodyweight" || want.has(m.equipment) || onTreadmill(m))
     .map(withReps)
     .filter((m): m is PoolMovement => m !== null)
@@ -523,7 +525,7 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
 
   if (format === "tabata") {
     const structure = opts.tabataStructure ?? "sequential";
-    const suitable = pool.filter((m) => m.tabata);
+    const suitable = pool.filter((m) => m.tabata && !isDistance(m));
     const usePool = suitable.length >= 2 ? suitable : pool;
     // Each movement is 8 rounds of 20 seconds on, 10 off (4 minutes); sequential adds a minute's rest between movements.
     const count = structure === "sequential"
