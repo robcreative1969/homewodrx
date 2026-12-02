@@ -29,10 +29,16 @@ export function sessionFromBenchmark(w: BenchmarkWorkout): Session {
   };
 }
 
+/** "2026-12-01" as "Tue, Dec 1". */
+function shortDate(date: string) {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+}
+
 /** The Daily 20 in workout mode; `swaps` lines up with its rows (see gearSwapsFor). */
 export function sessionFromDaily20(d: Daily20, today: boolean, swaps: (GearSwap | null)[] = []): Session {
   return {
-    name: "The Daily 20",
+    // The workout's own date, so a past day shows its day (Rob, Dec 1 2026).
+    name: `The Daily 20 · ${shortDate(d.date)}`,
     subtitle: `${d.formatLabel} · 20 min`,
     mode: d.format,
     minutes: d.format === "circuit" ? null : 20,
