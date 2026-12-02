@@ -41,7 +41,8 @@ export async function generateMetadata({ searchParams }: PageProps<"/wodbuilder"
 export default async function BuilderPage({ searchParams }: PageProps<"/wodbuilder">) {
   const params = parseBuilderParams(await searchParams);
   // A choice without a seed gets one, so every built workout has a link that rebuilds it.
-  if (params && !params.seed) redirect(`/wodbuilder?${builderQuery(params, newSeed())}`);
+  // Every new workout uses the current picker; links already out there keep theirs.
+  if (params && !params.seed) redirect(`/wodbuilder?${builderQuery({ ...params, version: 2 }, newSeed())}`);
 
   const workout = params?.seed ? generateWorkout(await loadMovementPool(), params, params.seed) : null;
   const muscleMap = workout ? await workoutMuscles(workout.rows.map((r) => r.slug)) : null;

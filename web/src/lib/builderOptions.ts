@@ -1,7 +1,8 @@
 import type { Focus, Format, GeneratorOptions, Level } from "@/lib/generator";
 
 // The WOD Builder's choices. A built workout lives in its link:
-// /wodbuilder?eq=kettlebell,pullupbar&focus=full-body&fmt=amrap&lvl=intermediate&t=20&seed=123456
+// /wodbuilder?eq=kettlebell,pullupbar&focus=full-body&fmt=amrap&lvl=intermediate&t=20&seed=123456&v=2
+// (v=2: the current picker; links without v keep the original one, see GeneratorOptions.version)
 
 export const EQUIPMENT = [
   { code: "pullupbar", label: "Pull-Up Bar" },
@@ -60,7 +61,7 @@ export function equipmentLabel(code: string) {
   return EQUIPMENT_LABELS[code] ?? code;
 }
 
-export type BuilderParams = GeneratorOptions & { seed: number | null };
+export type BuilderParams = GeneratorOptions & { seed: number | null; version: 1 | 2 };
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -87,7 +88,9 @@ export function parseBuilderParams(sp: Search): BuilderParams | null {
   const seedRaw = Number(first(sp.seed));
   const seed = Number.isInteger(seedRaw) && seedRaw > 0 ? seedRaw : null;
   const tab = first(sp.tab) === "rotating" ? "rotating" : "sequential";
-  return { equipment, focus, format, level, minutes, seed, tabataStructure: tab };
+  // Links made before v=2 keep the original picker (see GeneratorOptions.version).
+  const version = first(sp.v) === "2" ? 2 : 1;
+  return { equipment, focus, format, level, minutes, seed, tabataStructure: tab, version };
 }
 
 /** The query string for a set of choices (without leading "?"). */
@@ -101,6 +104,7 @@ export function builderQuery(p: BuilderParams, seed: number | null = p.seed) {
   q.set("t", String(p.minutes));
   if (p.format === "tabata" && p.tabataStructure === "rotating") q.set("tab", "rotating");
   if (seed) q.set("seed", String(seed));
+  if (seed && p.version === 2) q.set("v", "2");
   return q.toString().replace(/%2C/g, ",");
 }
 

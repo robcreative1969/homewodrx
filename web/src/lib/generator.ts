@@ -30,6 +30,13 @@ export type GeneratorOptions = {
   format: Format | "any";
   minutes: number;
   tabataStructure?: "sequential" | "rotating";
+  /**
+   * WOD Builder picker version, carried in the link as v=2 (Rob, Dec 1 2026). 1 (links
+   * without v) keeps the original picker, so shared links and History stay the same
+   * workouts; 2 uses the Daily 20's in-workout balance: a mix of movement types, no
+   * near-duplicates, staples first. The Daily 20 ignores it.
+   */
+  version?: 1 | 2;
 };
 
 export type GeneratedRow = { movement: string; slug: string; reps: string; tip: string };
@@ -144,7 +151,7 @@ function isEffort(m: Tagged) {
 }
 
 /** Fits inside one EMOM minute. */
-function emomSafe(m: Tagged, level: Level) {
+export function emomSafe(m: Tagged, level: Level) {
   if (!isEffort(m)) return true;
   const v = String(firstRep(m, level) ?? "");
   if (/mile|km/i.test(v) || /\d+\s*min/.test(v)) return false;
@@ -396,8 +403,9 @@ function withSquatPair(result: Tagged[], pool: Tagged[], focus: Focus[], variety
 const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: [21, 15, 9], advanced: [30, 20, 10] };
 
 /**
- * `variety` (The Daily 20 only) turns on pattern balance and the recent-days rules. The
- * WOD Builder leaves it out, so its links keep giving the same workouts.
+ * `variety` (The Daily 20 only) turns on pattern balance and the recent-days rules.
+ * A WOD Builder link with version 2 gets the same in-workout balance with no recent days;
+ * older Builder links (version 1) keep the original picker and so the same workouts.
  */
 export function generateWorkout(movements: PoolMovement[], opts: GeneratorOptions, seed: number, variety?: Variety): GeneratedWorkout | null {
   const rng = seededRng(seed);
@@ -410,8 +418,11 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
     ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
     : buildPool(movements, opts.equipment, opts.level, focus);
   if (pool.length < 2) return null;
+  // The Builder keeps its own pool (the chosen gear and focus exactly); version 2 only
+  // changes how the movements are picked from it.
+  const balance: Variety | null = variety ?? (opts.version === 2 ? { recent: [] } : null);
   const balancedPick = (from: Tagged[], count: number, r: () => number) =>
-    variety ? variedPick(from, count, r, focus, variety, pairRng, spice) : oldBalancedPick(from, count, r);
+    balance ? variedPick(from, count, r, focus, balance, pairRng, spice) : oldBalancedPick(from, count, r);
   const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
   const format = formats[Math.floor(rng() * formats.length)];
   const minutes = opts.minutes;
