@@ -241,7 +241,7 @@ const groupIn = (m: Tagged, plan: FocusPlan) => {
 
 /** The pool for a varied workout: movements whose group the focus uses. A conditioning
  *  day keeps to movements tagged cardio or full body, plus runs, rows, ropes and jumps. */
-function focusPool(pool: Tagged[], focus: Focus[]) {
+export function focusPool(pool: Tagged[], focus: Focus[]) {
   const plan = planFor(focus);
   const cardioOnly = focus.length === 1 && focus[0] === "cardio";
   const inFocus = pool.filter(
@@ -309,7 +309,11 @@ function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Foc
     const open = left.filter((m) => costs.get(m)!.hard <= limit);
 
     // Group: the one furthest behind its share (fewest uses for its weight).
-    const groups = [...new Set(open.map((m) => groupIn(m, plan)))];
+    // Groups that still have a fresh family come first (an upper-body day with only a
+    // pull-up bar takes another push before a second pull-up).
+    const allGroups = [...new Set(open.map((m) => groupIn(m, plan)))];
+    const freshGroups = allGroups.filter((g) => open.some((m) => groupIn(m, plan) === g && costs.get(m)!.hard < HARD.familyInWorkout));
+    const groups = freshGroups.length ? freshGroups : allGroups;
     const share = (g: string) => ((groupUses[g] ?? 0) + 1) / (plan.weights[g] || 0.1);
     const bestShare = Math.min(...groups.map(share));
     const group = pickRandom(groups.filter((g) => share(g) === bestShare).sort(), rng);
@@ -319,11 +323,17 @@ function variedPick(pool: Tagged[], count: number, rng: () => number, focus: Foc
     const inGroup = open.filter((m) => groupIn(m, plan) === group);
     const patterns = [...new Set(inGroup.map(patternOf))];
     const uses = (p: string) => (patternUses[p] ?? 0) + (ACCESSORY.has(p) ? 1 : 0);
-    const fewest = Math.min(...patterns.map(uses));
-    const leastUsed = patterns.filter((p) => uses(p) === fewest);
-    // Among those, patterns with a staple to offer (so a full-body day's "whole body"
-    // slot isn't a muscle-up just because the pattern came up).
-    const withStaple = leastUsed.filter((p) => inGroup.some((m) => patternOf(m) === p && !unusual(m)));
+    const offers = (p: string, ok: (m: Tagged) => boolean) => inGroup.some((m) => patternOf(m) === p && ok(m));
+    const notDup = (m: Tagged) => costs.get(m)!.hard < HARD.familyInWorkout;
+    // Only patterns that still have a fresh family, unless none do: a used pattern with
+    // something new beats a near-duplicate from an unused one.
+    const freshPatterns = patterns.filter((p) => offers(p, notDup));
+    const candidates = freshPatterns.length ? freshPatterns : patterns;
+    const fewest = Math.min(...candidates.map(uses));
+    const leastUsed = candidates.filter((p) => uses(p) === fewest);
+    // Among those, patterns with a staple to offer that isn't a near-duplicate (so a
+    // full-body day's "whole body" slot isn't a muscle-up just because the pattern came up).
+    const withStaple = leastUsed.filter((p) => offers(p, (m) => !unusual(m) && notDup(m)));
     const pattern = pickRandom((withStaple.length ? withStaple : leastUsed).sort(), rng);
 
     // Movement: the freshest, then gear not used yet.
@@ -414,12 +424,14 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   const pairRng = seededRng(Math.imul(seed ^ 0x5bd1e995, 0x9e3779b1) >>> 0);
   const spice = seededRng(Math.imul(seed ^ 0x27d4eb2f, 0x85ebca6b) >>> 0)() < SPICE_CHANCE;
   const focus: Focus[] = opts.focus.length ? opts.focus : ["full-body"];
-  const pool = variety
+  // The Daily 20 and v2 Builder links choose by focus from the code-side pattern file, which
+  // covers every movement; the database tags miss many (calf raises have none, so an old
+  // Builder link could put them in a Push workout). v1 links keep the tag pool as it was.
+  const byPattern = !!variety || opts.version === 2;
+  const pool = byPattern
     ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
     : buildPool(movements, opts.equipment, opts.level, focus);
   if (pool.length < 2) return null;
-  // The Builder keeps its own pool (the chosen gear and focus exactly); version 2 only
-  // changes how the movements are picked from it.
   const balance: Variety | null = variety ?? (opts.version === 2 ? { recent: [] } : null);
   const balancedPick = (from: Tagged[], count: number, r: () => number) =>
     balance ? variedPick(from, count, r, focus, balance, pairRng, spice) : oldBalancedPick(from, count, r);

@@ -22,7 +22,7 @@ register(
       return next(s, c);
     }`),
 );
-const { generateWorkout, buildPool, squatPairOk, seededRng, emomSafe } = await import("../src/lib/generator.ts");
+const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe } = await import("../src/lib/generator.ts");
 const { GROUP_OF, patternOf } = await import("../src/lib/movementPatterns.ts");
 
 const env = { ...process.env };
@@ -102,8 +102,11 @@ const v1 = cases.map(({ opts, seed }) => ({ opts, seed, w: generateWorkout(pool,
 const moves = (w) => (w?.rows ?? []).map((row) => bySlug.get(row.slug)).filter(Boolean);
 
 /** The list a workout of this format actually picks from (as generateWorkout narrows it). */
+/** The v2 pool: chosen gear, focus by movement group (see generateWorkout). */
+const v2Pool = (opts) => focusPool(buildPool(pool, opts.equipment, opts.level, ["full-body"]), opts.focus);
+
 function sourcePool(opts, format) {
-  const base = buildPool(pool, opts.equipment, opts.level, opts.focus);
+  const base = v2Pool(opts);
   if (format === "tabata") {
     const suitable = base.filter((m) => m.tabata);
     return suitable.length >= 2 ? suitable : base;
@@ -122,10 +125,34 @@ function squatPairAt(ms) {
   return { ok: squatPairOk(a, b) && idx[1] === idx[0] + 1 };
 }
 
+// What each single focus may contain on a v2 link, by movement group.
+const FOCUS_GROUPS = {
+  push: ["push"], pull: ["pull"], "upper-body": ["push", "pull"], core: ["core"],
+  "lower-body": ["knee", "hip", "jump", "calves"], "legs-glutes": ["knee", "hip", "jump", "calves"],
+};
+test("v=2: a focused workout only has movements of that focus (no calf raises on Push)", () => {
+  const bad = [];
+  for (const [focus, groups] of Object.entries(FOCUS_GROUPS)) {
+    for (const eq of [["bodyweight"], ["bodyweight", "kettlebell"], ["bodyweight", "dumbbells", "pullupbar", "resistancebands", "jumprope"]]) {
+      // With fewer than 3 moves of that focus for this gear (Pull with no bar or bands has
+      // none), the Builder falls back to a general workout, as it always has.
+      const base = { equipment: eq, focus: [focus], format: "any", level: "intermediate", minutes: 20 };
+      const inFocus = buildPool(pool, eq, "intermediate", ["full-body"]).filter((m) => groups.includes(m.move.group));
+      if (inFocus.length < 3) continue;
+      for (let seed = 1; seed <= 60; seed++) {
+        const opts = { ...base, version: 2 };
+        const w = generateWorkout(pool, opts, seed * 7919);
+        for (const m of moves(w)) if (!groups.includes(m.move.group)) bad.push(`${focus} (${eq.join("+")}): ${m.slug} [${m.move.group}]`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(bad)].slice(0, 8), [], `${bad.length} movements outside their focus`);
+});
+
 test("v=2 keeps to the chosen gear and focus", () => {
   const bad = [];
   for (const { opts, seed, w } of v2) {
-    const allowed = new Set(buildPool(pool, opts.equipment, opts.level, opts.focus).map((m) => m.slug));
+    const allowed = new Set(v2Pool(opts).map((m) => m.slug));
     for (const m of moves(w)) if (!allowed.has(m.slug)) bad.push(`${m.slug} with ${JSON.stringify(opts)} seed ${seed}`);
   }
   assert.deepEqual(bad.slice(0, 5), [], `${bad.length} moves outside the chosen gear/focus`);
