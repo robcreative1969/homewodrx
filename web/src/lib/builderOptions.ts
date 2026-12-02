@@ -16,6 +16,7 @@ export const EQUIPMENT = [
   { code: "rings", label: "Rings" },
   { code: "slamball", label: "Slam Ball" },
   { code: "running", label: "Running Space" },
+  { code: "treadmill", label: "Treadmill" },
   { code: "rower", label: "Rower" },
   { code: "airbike", label: "Air Bike" },
 ] as const;

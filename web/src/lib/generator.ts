@@ -98,13 +98,24 @@ function withReps(m: PoolMovement): PoolMovement | null {
   return { ...m, reps: { ...DEFAULT_REPS } };
 }
 
+/** Running moves that work just as well on a treadmill (Rob, 2026-12-02). With Treadmill
+ *  picked and Running Space not, these join the pool labelled as treadmill work. */
+export const TREADMILL_MOVES = new Set(["200m-run", "400m-run", "800m-run", "1-mile-run", "running", "treadmill-incline-walk"]);
+/** Too long to be one piece of a built workout (a 5K inside a 20-minute AMRAP), Dec 2 2026. */
+const TOO_LONG = new Set(["5k-run"]);
+
 export function buildPool(movements: PoolMovement[], equipment: string[], level: Level, focus: Focus[]): Tagged[] {
   const want = new Set(equipment.map((e) => (e === "dumbbell" ? "dumbbells" : e)));
+  const treadmillOnly = want.has("treadmill") && !want.has("running");
+  const onTreadmill = (m: PoolMovement) => treadmillOnly && m.equipment === "running" && TREADMILL_MOVES.has(m.slug);
   let moves: Tagged[] = movements
-    .filter((m) => m.equipment === "bodyweight" || want.has(m.equipment))
+    .filter((m) => !TOO_LONG.has(m.slug))
+    // Tagged as running in the database, but it needs a treadmill, not a track.
+    .filter((m) => m.slug !== "treadmill-incline-walk" || want.has("treadmill"))
+    .filter((m) => m.equipment === "bodyweight" || want.has(m.equipment) || onTreadmill(m))
     .map(withReps)
     .filter((m): m is PoolMovement => m !== null)
-    .map((m) => ({ ...m, eq: m.equipment }));
+    .map((m) => ({ ...m, eq: onTreadmill(m) ? "treadmill" : m.equipment }));
   moves = moves.filter((m) => !/muscle.up/i.test(m.name));
   if (level === "beginner") moves = moves.filter((m) => !/(snatch|toes.to.bar|double under|turkish)/i.test(m.name));
   if (level === "intermediate") moves = moves.filter((m) => !/(snatch|toes.to.bar|double under)/i.test(m.name));

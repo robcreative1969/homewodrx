@@ -33,6 +33,7 @@ const EQUIPMENT: Record<string, string | null> = {
   dumbbell: "Dumbbells",
   dumbbells: "Dumbbells",
   running: "Running Space",
+  treadmill: "Treadmill",
   rope: "Climbing Rope",
   ghd: "GHD",
   weightedVest: "Weighted Vest",
