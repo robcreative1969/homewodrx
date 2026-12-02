@@ -109,6 +109,33 @@ const TOO_LONG = new Set(["5k-run", "treadmill-incline-walk"]);
 const isDistance = (m: Tagged) =>
   m.pattern === "monostructural" && (/-run$/.test(m.slug) || /\d\s*(m|mile|miles|k|km)$/i.test(String(firstRep(m, "intermediate") ?? "")));
 
+/** A run or row's distance at this level, as running meters (a row covers about 1.25× the
+ *  ground of a run in the same time). 0 for everything else. */
+export function runEquivalentMeters(m: { slug: string; pattern: string | null; reps: PoolMovement["reps"] }, level: Level) {
+  if (m.pattern !== "monostructural") return 0;
+  // The level's own distance first (a beginner's "1 Mile Run" is 800m); a run whose reps
+  // hold no distance (the 200m run stored as 1) falls back to the distance in its name.
+  const r = m.reps[level] ?? m.reps.beginner;
+  const text = String(Array.isArray(r) ? r[0] : r ?? "").trim().toLowerCase();
+  const d = text.match(/^(\d+(?:\.\d+)?)\s*(m|mile|miles|k|km)$/);
+  if (d) {
+    const meters = Number(d[1]) * (d[2].startsWith("mile") ? 1609 : d[2].startsWith("k") ? 1000 : 1);
+    return /row/.test(m.slug) ? meters / 1.25 : meters;
+  }
+  const named = m.slug.match(/^(\d+)(m|-mile|k)-run$/);
+  if (!named) return 0;
+  return Number(named[1]) * (named[2] === "-mile" ? 1609 : named[2] === "k" ? 1000 : 1);
+}
+
+/** The longest single run (in meters) a format and length can hold. Repeated-round formats
+ *  (For Time, Circuit) do the distance every round, so they get less. */
+export function maxRunMeters(format: Format, minutes: number) {
+  if (format === "emom") return 200;
+  if (format === "amrap") return minutes <= 10 ? 200 : minutes <= 20 ? 400 : minutes <= 30 ? 800 : 1609;
+  if (format === "fortime" || format === "circuit") return minutes <= 10 ? 200 : minutes <= 30 ? 400 : 800;
+  return 0; // Tabata: no distance work
+}
+
 export function buildPool(movements: PoolMovement[], equipment: string[], level: Level, focus: Focus[]): Tagged[] {
   const want = new Set(equipment.map((e) => (e === "dumbbell" ? "dumbbells" : e)));
   const treadmillOnly = want.has("treadmill") && !want.has("running");
@@ -449,16 +476,21 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   // covers every movement; the database tags miss many (calf raises have none, so an old
   // Builder link could put them in a Push workout). v1 links keep the tag pool as it was.
   const byPattern = !!variety || opts.version === 2;
-  const pool = byPattern
+  const basePool = byPattern
     ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
     : buildPool(movements.filter((m) => !NOT_IN_V1.has(m.slug)), opts.equipment, opts.level, focus);
-  if (pool.length < 2) return null;
+  if (basePool.length < 2) return null;
   const balance: Variety | null = variety ?? (opts.version === 2 ? { recent: [] } : null);
   const balancedPick = (from: Tagged[], count: number, r: () => number) =>
     balance ? variedPick(from, count, r, focus, balance, pairRng, spice) : oldBalancedPick(from, count, r);
   const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
   const format = formats[Math.floor(rng() * formats.length)];
   const minutes = opts.minutes;
+  // Runs and rows sized to the workout (Rob, Dec 2 2026): no mile inside a 20-minute AMRAP.
+  // v2 and the Daily 20 only; older links keep their workouts. Falls back if it leaves too few.
+  const maxRun = maxRunMeters(format, minutes);
+  const sized = basePool.filter((m) => runEquivalentMeters(m, opts.level) <= maxRun);
+  const pool = byPattern && sized.length >= 2 ? sized : basePool;
   const row = (m: Tagged, reps: string): GeneratedRow => ({ movement: m.name, slug: m.slug, reps, tip: m.tip });
   const usedEquipment = (picked: Tagged[]) => [...new Set(picked.map((m) => m.eq).filter((e) => e !== "bodyweight"))];
 
