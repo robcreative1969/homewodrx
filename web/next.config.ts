@@ -37,6 +37,8 @@ const RETIRED: { source: string; destination: string }[] = [
   { source: "/workouts/hartman", destination: "/workouts/hortman" },
   { source: "/workouts/winchester", destination: "/workouts?category=hero" },
   { source: "/workouts/lt-brad-clark", destination: "/workouts?category=hero" },
+  // Old-site workout with no page on the new site (Search Console, Dec 2 2026).
+  { source: "/workouts/phil", destination: "/workouts" },
 ];
 
 // The old site's page files (workout.html?slug=fran, movement.html?slug=…), which some
@@ -62,6 +64,16 @@ const nextConfig: NextConfig = {
         { source: `${source}.html`, has: [{ type: "query" as const, key: "slug", value: "(?<slug>.+)" }], destination: `${base}/:slug`, permanent: true },
         { source, has: [{ type: "query" as const, key: "slug", value: "(?<slug>.+)" }], destination: `${base}/:slug`, permanent: true },
       ]),
+      // The old site's redirect helper: /api/slug-redirect?slug=open_19_2&base=workouts.
+      {
+        source: "/api/slug-redirect",
+        has: [
+          { type: "query" as const, key: "slug", value: "(?<slug>.+)" },
+          { type: "query" as const, key: "base", value: "(?<base>workouts|movements|machines|stretches|stretch-routines)" },
+        ],
+        destination: "/:base/:slug",
+        permanent: true,
+      },
       // Any other old ".html" address: drop the extension (index.html → /).
       { source: "/index.html", destination: "/", permanent: true },
       { source: "/:path((?!admin).*)\\.html", destination: "/:path", permanent: true },

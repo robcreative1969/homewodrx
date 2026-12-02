@@ -49,8 +49,8 @@ export async function generateMetadata({ searchParams }: PageProps<"/movements">
 
 export default async function MovementsPage({ searchParams }: PageProps<"/movements">) {
   const sp = await searchParams;
-  // Old links: /movements?category=kettlebell and the like.
-  const legacy = first(sp.category);
+  // Old links: /movements?category=kettlebell (and ?cat=slamball) and the like.
+  const legacy = first(sp.category) ?? first(sp.cat);
   if (legacy) {
     const f = legacyMovementFilter(legacy);
     redirect(filterHref(f.area ?? null, f.equipment ?? null));
