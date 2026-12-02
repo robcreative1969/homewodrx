@@ -20,6 +20,7 @@ from json_populate_recordset(null::movements, $json$
       "Clip on the safety key before you start.",
       "Change the speed with the buttons. Never jump on or off a moving belt.",
       "Give the belt a few seconds to reach sprint speed, and start your timer once it's there.",
+      "For a hill sprint feel, set an incline of 4–6% or more and lower the speed a little.",
       "Run tall, with a quick, light stride under your hips. Don't hold the handrails.",
       "Drop to an easy walk between intervals instead of stopping the belt."
     ],
