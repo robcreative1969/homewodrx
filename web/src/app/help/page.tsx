@@ -102,7 +102,7 @@ const QUESTIONS: QA[] = [
   { q: "How do I stop the Daily 20 email notification?", a: "Use the link at the bottom of any Daily 20 email. If you have an account, you can also choose your emails on your [account page](/me)." },
   {
     q: "What do Rx and Scaled mean?",
-    a: "Rx means you did the workout as written, with the listed weights and movements. Scaled means you made it easier with lighter weights, fewer reps or a simpler movement. Each workout page has a Scaling section. More in [Rx vs. Scaled](/blog/rx-vs-scaled-choosing-weights).",
+    a: "Rx means you did the workout as written, with the listed weights and movements. Scaled means you made it easier with lighter weights, fewer reps or a simpler movement. Each workout page has a Scaling section. The Daily 20 and WOD Builder workouts list no weights, so there you log As written or Modified instead: Modified means you used a no-gear swap, changed a movement or cut reps. More in [Rx vs. Scaled](/blog/rx-vs-scaled-choosing-weights).",
   },
   {
     q: "What do AMRAP, EMOM, For Time and Tabata mean?",
@@ -149,7 +149,7 @@ const ACCOUNT_QUESTIONS: QA[] = [
   },
   {
     q: "How do I log a workout?",
-    a: "Tap Mark as done on any workout, The Daily 20 or a WOD Builder workout, or at the end of workout mode. Your time or reps, Rx or Scaled, the date and a note are all optional.",
+    a: "Tap Mark as done on any workout, The Daily 20 or a WOD Builder workout, or at the end of workout mode. Your time or reps, Rx or Scaled (As written or Modified for The Daily 20), the date and a note are all optional.",
   },
   {
     q: "Can I log a run or a class?",

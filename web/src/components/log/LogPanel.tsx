@@ -13,6 +13,7 @@ import {
   LOG_COLUMNS,
   localDay,
   roundsDisplay,
+  rxLabels,
   type MinuteGrid,
   shortDate,
   type LogEntry,
@@ -286,7 +287,7 @@ export function LogPanel({
                 </label>
               )}
 
-              <div role="radiogroup" aria-label="Rx or scaled" className="flex gap-2">
+              <div role="radiogroup" aria-label={`${rxLabels(target.source)[0]} or ${rxLabels(target.source)[1].toLowerCase()}`} className="flex gap-2">
                 {[true, false].map((v) => (
                   <button
                     key={String(v)}
@@ -296,10 +297,13 @@ export function LogPanel({
                     onClick={() => setRx(v)}
                     className={`h-11 flex-1 rounded-xl border-[1.5px] font-bold ${rx === v ? "border-accent bg-accent text-accent-ink" : "border-chip-line bg-surface text-ink"}`}
                   >
-                    {v ? "Rx" : "Scaled"}
+                    {rxLabels(target.source)[v ? 0 : 1]}
                   </button>
                 ))}
               </div>
+              {target.source !== "library" ? (
+                <p className="m-0 text-sm text-ink-2">Modified means you used a no-gear swap, changed a movement or cut reps.</p>
+              ) : null}
 
               <label className="flex flex-col gap-1.5">
                 <span className={label}>Note</span>

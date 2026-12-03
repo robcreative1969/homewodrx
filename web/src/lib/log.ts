@@ -94,7 +94,17 @@ export function entrySummary(e: LogEntry) {
     return bits.join(" · ") || "Done";
   }
   if (!e.score_display) return "Done";
-  return e.is_rx === false ? `${e.score_display} · Scaled` : `${e.score_display} · Rx`;
+  const [yes, no] = rxLabels(e.source);
+  return `${e.score_display} · ${e.is_rx === false ? no : yes}`;
+}
+
+/**
+ * The two choices for "did you do it as written". Library workouts list Rx weights, so
+ * they get Rx and Scaled; the Daily 20 and WOD Builder workouts list no weights, so
+ * there it is As written or Modified (Rob, Dec 2 2026).
+ */
+export function rxLabels(source: string | null | undefined): [string, string] {
+  return source === "library" ? ["Rx", "Scaled"] : ["As written", "Modified"];
 }
 
 export function entryTitle(e: LogEntry) {
