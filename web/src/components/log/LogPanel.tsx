@@ -58,7 +58,8 @@ export function LogPanel({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const perMinute = target.score === "reps" && grid?.length ? grid : null;
-  const tabata = perMinute?.[0]?.unit === "round";
+  const stationSecs = perMinute?.[0]?.stationSeconds ?? null;
+  const tabata = perMinute?.[0]?.unit === "round" && !stationSecs;
   // One box per minute, starting at the target reps.
   const startCells = () => (perMinute ?? []).map((m) => m.minutes.map(() => (m.target != null ? String(m.target) : "")));
   const [cells, setCells] = useState<string[][]>(startCells);
@@ -267,9 +268,11 @@ export function LogPanel({
                 </div>
               ) : perMinute ? (
                 <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
-                  <legend className={`${label} mb-1`}>{tabata ? "Reps each round" : "Reps each minute"}</legend>
+                  <legend className={`${label} mb-1`}>{stationSecs ? "Reps at each station" : tabata ? "Reps each round" : "Reps each minute"}</legend>
                   <p className="m-0 text-sm text-ink-2">
-                    {tabata
+                    {stationSecs
+                      ? `Each box is one round at that station (${stationSecs === 60 ? "1 minute" : `${stationSecs} seconds`}). Type the reps or calories you got. The total adds itself up.`
+                      : tabata
                       ? lowestScoring
                         ? "Each box is one 20-second round. Type the reps you got in each. Each movement scores its lowest round, and those add up to your total."
                         : "Each box is one 20-second round. Type the reps you got in each. The total adds itself up."
@@ -286,7 +289,10 @@ export function LogPanel({
                           {m.range ? ` · ${m.range[0]} to ${m.range[1]} a minute` : m.target != null ? ` of ${m.target * m.minutes.length}` : ""}
                         </span>
                       </div>
-                      <div className={`grid gap-2 ${tabata ? "grid-cols-4" : "grid-cols-5"}`}>
+                      <div
+                        className={`grid gap-2 ${stationSecs ? "" : tabata ? "grid-cols-4" : "grid-cols-5"}`}
+                        style={stationSecs ? { gridTemplateColumns: `repeat(${Math.min(5, m.minutes.length)}, minmax(0, 1fr))` } : undefined}
+                      >
                         {m.minutes.map((min, j) => (
                           <label key={min} className="flex flex-col items-center gap-1">
                             <span className="text-[11px] text-ink-3">{m.unit === "round" ? "Round" : "Min"} {min}</span>

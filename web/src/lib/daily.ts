@@ -69,7 +69,13 @@ const PULL_RANGE = [3, 8] as const;
  * easy for others. In an EMOM they get a range, and a line for anyone below the low end.
  */
 function withPullRange(row: DailyRow, format: string, date: string): DailyRow {
-  if (format !== "emom" || date < PULL_RANGE_START) return row;
+  if (date < PULL_RANGE_START) return row;
+  // For Time ladders: a third of the reps for pull-ups, chin-ups and negatives (30-20-10
+  // negatives was 60 slow reps; Rob, Dec 2 2026). 21-15-9 becomes 7-5-3.
+  if (format === "fortime" && /pull-?ups?|chin-?ups?/i.test(row.movement) && /^\d+(-\d+)+$/.test(row.reps.trim())) {
+    return { ...row, reps: row.reps.trim().split("-").map((n) => Math.max(1, Math.round(Number(n) / 3))).join("-") };
+  }
+  if (format !== "emom") return row;
   const kind = /^chin-ups?$/i.test(row.movement) ? "chin-ups" : /^pull-ups?$/i.test(row.movement) ? "pull-ups" : null;
   if (!kind) return row;
   const [lo, hi] = PULL_RANGE;
@@ -86,6 +92,9 @@ export type Daily20 = {
   rows: DailyRow[];
   rounds?: number;
   timeCap?: number;
+  /** Stations: seconds at each station and rest between rounds. */
+  stationSeconds?: number;
+  restSeconds?: number;
   difficulty: Level;
   bodyFocus: string;
   equipment: string[];
@@ -154,6 +163,8 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
     rows: workout.rows.map((r) => withPullRange({ movement: r.movement, slug: r.slug, reps: r.reps, tip: r.tip }, workout.format, date)),
     rounds: workout.rounds,
     timeCap: workout.format === "fortime" ? 20 : undefined,
+    stationSeconds: workout.stationSeconds,
+    restSeconds: workout.restSeconds,
     difficulty: level,
     bodyFocus,
     equipment: workout.equipment.map(equipmentLabel),

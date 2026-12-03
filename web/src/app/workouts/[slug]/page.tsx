@@ -10,7 +10,7 @@ import { Card } from "@/components/Card";
 import { LogPanel } from "@/components/log/LogPanel";
 import { SaveButton } from "@/components/saved/SaveButton";
 import { repGrid, scoreKindFor } from "@/lib/log";
-import { firstNumber, modeFromFormat } from "@/lib/session";
+import { firstNumber, libraryMode, stationsOf } from "@/lib/session";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Weight } from "@/components/weights/Weight";
 import { categoryLabel, categoryParam, equipmentLabels, levelLabel } from "@/lib/labels";
@@ -56,6 +56,10 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
   // The old site had a few underscore addresses (fight_gone_bad); send them to the real page.
   if (!w && slug.includes("_")) permanentRedirect(`/workouts/${slug.replace(/_/g, "-")}`);
   if (!w) notFound();
+  // The log's boxes: per minute (EMOM), per round (Tabata) or per station (Fight Gone Bad style).
+  const libRows = (w.movements ?? []).map((m) => ({ name: m.name, reps: m.reps }));
+  const libMode = libraryMode(w.format, w.scheme, libRows);
+  const stationRows = libRows.filter((m) => !/^rest$/i.test(m.name.trim()));
   const muscleMap = await workoutMuscles((w.movements ?? []).map((m) => m.slug ?? linkFor(m.name)));
 
   const video = youtubeId(w.youtube_url);
@@ -169,11 +173,11 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
       ) : null}
 
       <LogPanel
-        target={{ source: "library", slug: w.slug, title: w.name, score: scoreKindFor(modeFromFormat(w.format)) }}
+        target={{ source: "library", slug: w.slug, title: w.name, score: scoreKindFor(libMode) }}
         grid={
-          ["emom", "tabata"].includes(modeFromFormat(w.format))
-            ? repGrid(modeFromFormat(w.format), (w.movements ?? []).map((m) => ({ name: m.name, reps: m.reps })), firstNumber(w.format) ?? firstNumber(w.duration_estimate), w.scoring_notes)
-            : null
+          libMode === "stations"
+            ? repGrid("stations", stationRows, null, w.scoring_notes, { rounds: firstNumber((w.scheme ?? "").match(/\d+\s*rounds?/i)?.[0]) ?? 1, seconds: stationsOf(w.scheme, libRows)?.seconds })
+            : repGrid(libMode, libRows, firstNumber(w.format) ?? firstNumber(w.duration_estimate), w.scoring_notes)
         }
       />
 

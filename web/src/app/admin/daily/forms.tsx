@@ -13,6 +13,7 @@ export const FORMAT_OPTIONS = [
   { value: "fortime", label: "For Time" },
   { value: "circuit", label: "Circuit" },
   { value: "tabata", label: "Tabata" },
+  { value: "stations", label: "Stations" },
 ];
 export const LEVEL_OPTIONS = [
   { value: "beginner", label: "Beginner" },

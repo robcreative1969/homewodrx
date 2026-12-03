@@ -40,7 +40,7 @@ export const LOG_COLUMNS =
 /** Workout mode → how its score is typed. */
 export function scoreKindFor(mode: string): ScoreKind {
   if (mode === "amrap") return "rounds";
-  if (mode === "emom" || mode === "tabata") return "reps";
+  if (mode === "emom" || mode === "tabata" || mode === "stations") return "reps";
   return "time";
 }
 
@@ -280,7 +280,7 @@ export function bestEntryIds(entries: LogEntry[]): Set<string> {
 }
 
 /** An EMOM's minutes, per movement, for logging reps minute by minute. */
-export type MinuteGrid = { name: string; target: number | null; minutes: number[]; unit?: "minute" | "round"; scoreBy?: "lowest"; range?: [number, number] }[];
+export type MinuteGrid = { name: string; target: number | null; minutes: number[]; unit?: "minute" | "round"; scoreBy?: "lowest"; range?: [number, number]; stationSeconds?: number }[];
 
 /** Tabata: each movement gets 8 rounds of 20 seconds, one after another. Reps are max effort, so no target. */
 export function tabataGrid(moves: { name: string }[], lowest = false): MinuteGrid | null {
@@ -295,6 +295,14 @@ export function tabataGrid(moves: { name: string }[], lowest = false): MinuteGri
   }));
 }
 
+/** Stations: one box per station per round, max reps, added up. */
+export function stationsGrid(moves: { name: string }[], rounds: number | null | undefined, seconds: number | null | undefined): MinuteGrid | null {
+  const n = rounds && rounds > 0 && rounds <= 10 ? rounds : null;
+  if (!moves.length || !n) return null;
+  const list = Array.from({ length: n }, (_, i) => i + 1);
+  return moves.map((m) => ({ name: m.name, target: null, minutes: list, unit: "round" as const, stationSeconds: seconds ?? 60 }));
+}
+
 /** The per-minute (EMOM) or per-round (Tabata) boxes for a workout's log, or null for one total. */
 export function repGrid(
   format: string | null | undefined,
@@ -302,7 +310,10 @@ export function repGrid(
   minutes: number | null,
   /** The workout's score line; "lowest round" there means classic Tabata scoring. */
   scoring?: string | null,
+  /** Stations only. */
+  stations?: { rounds?: number | null; seconds?: number | null },
 ): MinuteGrid | null {
+  if (format === "stations") return stationsGrid(moves, stations?.rounds, stations?.seconds);
   if (format === "emom") return emomGrid(moves, minutes);
   if (format === "tabata") return tabataGrid(moves, /lowest/i.test(scoring ?? ""));
   return null;

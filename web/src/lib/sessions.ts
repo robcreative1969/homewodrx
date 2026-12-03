@@ -1,12 +1,34 @@
 import "server-only";
 import type { Daily20 } from "@/lib/daily";
 import type { GeneratedWorkout } from "@/lib/generator";
-import { firstNumber, modeFromFormat, repLadder, type Session } from "@/lib/session";
+import { firstNumber, modeFromFormat, repLadder, stationsOf, type Session } from "@/lib/session";
 import type { BenchmarkWorkout } from "@/lib/workouts";
 import { scoreKindFor } from "@/lib/log";
 import type { GearSwap } from "@/lib/gearSwaps";
 
 export function sessionFromBenchmark(w: BenchmarkWorkout): Session {
+  const stations = stationsOf(w.scheme, (w.movements ?? []).map((m) => ({ name: m.name, reps: m.reps })));
+  if (stations) {
+    const stated = (w.scheme ?? "").match(/(\d+)\s*rounds?/i);
+    const work = (w.movements ?? []).filter((m) => !/^rest$/i.test(m.name.trim()));
+    return {
+      name: w.name,
+      subtitle: w.scheme ?? "",
+      mode: "stations",
+      minutes: null,
+      rounds: stated ? Number(stated[1]) : 1,
+      stationSeconds: stations.seconds,
+      restSeconds: stations.restSeconds,
+      rows: work.map((m) => ({
+        name: m.name,
+        reps: [/cal/i.test(m.name) ? "Max cal" : "Max reps"],
+        load: [m.rx_men, m.rx_women].filter(Boolean).join(" / ") || undefined,
+      })),
+      backHref: `/workouts/${w.slug}`,
+      scoring: w.scoring_notes,
+      log: { source: "library", slug: w.slug, title: w.name, score: "reps" },
+    };
+  }
   const mode = modeFromFormat(w.format);
   const minutes =
     mode === "amrap" || mode === "emom"
@@ -52,6 +74,8 @@ export function sessionFromDaily20(d: Daily20, today: boolean, swaps: (GearSwap 
     })),
     backHref: today ? "/daily-wod" : `/daily-wod/${d.date}`,
     scoring: d.scoring,
+    stationSeconds: d.stationSeconds,
+    restSeconds: d.restSeconds,
     log: { source: "daily20", date: d.date, title: "The Daily 20", score: scoreKindFor(d.format) },
   };
 }
@@ -67,6 +91,8 @@ export function sessionFromGenerated(w: GeneratedWorkout, backHref: string, quer
     rows: w.rows.map((r) => ({ name: r.movement, reps: repLadder(r.reps.replace(/\s*reps$/, "")) })),
     backHref,
     scoring: w.scoring,
+    stationSeconds: w.stationSeconds,
+    restSeconds: w.restSeconds,
     log: { source: "builder", title: w.title, score: scoreKindFor(w.format), query },
   };
 }

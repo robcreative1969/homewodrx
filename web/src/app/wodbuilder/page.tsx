@@ -18,6 +18,7 @@ import {
   FORMATS,
   LEVELS,
   MINUTES,
+  STATION_CHOICES,
   builderQuery,
   equipmentLabel,
   newSeed,
@@ -107,7 +108,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
 
       {workout ? <LogPanel
           target={{ source: "builder", title: workout.title, score: scoreKindFor(workout.format), query }}
-          grid={workout.format === "emom" || workout.format === "tabata" ? repGrid(workout.format, workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes, workout.scoring) : null}
+          grid={repGrid(workout.format, workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes, workout.scoring, { rounds: workout.rounds, seconds: workout.stationSeconds })}
         /> : null}
 
       <form id="builder-form" action="/wodbuilder" className="flex flex-col gap-4" aria-labelledby="choices">
@@ -157,7 +158,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
           <ExclusiveAll name="focus" all="full-body" />
         </fieldset>
 
-        <fieldset className="m-0 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
+        <fieldset className="group/fmt m-0 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
           <legend className="sr-only">Format</legend>
           <p aria-hidden="true" className="m-0 text-[17px] font-bold">4. Format</p>
           <div className="flex flex-wrap gap-2">
@@ -167,6 +168,19 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
                 {f.label}
               </label>
             ))}
+          </div>
+          {/* Shown only while Stations is picked (CSS, so it works without JavaScript). */}
+          <div className="hidden flex-col gap-2 group-has-[input[value=stations]:checked]/fmt:flex">
+            <p className="m-0 text-sm font-semibold">Time at each station</p>
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1">
+              {STATION_CHOICES.map((c) => (
+                <label key={c.seconds} className={`${segment} font-sans text-sm`}>
+                  <input type="radio" name="st" value={c.seconds} defaultChecked={(params?.stationSeconds ?? 60) === c.seconds} className="sr-only" />
+                  {c.label}
+                </label>
+              ))}
+            </div>
+            <p className="m-0 text-[13px] text-ink-2">Max reps at each station, then the next one on the beep.</p>
           </div>
           <Link href="/blog/wod-formats-explained" className="text-sm font-semibold text-ink">What do these mean?</Link>
         </fieldset>

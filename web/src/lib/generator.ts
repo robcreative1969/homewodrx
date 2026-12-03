@@ -4,7 +4,7 @@
 // can live in a link.
 
 export type Level = "beginner" | "intermediate" | "advanced";
-export type Format = "amrap" | "emom" | "fortime" | "circuit" | "tabata";
+export type Format = "amrap" | "emom" | "fortime" | "circuit" | "tabata" | "stations";
 export type Focus = "full-body" | "upper-body" | "lower-body" | "core" | "push" | "pull" | "legs-glutes" | "cardio";
 
 export type PoolMovement = {
@@ -30,6 +30,8 @@ export type GeneratorOptions = {
   format: Format | "any";
   minutes: number;
   tabataStructure?: "sequential" | "rotating";
+  /** Stations: seconds at each station (30, 45 or 60). */
+  stationSeconds?: number;
   /**
    * WOD Builder picker version, carried in the link as v=2 (Rob, Dec 1 2026). 1 (links
    * without v) keeps the original picker, so shared links and History stay the same
@@ -53,6 +55,9 @@ export type GeneratedWorkout = {
   /** Rep ladder shared by every movement in a For Time workout ("21-15-9"). */
   ladder?: number[];
   minutes: number;
+  /** Stations: seconds at each station, and rest between rounds. */
+  stationSeconds?: number;
+  restSeconds?: number;
   equipment: string[];
 };
 
@@ -62,7 +67,13 @@ export const FORMAT_LABEL: Record<Format, string> = {
   fortime: "For Time",
   circuit: "Circuit",
   tabata: "Tabata",
+  stations: "Stations",
 };
+
+/** Station lengths the Builder offers, in seconds (Rob, Dec 2 2026). */
+export const STATION_SECONDS = [30, 45, 60] as const;
+/** Rest between rounds of a Stations workout. */
+export const STATION_REST = 60;
 
 /** Seeded random numbers (a 32-bit LCG, as the old Daily 20 used). */
 export function seededRng(seed: number) {
@@ -495,7 +506,7 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   const gearPool = legBuilder ? buildPool(movements, opts.equipment, opts.level, ["full-body"]) : [];
   const fitsFormat = (m: Tagged) =>
     runEquivalentMeters(m, opts.level) <= maxRunMeters(format, minutes) &&
-    (format !== "tabata" || (m.tabata && !isDistance(m))) &&
+    ((format !== "tabata" && format !== "stations") || (m.tabata && !isDistance(m))) &&
     (format !== "emom" || emomSafe(m, opts.level));
   const withCardioGear = (picked: Tagged[], from: Tagged[]) => {
     if (picked.length < 3) return picked;
@@ -593,6 +604,33 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
       rows: picked.map((m) => row(m, repsFor(m, opts.level, rng))),
       rounds,
       minutes,
+      equipment: usedEquipment(picked),
+    };
+  }
+
+  if (format === "stations") {
+    // Fight Gone Bad style: a set time at each station for max reps, then the next one;
+    // a minute's rest between rounds. Score is total reps (Rob, Dec 2 2026).
+    const seconds = (STATION_SECONDS as readonly number[]).includes(opts.stationSeconds ?? 0) ? opts.stationSeconds! : 60;
+    const suitable = pool.filter((m) => m.tabata && !isDistance(m));
+    const usePool = suitable.length >= 3 ? suitable : pool;
+    const count = minutes <= 10 ? 4 : 5;
+    const picked = balancedPick(usePool, count, rng);
+    const perRound = picked.length * seconds;
+    const rounds = Math.max(1, Math.floor((minutes * 60 + STATION_REST) / (perRound + STATION_REST)));
+    const total = Math.round((rounds * perRound + (rounds - 1) * STATION_REST) / 60);
+    const len = seconds === 60 ? "1 minute" : `${seconds} seconds`;
+    return {
+      title: `${rounds}-Round Stations`,
+      format,
+      formatLabel: FORMAT_LABEL[format],
+      description: `${len} at each station for as many reps as you can, then straight to the next. Rest 1 minute after the last station. ${rounds} ${rounds === 1 ? "round" : "rounds"}.`,
+      scoring: "Your score is your total reps across every station and round.",
+      rows: picked.map((m) => row(m, /cal/i.test(String(firstRep(m, opts.level) ?? "")) ? "Max cal" : "Max reps")),
+      rounds,
+      minutes: total,
+      stationSeconds: seconds,
+      restSeconds: STATION_REST,
       equipment: usedEquipment(picked),
     };
   }

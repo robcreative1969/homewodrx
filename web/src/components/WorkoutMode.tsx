@@ -50,8 +50,19 @@ function clock(totalSeconds: number) {
 /** Full-screen, dark timer that walks through a workout (STYLE-GUIDE.md §5). */
 export function WorkoutMode({ session }: { session: Session }) {
   const { mode, rows } = session;
+  // Stations: a set time at each station, rest between rounds (Fight Gone Bad style).
+  const stationSecs = session.stationSeconds ?? 60;
+  const stationRest = session.restSeconds ?? 0;
+  const stationRounds = Math.max(1, session.rounds ?? 1);
+  const stationRound = rows.length * stationSecs;
   const capSeconds =
-    mode === "tabata" ? rows.length * TABATA_ROUNDS * (TABATA_WORK + TABATA_REST) : session.minutes ? session.minutes * 60 : null;
+    mode === "tabata"
+      ? rows.length * TABATA_ROUNDS * (TABATA_WORK + TABATA_REST)
+      : mode === "stations"
+        ? stationRounds * stationRound + (stationRounds - 1) * stationRest
+        : session.minutes
+          ? session.minutes * 60
+          : null;
   const rounds = session.rounds ?? (mode === "fortime" ? Math.max(...rows.map((r) => r.reps.length)) : null);
 
   const [status, setStatus] = useState<Status>("ready");
@@ -148,6 +159,12 @@ export function WorkoutMode({ session }: { session: Session }) {
       lastBeep.current = second;
       if (mode === "emom" && second > 0 && second % 60 === 0) beep(1320, 300);
       if (mode === "emom" && second % 60 >= 57) beep(880, 120);
+      if (mode === "stations" && second > 0) {
+        // A beep at every change: next station, rest, next round.
+        const cycle = stationRound + stationRest;
+        const within = second % cycle;
+        if (within === 0 || (within < stationRound && within % stationSecs === 0) || within === stationRound) beep(1320, 300);
+      }
       if (mode === "tabata") {
         const phase = second % (TABATA_WORK + TABATA_REST);
         if (second > 0 && (phase === 0 || phase === TABATA_WORK)) beep(1320, 300);
@@ -297,8 +314,8 @@ export function WorkoutMode({ session }: { session: Session }) {
   }, []);
 
   // What is happening right now.
-  let current = rows[index];
-  let upNext = rows[index + 1] ?? rows[0];
+  let current: (typeof rows)[number] | undefined = rows[index];
+  let upNext: (typeof rows)[number] | undefined = rows[index + 1] ?? rows[0];
   let clockLabel = "Elapsed";
   let clockValue = clock(elapsed);
   let phaseNote: string | null = null;
@@ -311,6 +328,25 @@ export function WorkoutMode({ session }: { session: Session }) {
     upNext = rows[(minute + 1) % rows.length];
     clockLabel = `Minute ${Math.min(minute + 1, session.minutes ?? minute + 1)} of ${session.minutes ?? "?"}`;
     clockValue = clock(60 - (elapsed % 60));
+  } else if (mode === "stations") {
+    const cycle = stationRound + stationRest;
+    const roundIdx = Math.min(stationRounds - 1, Math.floor(elapsed / cycle));
+    const within = elapsed - roundIdx * cycle;
+    if (within < stationRound) {
+      const st = Math.floor(within / stationSecs);
+      current = rows[st];
+      upNext = rows[st + 1] ?? (roundIdx < stationRounds - 1 ? rows[0] : undefined);
+      clockLabel = `Station ${st + 1} of ${rows.length} · round ${roundIdx + 1} of ${stationRounds}`;
+      clockValue = clock(stationSecs - (within - st * stationSecs));
+      if (!rows[st + 1]) phaseNote = roundIdx < stationRounds - 1 ? `Then rest ${clock(stationRest)}` : "Last station";
+    } else {
+      // Resting: no "Now" card, just what's first when the next round starts.
+      current = undefined;
+      upNext = rows[0];
+      clockLabel = `Rest · round ${roundIdx + 2} of ${stationRounds} next`;
+      clockValue = clock(cycle - within);
+      phaseNote = "Rest";
+    }
   } else if (mode === "tabata") {
     const interval = TABATA_WORK + TABATA_REST;
     const block = Math.floor(elapsed / interval);
@@ -382,10 +418,10 @@ export function WorkoutMode({ session }: { session: Session }) {
               <span className="font-mono text-7xl font-extrabold tracking-tighter">{clock(finalSeconds ?? elapsed)}</span>
             )}
             {session.log ? (
-              <div className={`w-full text-left ${mode === "emom" || mode === "tabata" ? "max-w-sm sm:max-w-3xl" : "max-w-sm"}`}>
+              <div className={`w-full text-left ${mode === "emom" || mode === "tabata" || mode === "stations" ? "max-w-sm sm:max-w-3xl" : "max-w-sm"}`}>
                 <LogPanel
                   target={session.log}
-                  grid={mode === "emom" || mode === "tabata" ? repGrid(mode, rows.map((r) => ({ name: r.name, reps: r.reps.join("-") })), session.minutes, session.scoring) : null}
+                  grid={repGrid(mode, rows.map((r) => ({ name: r.name, reps: r.reps.join("-") })), session.minutes, session.scoring, { rounds, seconds: session.stationSeconds })}
                   heading="Log this workout"
                   next={session.backHref}
                   prefill={
@@ -494,6 +530,8 @@ export function WorkoutMode({ session }: { session: Session }) {
                   {mode === "amrap" && `As many rounds as possible in ${session.minutes} minutes. Tap Next as you finish each movement.`}
                   {mode === "emom" && `Every minute on the minute for ${session.minutes} minutes. The screen moves on by itself.`}
                   {mode === "tabata" && "20 seconds of work, 10 seconds of rest, 8 rounds per movement."}
+                  {mode === "stations" &&
+                    `${stationSecs === 60 ? "1 minute" : `${stationSecs} seconds`} at each station for max reps, then the next on the beep.${stationRest && stationRounds > 1 ? ` Rest ${stationRest % 60 === 0 ? `${stationRest / 60} minute${stationRest === 60 ? "" : "s"}` : `${stationRest} seconds`} between rounds.` : ""} ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. The screen moves on by itself.`}
                   {(mode === "fortime" || mode === "circuit") && "Tap Next as you finish each movement. The clock stops after the last one."}
                 </p>
               </div>

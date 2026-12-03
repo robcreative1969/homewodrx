@@ -1,4 +1,4 @@
-import type { Focus, Format, GeneratorOptions, Level } from "@/lib/generator";
+import { STATION_SECONDS, type Focus, type Format, type GeneratorOptions, type Level } from "@/lib/generator";
 
 // The WOD Builder's choices. A built workout lives in its link:
 // /wodbuilder?eq=kettlebell,pullupbar&focus=full-body&fmt=amrap&lvl=intermediate&t=20&seed=123456&v=2
@@ -36,7 +36,11 @@ export const FORMATS: { code: Format | "any"; label: string }[] = [
   { code: "fortime", label: "For Time" },
   { code: "circuit", label: "Circuit" },
   { code: "tabata", label: "Tabata" },
+  { code: "stations", label: "Stations" },
 ];
+
+/** Station lengths for a Stations workout (link: st=30|45|60). */
+export const STATION_CHOICES = STATION_SECONDS.map((s) => ({ seconds: s, label: s === 60 ? "1 min" : `${s} sec` }));
 
 export const LEVELS: { code: Level; label: string }[] = [
   { code: "beginner", label: "Beginner" },
@@ -91,7 +95,9 @@ export function parseBuilderParams(sp: Search): BuilderParams | null {
   const tab = first(sp.tab) === "rotating" ? "rotating" : "sequential";
   // Links made before v=2 keep the original picker (see GeneratorOptions.version).
   const version = first(sp.v) === "2" ? 2 : 1;
-  return { equipment, focus, format, level, minutes, seed, tabataStructure: tab, version };
+  const st = Number(first(sp.st));
+  const stationSeconds = (STATION_SECONDS as readonly number[]).includes(st) ? st : 60;
+  return { equipment, focus, format, level, minutes, seed, tabataStructure: tab, stationSeconds, version };
 }
 
 /** The query string for a set of choices (without leading "?"). */
@@ -104,6 +110,7 @@ export function builderQuery(p: BuilderParams, seed: number | null = p.seed) {
   q.set("lvl", p.level);
   q.set("t", String(p.minutes));
   if (p.format === "tabata" && p.tabataStructure === "rotating") q.set("tab", "rotating");
+  if (p.format === "stations") q.set("st", String(p.stationSeconds ?? 60));
   if (seed) q.set("seed", String(seed));
   if (seed && p.version === 2) q.set("v", "2");
   return q.toString().replace(/%2C/g, ",");

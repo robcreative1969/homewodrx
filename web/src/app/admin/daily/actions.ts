@@ -8,7 +8,7 @@ import { isDateString } from "@/lib/daily";
 
 export type DailyState = { ok: boolean; message: string } | null;
 
-const FORMATS = ["amrap", "emom", "fortime", "circuit", "tabata"];
+const FORMATS = ["amrap", "emom", "fortime", "circuit", "tabata", "stations"];
 const LEVELS = ["beginner", "intermediate", "advanced"];
 const FOCUSES = ["full-body", "upper-body", "lower-body", "core", "cardio", "legs-glutes", "push", "pull"];
 

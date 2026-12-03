@@ -3,7 +3,7 @@
 
 import type { LogTarget } from "./log";
 
-export type SessionMode = "fortime" | "amrap" | "emom" | "tabata" | "circuit";
+export type SessionMode = "fortime" | "amrap" | "emom" | "tabata" | "circuit" | "stations";
 
 export type SessionRow = {
   name: string;
@@ -28,6 +28,9 @@ export type Session = {
   backHref: string;
   /** The workout's score line, if it has one (Tabata: lowest round or total reps). */
   scoring?: string | null;
+  /** Stations: seconds at each station and rest between rounds. */
+  stationSeconds?: number;
+  restSeconds?: number;
   /** What "Mark as done" on the Finished screen saves against. The plain timer has none. */
   log?: LogTarget;
 };
@@ -37,6 +40,7 @@ export function modeFromFormat(format: string | null | undefined): SessionMode {
   if (f.includes("amrap")) return "amrap";
   if (f.includes("emom")) return "emom";
   if (f.includes("tabata")) return "tabata";
+  if (f.includes("station")) return "stations";
   if (f.includes("circuit")) return "circuit";
   return "fortime";
 }
@@ -46,6 +50,30 @@ export function repLadder(reps: string | null | undefined): string[] {
   if (!reps) return [""];
   const parts = reps.split(/\s*[–-]\s*/).map((p) => p.trim()).filter(Boolean);
   return parts.length > 1 && parts.every((p) => /^\d+$/.test(p)) ? parts : [reps.trim()];
+}
+
+/**
+ * A library workout run as stations ("1 min max" at each, like Fight Gone Bad): the
+ * seconds per station and the rest row's seconds, or null when it isn't one.
+ */
+export function stationsOf(scheme: string | null | undefined, rows: { name: string; reps: string | null | undefined }[]) {
+  const secs = (t: string | null | undefined) => {
+    const m = (t ?? "").match(/^(\d+)\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i);
+    return m ? Number(m[1]) * (/^m/i.test(m[2]) ? 60 : 1) : null;
+  };
+  const isRest = (r: { name: string }) => /^rest$/i.test(r.name.trim());
+  const work = rows.filter((r) => !isRest(r));
+  const maxed = work.length >= 2 && work.every((r) => secs(r.reps) && /max/i.test(r.reps ?? ""));
+  if (!maxed && !/station/i.test(scheme ?? "")) return null;
+  const seconds = secs(work[0]?.reps);
+  if (!seconds) return null;
+  const rest = rows.find(isRest);
+  return { seconds, restSeconds: rest ? secs(rest.reps) ?? secs(rest.name) ?? 60 : 0, work };
+}
+
+/** A library workout's timer mode: stations when it reads as one, else from its format. */
+export function libraryMode(format: string | null | undefined, scheme: string | null | undefined, rows: { name: string; reps: string | null | undefined }[]): SessionMode {
+  return stationsOf(scheme, rows) ? "stations" : modeFromFormat(format);
 }
 
 export function firstNumber(s: string | null | undefined): number | null {

@@ -131,7 +131,7 @@ export async function DailyView({ date }: { date: string }) {
 
       {wod ? <LogPanel
           target={{ source: "daily20", date: wod.date, title: "The Daily 20", score: scoreKindFor(wod.format) }}
-          grid={wod.format === "emom" || wod.format === "tabata" ? repGrid(wod.format, wod.rows.map((r) => ({ name: r.movement, reps: r.reps })), 20, wod.scoring) : null}
+          grid={repGrid(wod.format, wod.rows.map((r) => ({ name: r.movement, reps: r.reps })), 20, wod.scoring, { rounds: wod.rounds, seconds: wod.stationSeconds })}
         /> : null}
 
       {stretch ? (

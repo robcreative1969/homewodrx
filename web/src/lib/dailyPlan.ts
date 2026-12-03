@@ -3,10 +3,30 @@
 // every time it's built: a date's workout depends only on the movement list, the admin's
 // settings, any hand-made workouts, and the days before it, which are built the same way.
 
-import { generateWorkout, type Focus, type Format, type GeneratedWorkout, type Level, type PoolMovement, type RecentDay } from "./generator";
+import { generateWorkout, STATION_SECONDS, type Focus, type Format, type GeneratedWorkout, type Level, type PoolMovement, type RecentDay } from "./generator";
 
 /** The first day built with the variety rules. Days before it keep the workouts they had. */
 export const VARIETY_START = "2026-12-08";
+
+/**
+ * From this day, one Circuit day a week becomes a Stations day (max reps at each station,
+ * Fight Gone Bad style). Which day and how long each station runs change week to week
+ * (Rob, Dec 2 2026: "it doesn't have to be a rule").
+ */
+export const STATIONS_START = "2026-12-12";
+
+/** A day's format, after the weekly Stations swap; and the station length on a Stations day. */
+export function dayFormat(date: string, config: DailyConfig): { format: Format; stationSeconds?: number } {
+  const base = daySettings(date, config).format;
+  if (base !== "circuit" || date < STATIONS_START) return { format: base };
+  // Weeks run Monday to Sunday, so a weekend's Saturday and Sunday share one pick.
+  const monday = shiftDate(date, -((dayOfWeek(date) + 6) % 7));
+  const circuitDays = [1, 2, 3, 4, 5, 6, 0].filter((d) => (config.formatByDay[d] ?? "amrap") === "circuit");
+  const mix = (n: number) => (Math.imul(n ^ 0x2c1b3c6d, 0x297a2d39) >>> 0) % 1000;
+  const week = mix(seedForDate(monday));
+  if (circuitDays[week % circuitDays.length] !== dayOfWeek(date)) return { format: base };
+  return { format: "stations", stationSeconds: STATION_SECONDS[Math.floor(week / 10) % STATION_SECONDS.length] };
+}
 
 /** How many earlier days a workout looks back at. */
 export const LOOKBACK_DAYS = 3;
@@ -64,9 +84,10 @@ let memo: Plan | null = null;
 export function plannedDaily20(date: string, pool: PoolMovement[], config: DailyConfig, manual: ManualDays = {}): GeneratedWorkout | null {
   const build = (d: string, recent?: RecentDay[]) => {
     const s = daySettings(d, config);
+    const f = dayFormat(d, config);
     return generateWorkout(
       pool,
-      { equipment: config.equipment ?? ["bodyweight"], focus: [s.bodyFocus], level: s.level, format: s.format, minutes: 20 },
+      { equipment: config.equipment ?? ["bodyweight"], focus: [s.bodyFocus], level: s.level, format: f.format, stationSeconds: f.stationSeconds, minutes: 20 },
       seedForDate(d),
       recent ? { recent } : undefined,
     );

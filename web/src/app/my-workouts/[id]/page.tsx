@@ -58,7 +58,7 @@ export default async function SavedBuilderPage({ params }: PageProps<"/my-workou
 
       <LogPanel
         target={{ source: "builder", title: workout.title, score: scoreKindFor(workout.format), query: saved.ref }}
-        grid={workout.format === "emom" || workout.format === "tabata" ? repGrid(workout.format, workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes, workout.scoring) : null}
+        grid={repGrid(workout.format, workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes, workout.scoring, { rounds: workout.rounds, seconds: workout.stationSeconds })}
       />
 
       <BottomBar>
