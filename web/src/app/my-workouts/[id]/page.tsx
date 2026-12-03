@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
 import { LogPanel } from "@/components/log/LogPanel";
-import { scoreKindFor } from "@/lib/log";
+import { emomGrid, scoreKindFor } from "@/lib/log";
 import { FOCUSES, LEVELS, equipmentLabel, parseBuilderParams } from "@/lib/builderOptions";
 import { getSavedBuilder } from "@/lib/savedServer";
 import { RemoveSaved } from "./RemoveSaved";
@@ -56,7 +56,10 @@ export default async function SavedBuilderPage({ params }: PageProps<"/my-workou
         <RemoveSaved id={saved.id} />
       </Card>
 
-      <LogPanel target={{ source: "builder", title: workout.title, score: scoreKindFor(workout.format), query: saved.ref }} />
+      <LogPanel
+        target={{ source: "builder", title: workout.title, score: scoreKindFor(workout.format), query: saved.ref }}
+        grid={workout.format === "emom" ? emomGrid(workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes) : null}
+      />
 
       <BottomBar>
         <Link href={`/my-workouts/${saved.id}/go`} className={primaryAction}>

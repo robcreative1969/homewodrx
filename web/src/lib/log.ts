@@ -268,3 +268,23 @@ export function bestEntryIds(entries: LogEntry[]): Set<string> {
   }
   return ids;
 }
+
+/** An EMOM's minutes, per movement, for logging reps minute by minute. */
+export type MinuteGrid = { name: string; target: number | null; minutes: number[] }[];
+
+/**
+ * Which minutes each movement falls on in an EMOM that cycles through its movements
+ * (minute 1 the first, minute 2 the second, …). Target is the plain number of reps,
+ * or null when the line isn't one ("30 sec", "Max cal").
+ */
+export function emomGrid(moves: { name: string; reps: string | null | undefined }[], minutes: number | null): MinuteGrid | null {
+  if (!minutes || minutes < 1 || minutes > 60 || !moves.length) return null;
+  return moves.map((m, i) => {
+    const text = (m.reps ?? "").replace(/^Minute \d+:\s*/i, "").replace(/\s*reps?$/i, "").trim();
+    const mins: number[] = [];
+    for (let t = i + 1; t <= minutes; t += moves.length) mins.push(t);
+    return { name: m.name, target: /^\d+$/.test(text) ? Number(text) : null, minutes: mins };
+  })
+    // A timed hold ("30 sec plank") has no reps to count.
+    .filter((m, i) => m.minutes.length && !(m.target == null && /\b\d+\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i.test(moves[i].reps ?? "")));
+}

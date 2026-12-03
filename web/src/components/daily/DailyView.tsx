@@ -5,7 +5,7 @@ import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
 import { LogPanel } from "@/components/log/LogPanel";
 import { SaveButton } from "@/components/saved/SaveButton";
-import { scoreKindFor } from "@/lib/log";
+import { emomGrid, scoreKindFor } from "@/lib/log";
 import { levelLabel } from "@/lib/labels";
 import { bodyFocusLabel, formatLongDate, getDaily10, getDaily20, shiftDate, todayEastern } from "@/lib/daily";
 import { movementLinker } from "@/lib/workouts";
@@ -128,7 +128,10 @@ export async function DailyView({ date }: { date: string }) {
         </Link>
       ) : null}
 
-      {wod ? <LogPanel target={{ source: "daily20", date: wod.date, title: "The Daily 20", score: scoreKindFor(wod.format) }} /> : null}
+      {wod ? <LogPanel
+          target={{ source: "daily20", date: wod.date, title: "The Daily 20", score: scoreKindFor(wod.format) }}
+          grid={wod.format === "emom" ? emomGrid(wod.rows.map((r) => ({ name: r.movement, reps: r.reps })), 20) : null}
+        /> : null}
 
       {stretch ? (
         <Card title="The Daily 10" labelledBy="daily-10-title" aside={<span className="font-mono text-[13px] text-ink-2">{stretch.totalMin} min</span>}>

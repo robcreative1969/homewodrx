@@ -9,8 +9,8 @@ import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
 import { LogPanel } from "@/components/log/LogPanel";
 import { SaveButton } from "@/components/saved/SaveButton";
-import { scoreKindFor } from "@/lib/log";
-import { modeFromFormat } from "@/lib/session";
+import { emomGrid, scoreKindFor } from "@/lib/log";
+import { firstNumber, modeFromFormat } from "@/lib/session";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Weight } from "@/components/weights/Weight";
 import { categoryLabel, categoryParam, equipmentLabels, levelLabel } from "@/lib/labels";
@@ -168,7 +168,14 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
         </Card>
       ) : null}
 
-      <LogPanel target={{ source: "library", slug: w.slug, title: w.name, score: scoreKindFor(modeFromFormat(w.format)) }} />
+      <LogPanel
+        target={{ source: "library", slug: w.slug, title: w.name, score: scoreKindFor(modeFromFormat(w.format)) }}
+        grid={
+          modeFromFormat(w.format) === "emom"
+            ? emomGrid((w.movements ?? []).map((m) => ({ name: m.name, reps: m.reps })), firstNumber(w.format) ?? firstNumber(w.duration_estimate))
+            : null
+        }
+      />
 
       {w.scaling_notes ? (
         <Card title="Scaling" labelledBy="scaling">
