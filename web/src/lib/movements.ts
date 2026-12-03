@@ -48,7 +48,9 @@ export const EQUIPMENT_GROUPS: { key: string; label: string; codes: string[] }[]
   { key: "bands", label: "Bands", codes: ["resistancebands"] },
   { key: "box-rope", label: "Box & Jump Rope", codes: ["box", "jumprope"] },
   { key: "machines", label: "Machines", codes: ["machine", "rower", "airbike", "skierg", "ghd"] },
-  { key: "sled-sandbag", label: "Sled, Sandbag & Ropes", codes: ["sled", "sandbag", "battleropes"] },
+  // Sandbag got its own filter when the sandbag movements were added (Rob, Dec 3 2026).
+  { key: "sandbag", label: "Sandbag", codes: ["sandbag"] },
+  { key: "sled-ropes", label: "Sled & Battle Ropes", codes: ["sled", "battleropes"] },
 ];
 
 export function equipmentGroup(code: string | null | undefined) {
