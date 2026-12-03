@@ -24,6 +24,8 @@ export type Session = {
   rounds: number | null;
   rows: SessionRow[];
   backHref: string;
+  /** The workout's score line, if it has one (Tabata: lowest round or total reps). */
+  scoring?: string | null;
   /** What "Mark as done" on the Finished screen saves against. The plain timer has none. */
   log?: LogTarget;
 };

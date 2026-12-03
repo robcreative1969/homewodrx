@@ -25,6 +25,7 @@ export function sessionFromBenchmark(w: BenchmarkWorkout): Session {
       load: [m.rx_men, m.rx_women].filter(Boolean).join(" / ") || undefined,
     })),
     backHref: `/workouts/${w.slug}`,
+    scoring: w.scoring_notes,
     log: { source: "library", slug: w.slug, title: w.name, score: scoreKindFor(mode) },
   };
 }
@@ -49,6 +50,7 @@ export function sessionFromDaily20(d: Daily20, today: boolean, swaps: (GearSwap 
       swap: swaps[i] ? `No ${swaps[i].gear}? ${swaps[i].swap}` : undefined,
     })),
     backHref: today ? "/daily-wod" : `/daily-wod/${d.date}`,
+    scoring: d.scoring,
     log: { source: "daily20", date: d.date, title: "The Daily 20", score: scoreKindFor(d.format) },
   };
 }
@@ -63,6 +65,7 @@ export function sessionFromGenerated(w: GeneratedWorkout, backHref: string, quer
     rounds: w.rounds ?? null,
     rows: w.rows.map((r) => ({ name: r.movement, reps: repLadder(r.reps.replace(/\s*reps$/, "")) })),
     backHref,
+    scoring: w.scoring,
     log: { source: "builder", title: w.title, score: scoreKindFor(w.format), query },
   };
 }

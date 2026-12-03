@@ -280,7 +280,33 @@ export function bestEntryIds(entries: LogEntry[]): Set<string> {
 }
 
 /** An EMOM's minutes, per movement, for logging reps minute by minute. */
-export type MinuteGrid = { name: string; target: number | null; minutes: number[] }[];
+export type MinuteGrid = { name: string; target: number | null; minutes: number[]; unit?: "minute" | "round"; scoreBy?: "lowest" }[];
+
+/** Tabata: each movement gets 8 rounds of 20 seconds, one after another. Reps are max effort, so no target. */
+export function tabataGrid(moves: { name: string }[], lowest = false): MinuteGrid | null {
+  if (!moves.length || moves.length > 8) return null;
+  return moves.map((m) => ({
+    name: m.name,
+    target: null,
+    minutes: [1, 2, 3, 4, 5, 6, 7, 8],
+    unit: "round" as const,
+    // Classic Tabata scoring: each movement counts its lowest round.
+    ...(lowest ? { scoreBy: "lowest" as const } : {}),
+  }));
+}
+
+/** The per-minute (EMOM) or per-round (Tabata) boxes for a workout's log, or null for one total. */
+export function repGrid(
+  format: string | null | undefined,
+  moves: { name: string; reps: string | null | undefined }[],
+  minutes: number | null,
+  /** The workout's score line; "lowest round" there means classic Tabata scoring. */
+  scoring?: string | null,
+): MinuteGrid | null {
+  if (format === "emom") return emomGrid(moves, minutes);
+  if (format === "tabata") return tabataGrid(moves, /lowest/i.test(scoring ?? ""));
+  return null;
+}
 
 /**
  * Which minutes each movement falls on in an EMOM that cycles through its movements

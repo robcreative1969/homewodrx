@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
 import { LogPanel } from "@/components/log/LogPanel";
-import { emomGrid, scoreKindFor } from "@/lib/log";
+import { repGrid, scoreKindFor } from "@/lib/log";
 import { FOCUSES, LEVELS, equipmentLabel, parseBuilderParams } from "@/lib/builderOptions";
 import { getSavedBuilder } from "@/lib/savedServer";
 import { RemoveSaved } from "./RemoveSaved";
@@ -58,7 +58,7 @@ export default async function SavedBuilderPage({ params }: PageProps<"/my-workou
 
       <LogPanel
         target={{ source: "builder", title: workout.title, score: scoreKindFor(workout.format), query: saved.ref }}
-        grid={workout.format === "emom" ? emomGrid(workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes) : null}
+        grid={workout.format === "emom" || workout.format === "tabata" ? repGrid(workout.format, workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes, workout.scoring) : null}
       />
 
       <BottomBar>

@@ -8,7 +8,7 @@ import { LogPanel } from "@/components/log/LogPanel";
 import { BodyMap } from "@/components/BodyMap";
 import { workoutMuscles } from "@/lib/muscles";
 import { SaveButton } from "@/components/saved/SaveButton";
-import { emomGrid, scoreKindFor } from "@/lib/log";
+import { repGrid, scoreKindFor } from "@/lib/log";
 import { ExclusiveAll } from "@/components/ExclusiveAll";
 import { chip, segment } from "@/components/account/ui";
 import { UseMyGear } from "./UseMyGear";
@@ -107,7 +107,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
 
       {workout ? <LogPanel
           target={{ source: "builder", title: workout.title, score: scoreKindFor(workout.format), query }}
-          grid={workout.format === "emom" ? emomGrid(workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes) : null}
+          grid={workout.format === "emom" || workout.format === "tabata" ? repGrid(workout.format, workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes, workout.scoring) : null}
         /> : null}
 
       <form id="builder-form" action="/wodbuilder" className="flex flex-col gap-4" aria-labelledby="choices">

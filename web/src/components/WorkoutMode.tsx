@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { repsForRound, type Session } from "@/lib/session";
 import { LogPanel } from "@/components/log/LogPanel";
 import { Weight } from "@/components/weights/Weight";
-import { emomGrid } from "@/lib/log";
+import { repGrid } from "@/lib/log";
 
 type Status = "ready" | "countdown" | "running" | "paused" | "done";
 
@@ -385,7 +385,7 @@ export function WorkoutMode({ session }: { session: Session }) {
               <div className="w-full max-w-sm text-left">
                 <LogPanel
                   target={session.log}
-                  grid={mode === "emom" ? emomGrid(rows.map((r) => ({ name: r.name, reps: r.reps.join("-") })), session.minutes) : null}
+                  grid={mode === "emom" || mode === "tabata" ? repGrid(mode, rows.map((r) => ({ name: r.name, reps: r.reps.join("-") })), session.minutes, session.scoring) : null}
                   heading="Log this workout"
                   next={session.backHref}
                   prefill={

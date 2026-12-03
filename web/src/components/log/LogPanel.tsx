@@ -58,10 +58,17 @@ export function LogPanel({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const perMinute = target.score === "reps" && grid?.length ? grid : null;
+  const tabata = perMinute?.[0]?.unit === "round";
   // One box per minute, starting at the target reps.
   const startCells = () => (perMinute ?? []).map((m) => m.minutes.map(() => (m.target != null ? String(m.target) : "")));
   const [cells, setCells] = useState<string[][]>(startCells);
-  const moveTotals = cells.map((row) => row.reduce((sum, c) => sum + (Number(c) || 0), 0));
+  // A movement's score: its reps added up, or its lowest round for classic Tabata.
+  const moveTotals = cells.map((row, i) =>
+    perMinute?.[i]?.scoreBy === "lowest"
+      ? row.some((c) => c.trim()) ? Math.min(...row.filter((c) => c.trim()).map(Number)) : 0
+      : row.reduce((sum, c) => sum + (Number(c) || 0), 0),
+  );
+  const lowestScoring = perMinute?.some((m) => m.scoreBy === "lowest") ?? false;
   const gridTotal = moveTotals.reduce((a, b) => a + b, 0);
   const setCell = (i: number, j: number, v: string) =>
     setCells((prev) => prev.map((row, a) => (a === i ? row.map((c, b) => (b === j ? v.replace(/\D/g, "").slice(0, 3) : c)) : row)));
@@ -120,7 +127,7 @@ export function LogPanel({
   /** The minute-by-minute reps, kept with the note so History shows how each movement went. */
   function withBreakdown(note: string, score: unknown) {
     if (!perMinute || !score || typeof score !== "object") return note;
-    const lines = perMinute.map((m, i) => `${m.name}: ${cells[i].map((c) => c || "0").join("-")} (${moveTotals[i]})`);
+    const lines = perMinute.map((m, i) => `${m.name}: ${cells[i].map((c) => c || "0").join("-")} (${m.scoreBy === "lowest" ? "lowest " : ""}${moveTotals[i]})`);
     return [note, lines.join("\n")].filter(Boolean).join("\n\n").slice(0, 1000);
   }
 
@@ -246,25 +253,30 @@ export function LogPanel({
                 </div>
               ) : perMinute ? (
                 <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-                  <legend className={`${label} mb-1`}>Reps each minute</legend>
+                  <legend className={`${label} mb-1`}>{tabata ? "Reps each round" : "Reps each minute"}</legend>
                   <p className="m-0 text-sm text-ink-2">
-                    Each box is one minute, filled in with the target. Change any minute where you got fewer (or more). The total adds itself up.
+                    {tabata
+                      ? lowestScoring
+                        ? "Each box is one 20-second round. Type the reps you got in each. Each movement scores its lowest round, and those add up to your total."
+                        : "Each box is one 20-second round. Type the reps you got in each. The total adds itself up."
+                      : "Each box is one minute, filled in with the target. Change any minute where you got fewer (or more). The total adds itself up."}
                   </p>
                   {perMinute.map((m, i) => (
                     <div key={`${m.name}-${i}`} className="flex flex-col gap-1.5">
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="font-bold">{m.name}</span>
                         <span className="shrink-0 font-mono text-sm text-ink-2">
-                          {moveTotals[i]}{m.target != null ? ` of ${m.target * m.minutes.length}` : ""}
+                          {m.scoreBy === "lowest" ? `Lowest ${moveTotals[i]}` : moveTotals[i]}
+                          {m.target != null ? ` of ${m.target * m.minutes.length}` : ""}
                         </span>
                       </div>
-                      <div className="grid grid-cols-5 gap-1.5">
+                      <div className={`grid gap-1.5 ${tabata ? "grid-cols-4" : "grid-cols-5"}`}>
                         {m.minutes.map((min, j) => (
                           <label key={min} className="flex flex-col items-center gap-0.5">
-                            <span className="text-[11px] text-ink-3">Min {min}</span>
+                            <span className="text-[11px] text-ink-3">{m.unit === "round" ? "Round" : "Min"} {min}</span>
                             <input
                               inputMode="numeric"
-                              aria-label={`${m.name}, minute ${min}`}
+                              aria-label={`${m.name}, ${m.unit === "round" ? "round" : "minute"} ${min}`}
                               value={cells[i]?.[j] ?? ""}
                               onFocus={(e) => e.currentTarget.select()}
                               onChange={(e) => setCell(i, j, e.target.value)}
@@ -276,7 +288,7 @@ export function LogPanel({
                     </div>
                   ))}
                   <div className="flex items-baseline justify-between rounded-xl bg-surface-muted px-3.5 py-2.5">
-                    <span className="font-semibold">Total reps</span>
+                    <span className="font-semibold">{lowestScoring ? "Total (lowest rounds)" : "Total reps"}</span>
                     <span className="font-mono text-xl font-bold">{gridTotal}</span>
                   </div>
                 </fieldset>
