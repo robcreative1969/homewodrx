@@ -370,33 +370,7 @@ export function WorkoutMode({ session }: { session: Session }) {
           </div>
         </div>
 
-        {status === "ready" ? (
-          <div className="flex flex-1 flex-col gap-4">
-            <div className="flex flex-col gap-2 rounded-[20px] bg-surface p-5">
-              {rows.map((r, i) => (
-                <div key={`${r.name}-${i}`} className="flex items-baseline justify-between gap-3 border-t border-line py-2 first:border-t-0">
-                  <span className="flex flex-col">
-                    <span className="font-bold">
-                      <span className="mr-2 font-mono text-accent-text">{r.reps.join("-")}</span>
-                      {r.name}
-                    </span>
-                    {r.swap ? <span className="text-sm text-ink-2">{r.swap}</span> : null}
-                  </span>
-                  {r.load ? <span className="shrink-0 font-mono text-sm text-ink-2"><Weight text={r.load} hint={r.name} /></span> : null}
-                </div>
-              ))}
-            </div>
-            <p className="m-0 text-center text-sm text-ink-2">
-              {mode === "amrap" && `As many rounds as possible in ${session.minutes} minutes. Tap Next as you finish each movement.`}
-              {mode === "emom" && `Every minute on the minute for ${session.minutes} minutes. The screen moves on by itself.`}
-              {mode === "tabata" && "20 seconds of work, 10 seconds of rest, 8 rounds per movement."}
-              {(mode === "fortime" || mode === "circuit") && "Tap Next as you finish each movement. The clock stops after the last one."}
-            </p>
-            <button type="button" onClick={start} className="mt-auto h-16 rounded-2xl bg-accent text-lg font-bold text-accent-ink">
-              Start
-            </button>
-          </div>
-        ) : status === "done" ? (
+        {status === "done" ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <span className="text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase">Finished</span>
             {mode === "amrap" ? (
@@ -441,9 +415,9 @@ export function WorkoutMode({ session }: { session: Session }) {
           <>
             <div className="flex flex-col items-center gap-1 pt-3 big:pt-0" aria-live="polite">
               <span className="text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase big:text-xl">
-                {status === "countdown" ? "Get ready" : status === "paused" ? "Paused" : clockLabel}
+                {status === "countdown" ? "Get ready" : status === "paused" ? "Paused" : status === "ready" ? `Ready · ${clockLabel}` : clockLabel}
               </span>
-              <span className="font-mono text-[88px] leading-none font-extrabold tracking-[-3px] tabular-nums sm:text-[112px] big:text-[min(18vw,23vh)] big:tracking-[-0.04em]">
+              <span className={`font-mono text-[88px] leading-none font-extrabold tracking-[-3px] tabular-nums sm:text-[112px] big:tracking-[-0.04em] ${status === "ready" ? "big:text-[min(12vw,15vh)]" : "big:text-[min(18vw,23vh)]"}`}>
                 {status === "countdown" ? countdown : clockValue}
               </span>
               {rounds && rounds <= 12 && manualSteps ? (
@@ -465,7 +439,7 @@ export function WorkoutMode({ session }: { session: Session }) {
 
             {/* Big screens: the movement and what's next side by side, so it all fits a laptop. */}
             <div className="flex flex-col gap-5 big:grid big:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] big:gap-4">
-            {current ? (
+            {current && status !== "ready" ? (
               // Keyed on the step so the card flashes each time Next or Back lands.
               <div key={step} className="step-flash flex flex-col gap-1.5 rounded-[20px] bg-surface px-5 py-5 big:gap-2 big:px-8 big:py-6">
                 <span className="text-[13px] font-semibold tracking-[2px] text-accent-text uppercase big:text-lg">Now</span>
@@ -487,7 +461,7 @@ export function WorkoutMode({ session }: { session: Session }) {
               </div>
             ) : null}
 
-            {upNext && rows.length > 1 && mode !== "tabata" ? (
+            {status !== "ready" && upNext && rows.length > 1 && mode !== "tabata" ? (
               <div className="flex items-center justify-between rounded-2xl border border-line px-4 py-3.5 big:flex-col big:items-start big:justify-center big:gap-2 big:px-6">
                 <span className="text-sm text-ink-3 big:text-xl">Up next</span>
                 <span className="font-bold big:text-3xl">{upNext.name}</span>
@@ -495,6 +469,45 @@ export function WorkoutMode({ session }: { session: Session }) {
             ) : null}
             </div>
 
+            {status === "ready" ? (
+              // Before the start: the whole workout, big enough to read from across the room.
+              <div className="flex flex-col gap-3">
+                <ol className="m-0 flex list-none flex-col gap-1 p-0 big:grid big:grid-cols-2 big:gap-2">
+                  {rows.map((r, i) => (
+                    <li key={`${r.name}-${i}`} className={`flex flex-col rounded-2xl px-4 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 big:px-8 big:py-4 ${i === 0 ? "bg-surface" : "big:bg-surface/40"}`}>
+                      <span className="flex flex-col">
+                        <span className="text-xl font-bold big:text-4xl">
+                          <span className="mr-2.5 font-mono text-accent-text">{r.reps.join("-")}</span>
+                          {r.name}
+                        </span>
+                        {r.swap ? <span className="text-sm text-ink-2 big:text-xl">{r.swap}</span> : null}
+                      </span>
+                      {r.load ? <span className="font-mono text-[15px] text-ink-2 sm:shrink-0 big:text-2xl"><Weight text={r.load} hint={r.name} /></span> : null}
+                    </li>
+                  ))}
+                </ol>
+                <p className="m-0 text-center text-sm text-ink-2 big:text-lg">
+                  {mode === "amrap" && `As many rounds as possible in ${session.minutes} minutes. Tap Next as you finish each movement.`}
+                  {mode === "emom" && `Every minute on the minute for ${session.minutes} minutes. The screen moves on by itself.`}
+                  {mode === "tabata" && "20 seconds of work, 10 seconds of rest, 8 rounds per movement."}
+                  {(mode === "fortime" || mode === "circuit") && "Tap Next as you finish each movement. The clock stops after the last one."}
+                </p>
+              </div>
+            ) : null}
+
+            {status === "ready" ? (
+              // Stays in reach on a small phone even when the list runs long.
+              <div className="sticky bottom-0 mt-auto bg-ground pt-2">
+                <button
+                  type="button"
+                  onClick={start}
+                  autoFocus
+                  className="h-16 w-full touch-manipulation rounded-2xl bg-accent text-xl font-bold text-accent-ink transition-transform active:scale-[0.97] big:h-20 big:text-2xl"
+                >
+                  Start
+                </button>
+              </div>
+            ) : (
             <div className={`mt-auto flex flex-col gap-2.5 ${manualSteps ? "big:grid big:grid-cols-[1fr_2fr_1fr_1fr]" : ""}`}>
               {manualSteps ? (
                 <div className="grid grid-cols-[1fr_2fr] gap-2.5 big:contents">
@@ -543,6 +556,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                 </p>
               ) : null}
             </div>
+            )}
           </>
         )}
       </div>
