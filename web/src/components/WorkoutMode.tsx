@@ -382,7 +382,7 @@ export function WorkoutMode({ session }: { session: Session }) {
               <span className="font-mono text-7xl font-extrabold tracking-tighter">{clock(finalSeconds ?? elapsed)}</span>
             )}
             {session.log ? (
-              <div className="w-full max-w-sm text-left">
+              <div className={`w-full text-left ${mode === "emom" || mode === "tabata" ? "max-w-sm sm:max-w-3xl" : "max-w-sm"}`}>
                 <LogPanel
                   target={session.log}
                   grid={mode === "emom" || mode === "tabata" ? repGrid(mode, rows.map((r) => ({ name: r.name, reps: r.reps.join("-") })), session.minutes, session.scoring) : null}
