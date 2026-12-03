@@ -25,7 +25,9 @@ export function dayFormat(date: string, config: DailyConfig): { format: Format; 
   const mix = (n: number) => (Math.imul(n ^ 0x2c1b3c6d, 0x297a2d39) >>> 0) % 1000;
   const week = mix(seedForDate(monday));
   if (circuitDays[week % circuitDays.length] !== dayOfWeek(date)) return { format: base };
-  return { format: "stations", stationSeconds: STATION_SECONDS[Math.floor(week / 10) % STATION_SECONDS.length] };
+  // Station length takes turns week by week (30s, 45s, 1 min), so the mix stays even.
+  const weeks = Math.round((Date.parse(`${monday}T12:00:00Z`) - Date.parse("2026-12-07T12:00:00Z")) / (7 * 86400000));
+  return { format: "stations", stationSeconds: STATION_SECONDS[((weeks % 3) + 3) % 3] };
 }
 
 /** How many earlier days a workout looks back at. */

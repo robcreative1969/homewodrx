@@ -75,6 +75,11 @@ function withPullRange(row: DailyRow, format: string, date: string): DailyRow {
   if (format === "fortime" && /pull-?ups?|chin-?ups?/i.test(row.movement) && /^\d+(-\d+)+$/.test(row.reps.trim())) {
     return { ...row, reps: row.reps.trim().split("-").map((n) => Math.max(1, Math.round(Number(n) / 3))).join("-") };
   }
+  // AMRAPs: half the pull-up and chin-up reps per round, at least 3 (7-10 every round was
+  // too many for most people; Rob, Dec 3 2026). Negatives stay as they are.
+  if (format === "amrap" && /^(pull|chin)-?ups?$/i.test(row.movement.trim()) && /^\d+$/.test(row.reps.trim())) {
+    return { ...row, reps: String(Math.max(3, Math.round(Number(row.reps) / 2))) };
+  }
   if (format !== "emom") return row;
   const kind = /^chin-ups?$/i.test(row.movement) ? "chin-ups" : /^pull-ups?$/i.test(row.movement) ? "pull-ups" : null;
   if (!kind) return row;
