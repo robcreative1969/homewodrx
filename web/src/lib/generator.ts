@@ -313,7 +313,7 @@ export function focusPool(pool: Tagged[], focus: Focus[]) {
 // Staples first (Rob, Dec 1 2026): a second less-common or awkward move in one workout is
 // a hard cost; within a pattern a staple beats a less-common move, and an awkward one
 // only wins when the staples were all used in the last few days.
-const HARD = { familyInWorkout: 60, yesterday: 100, yesterdayFamily: 12, secondUnusual: 40 };
+const HARD = { familyInWorkout: 60, yesterday: 100, yesterdayFamily: 12, secondUnusual: 40, twoDaysAgo: 30 };
 const SOFT = { recentSlug: 10, recentFamily: 2, lessCommon: 3, awkward: 9 };
 const unusual = (m: Tagged) => (m.move?.tier ?? "staple") !== "staple";
 /** How often a workout leans toward one less-common move ("a bit of spice") instead of all staples. */
@@ -332,6 +332,9 @@ function varietyCost(m: Tagged, picked: Tagged[], variety: Variety, spice: boole
   variety.recent.forEach((day, i) => {
     if (day.slugs.includes(m.slug)) {
       if (i === 0) hard += HARD.yesterday;
+      // Two days ago is a hard cost too: kettlebell swings came back after one day off
+      // (Rob, Dec 3 2026). Three days ago stays soft.
+      else if (i === 1) hard += HARD.twoDaysAgo;
       else soft += SOFT.recentSlug;
     } else if (day.families.includes(family)) {
       if (i === 0) hard += HARD.yesterdayFamily;
@@ -342,6 +345,34 @@ function varietyCost(m: Tagged, picked: Tagged[], variety: Variety, spice: boole
 }
 
 const ACCESSORY = new Set(["curl", "raise", "calves"]);
+
+/** Slow, technical moves that eat the clock in a race against time (4 Turkish get-ups in an
+ *  AMRAP, Dec 3 2026). The Daily 20 uses them only in an EMOM, where each gets its minute. */
+export const SLOW_SKILL = new Set(["kb-turkish-get-up"]);
+/** Light activation work: fine in a circuit or as a warm-up, too light to be one of three
+ *  movements in an advanced 30-20-10 (60 fire hydrants). */
+export const LIGHT_MOVES = new Set(["donkey-kicks", "fire-hydrants", "toe-touches", "frog-pumps", "clamshells"]);
+
+/** Held for time (a plank, "20s"), not counted in reps. */
+function heldForTime(m: Tagged) {
+  if (m.timed) return true;
+  return (["beginner", "intermediate", "advanced"] as Level[]).some((l) => /^\d+\s*s(ec)?$/i.test(String(firstRep(m, l) ?? "").trim()));
+}
+
+/**
+ * Whether a movement belongs in a Daily 20 of this format:
+ * - Turkish get-ups only in an EMOM.
+ * - For Time ladders are rep counts: no carries, holds or timed intervals inside a 30-20-10,
+ *   and no light activation moves.
+ * - AMRAPs don't take carries ("4 KB Farmer Carry" reads as four steps).
+ */
+export function dailyFits(m: Tagged, format: Format) {
+  if (SLOW_SKILL.has(m.slug) && format !== "emom") return false;
+  const carry = (m.move?.pattern ?? m.pattern) === "carry";
+  if (format === "fortime") return !carry && !heldForTime(m) && !LIGHT_MOVES.has(m.slug);
+  if (format === "amrap") return !carry;
+  return true;
+}
 
 function pickRandom<T>(arr: T[], rng: () => number) {
   return arr[Math.floor(rng() * arr.length)];
@@ -542,8 +573,15 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   // v2 and the Daily 20 only; older links keep their workouts. Falls back if it leaves too few.
   const maxRun = maxRunMeters(format, minutes);
   const sized = basePool.filter((m) => runEquivalentMeters(m, opts.level) <= maxRun);
-  const pool = byPattern && sized.length >= 2 ? sized : basePool;
-  const row = (m: Tagged, reps: string): GeneratedRow => ({ movement: m.name, slug: m.slug, reps, tip: m.tip });
+  const sizedPool = byPattern && sized.length >= 2 ? sized : basePool;
+  // The Daily 20's programming rules (Rob, Dec 3 2026: "poor programming promoted each day
+  // is a bad look"). Daily 20 only, so Builder links keep their workouts.
+  const programmed = variety ? sizedPool.filter((m) => dailyFits(m, format)) : sizedPool;
+  const pool = programmed.length >= 3 ? programmed : sizedPool;
+  // Timed holds stored as plain seconds (side plank 35) read as reps; the Daily 20 and v2
+  // Builder links show them as "35s" (older links keep their text).
+  const shown = (m: Tagged, reps: string) => (byPattern && m.timed && /^\d+$/.test(reps) ? `${reps}s` : reps);
+  const row = (m: Tagged, reps: string): GeneratedRow => ({ movement: m.name, slug: m.slug, reps: shown(m, reps), tip: m.tip });
   const usedEquipment = (picked: Tagged[]) => [...new Set(picked.map((m) => m.eq).filter((e) => e !== "bodyweight"))];
 
   if (format === "emom") {
