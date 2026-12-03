@@ -102,6 +102,7 @@ export async function DailyView({ date }: { date: string }) {
                   ) : null}
                 </span>
                 {r.tip ? <span className="text-sm text-ink-2">{r.tip}</span> : null}
+                {r.scale ? <span className="text-sm text-ink-2"><span className="font-semibold text-ink">Scale:</span> {r.scale}</span> : null}
                 {swap ? (
                   <span className="text-sm text-ink-2">
                     <span className="font-semibold text-ink">No {swap.gear}?</span>{" "}

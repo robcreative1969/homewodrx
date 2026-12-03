@@ -69,9 +69,22 @@ export function LogPanel({
       : row.reduce((sum, c) => sum + (Number(c) || 0), 0),
   );
   const lowestScoring = perMinute?.some((m) => m.scoreBy === "lowest") ?? false;
+  /** For a rep range, a plain word on how today went. Today only; comparisons over time are premium. */
+  const rangeNote = (i: number) => {
+    const r = perMinute?.[i]?.range;
+    const got = (cells[i] ?? []).filter((c) => c.trim()).map(Number);
+    if (!r || !got.length || !touched.has(i)) return null;
+    if (got.some((n) => n < r[0])) return "Scaled today. You kept moving.";
+    if (got.every((n) => n >= r[1])) return "Top of the range. Strong day.";
+    return "In range every minute.";
+  };
   const gridTotal = moveTotals.reduce((a, b) => a + b, 0);
-  const setCell = (i: number, j: number, v: string) =>
+  // Movements whose boxes the person has changed: the range note waits for real numbers.
+  const [touched, setTouched] = useState<Set<number>>(() => new Set());
+  function setCell(i: number, j: number, v: string) {
+    setTouched((t) => (t.has(i) ? t : new Set(t).add(i)));
     setCells((prev) => prev.map((row, a) => (a === i ? row.map((c, b) => (b === j ? v.replace(/\D/g, "").slice(0, 3) : c)) : row)));
+  }
 
   const load = useCallback(async (uid: string) => {
     // A builder workout is the same workout only when its builder link matches (a saved one done again).
@@ -172,6 +185,7 @@ export function LogPanel({
     setRounds("");
     setReps("");
     setCells(startCells());
+    setTouched(new Set());
     setNotes("");
     setDate(localDay());
   }
@@ -259,7 +273,7 @@ export function LogPanel({
                       ? lowestScoring
                         ? "Each box is one 20-second round. Type the reps you got in each. Each movement scores its lowest round, and those add up to your total."
                         : "Each box is one 20-second round. Type the reps you got in each. The total adds itself up."
-                      : "Each box is one minute, filled in with the target. Change any minute where you got fewer (or more). The total adds itself up."}
+                      : "Each box is one minute, filled in with the target (the low end of a range). Change any minute where you got fewer or more. The total adds itself up."}
                   </p>
                   {/* Two movements side by side on a laptop, TV or sideways tablet; one column below that. */}
                   <div className="grid gap-5 big:grid-cols-2 big:gap-x-8 big:gap-y-6">
@@ -269,7 +283,7 @@ export function LogPanel({
                         <span className="font-bold">{m.name}</span>
                         <span className="shrink-0 font-mono text-sm text-ink-2">
                           {m.scoreBy === "lowest" ? `Lowest ${moveTotals[i]}` : moveTotals[i]}
-                          {m.target != null ? ` of ${m.target * m.minutes.length}` : ""}
+                          {m.range ? ` · ${m.range[0]} to ${m.range[1]} a minute` : m.target != null ? ` of ${m.target * m.minutes.length}` : ""}
                         </span>
                       </div>
                       <div className={`grid gap-2 ${tabata ? "grid-cols-4" : "grid-cols-5"}`}>
@@ -287,6 +301,9 @@ export function LogPanel({
                           </label>
                         ))}
                       </div>
+                      {rangeNote(i) ? (
+                        <span className={`text-sm font-semibold ${rangeNote(i)!.startsWith("Scaled") ? "text-ink-2" : "text-accent-text"}`}>{rangeNote(i)}</span>
+                      ) : null}
                     </div>
                   ))}
                   </div>

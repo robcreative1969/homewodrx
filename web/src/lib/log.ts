@@ -280,7 +280,7 @@ export function bestEntryIds(entries: LogEntry[]): Set<string> {
 }
 
 /** An EMOM's minutes, per movement, for logging reps minute by minute. */
-export type MinuteGrid = { name: string; target: number | null; minutes: number[]; unit?: "minute" | "round"; scoreBy?: "lowest" }[];
+export type MinuteGrid = { name: string; target: number | null; minutes: number[]; unit?: "minute" | "round"; scoreBy?: "lowest"; range?: [number, number] }[];
 
 /** Tabata: each movement gets 8 rounds of 20 seconds, one after another. Reps are max effort, so no target. */
 export function tabataGrid(moves: { name: string }[], lowest = false): MinuteGrid | null {
@@ -319,6 +319,9 @@ export function emomGrid(moves: { name: string; reps: string | null | undefined 
     const text = (m.reps ?? "").replace(/^Minute \d+:\s*/i, "").replace(/\s*reps?$/i, "").trim();
     const mins: number[] = [];
     for (let t = i + 1; t <= minutes; t += moves.length) mins.push(t);
+    // A range ("3 to 8"): the boxes start at the low end.
+    const range = text.match(/^(\d+)\s*to\s*(\d+)$/i);
+    if (range) return { name: m.name, target: Number(range[1]), minutes: mins, range: [Number(range[1]), Number(range[2])] as [number, number] };
     return { name: m.name, target: /^\d+$/.test(text) ? Number(text) : null, minutes: mins };
   })
     // A timed hold ("30 sec plank") has no reps to count.

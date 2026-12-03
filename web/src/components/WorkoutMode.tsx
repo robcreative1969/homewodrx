@@ -459,6 +459,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   )}
                 </div>
                 {current.load ? <span className="font-mono text-[15px] text-ink-2 big:text-2xl"><Weight text={current.load} hint={current.name} /></span> : null}
+                {current.scale ? <span className="text-[15px] text-ink-2 big:text-2xl">{current.scale}</span> : null}
                 {current.swap ? <span className="text-[15px] text-ink-2 big:text-2xl">{current.swap}</span> : null}
               </div>
             ) : null}
@@ -482,6 +483,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                           <span className="mr-2.5 font-mono text-accent-text">{r.reps.join("-")}</span>
                           {r.name}
                         </span>
+                        {r.scale ? <span className="text-sm text-ink-2 big:text-xl">{r.scale}</span> : null}
                         {r.swap ? <span className="text-sm text-ink-2 big:text-xl">{r.swap}</span> : null}
                       </span>
                       {r.load ? <span className="font-mono text-[15px] text-ink-2 sm:shrink-0 big:text-2xl"><Weight text={r.load} hint={r.name} /></span> : null}

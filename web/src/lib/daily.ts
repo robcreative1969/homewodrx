@@ -58,7 +58,23 @@ function seededShuffle<T>(arr: T[], rng: () => number) {
 // VARIETY_START on, each day also steers clear of the last few days' movements
 // (dailyPlan.ts).
 
-export type DailyRow = { movement: string; slug?: string; reps: string; tip?: string };
+export type DailyRow = { movement: string; slug?: string; reps: string; tip?: string; scale?: string };
+
+/** From this day, EMOM pull-ups and chin-ups get a rep range instead of one number (Rob, Dec 2 2026). */
+export const PULL_RANGE_START = "2026-12-03";
+const PULL_RANGE = [3, 8] as const;
+
+/**
+ * Pull-ups and chin-ups take strength and skill, so one number is too hard for some and too
+ * easy for others. In an EMOM they get a range, and a line for anyone below the low end.
+ */
+function withPullRange(row: DailyRow, format: string, date: string): DailyRow {
+  if (format !== "emom" || date < PULL_RANGE_START) return row;
+  const kind = /^chin-ups?$/i.test(row.movement) ? "chin-ups" : /^pull-ups?$/i.test(row.movement) ? "pull-ups" : null;
+  if (!kind) return row;
+  const [lo, hi] = PULL_RANGE;
+  return { ...row, reps: `${lo} to ${hi} reps`, scale: `Can't get ${lo}? Jumping ${kind} for the rest.` };
+}
 
 export type Daily20 = {
   date: string;
@@ -135,7 +151,7 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
     formatLabel: workout.formatLabel,
     description: workout.description,
     scoring: workout.scoring,
-    rows: workout.rows.map((r) => ({ movement: r.movement, slug: r.slug, reps: r.reps, tip: r.tip })),
+    rows: workout.rows.map((r) => withPullRange({ movement: r.movement, slug: r.slug, reps: r.reps, tip: r.tip }, workout.format, date)),
     rounds: workout.rounds,
     timeCap: workout.format === "fortime" ? 20 : undefined,
     difficulty: level,

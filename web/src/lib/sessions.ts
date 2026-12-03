@@ -48,6 +48,7 @@ export function sessionFromDaily20(d: Daily20, today: boolean, swaps: (GearSwap 
       name: r.movement,
       reps: repLadder(r.reps.replace(/^Minute \d+:\s*/, "").replace(/\s*reps$/, "")),
       swap: swaps[i] ? `No ${swaps[i].gear}? ${swaps[i].swap}` : undefined,
+      scale: r.scale,
     })),
     backHref: today ? "/daily-wod" : `/daily-wod/${d.date}`,
     scoring: d.scoring,
