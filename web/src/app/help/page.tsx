@@ -85,7 +85,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "How is The Daily 20 picked?",
-    a: "Each day of the week has its own level, focus and format, so a week mixes easier and harder days and different kinds of work. The movements are chosen for that date. A new one starts at midnight US Eastern time.",
+    a: "Each day of the week has its own level, focus and format, so a week mixes easier and harder days and different kinds of work. The movements are chosen for that date. Once a week, one weekend day is a Stations workout. A new one starts at midnight US Eastern time.",
   },
   {
     q: "What is The Daily 10?",
@@ -105,8 +105,8 @@ const QUESTIONS: QA[] = [
     a: "Rx means you did the workout as written, with the listed weights and movements. Scaled means you made it easier with lighter weights, fewer reps or a simpler movement. Each workout page has a Scaling section. The Daily 20 and WOD Builder workouts list no weights, so there you log As written or Modified instead: Modified means you used a no-gear swap, changed a movement or cut reps. More in [Rx vs. Scaled](/blog/rx-vs-scaled-choosing-weights).",
   },
   {
-    q: "What do AMRAP, EMOM, For Time and Tabata mean?",
-    a: "AMRAP: as many rounds as possible before time runs out. EMOM: start a new set every minute, on the minute. For Time: finish the work as fast as you can. Tabata: 20 seconds of work and 10 of rest, for 8 rounds. More in [WOD formats explained](/blog/wod-formats-explained).",
+    q: "What do AMRAP, EMOM, For Time, Tabata and Stations mean?",
+    a: "AMRAP: as many rounds as possible before time runs out. EMOM: start a new set every minute, on the minute. For Time: finish the work as fast as you can. Tabata: 20 seconds of work and 10 of rest, for 8 rounds. Stations: a set time at each station (30 seconds to 1 minute) for as many reps as you can, then the next station on the beep, with a rest between rounds. Your score is total reps. More in [WOD formats explained](/blog/wod-formats-explained).",
   },
   {
     q: "What are Hero WODs?",
@@ -118,7 +118,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "How does workout mode work?",
-    a: "Tap Start Timer on a workout or Start The Daily 20. You get a big clock, each movement in turn and a 3-2-1 countdown. Sound cues mark each new round and rest. Tap the sound button to turn them off.",
+    a: "Tap Start Timer on a workout or Start The Daily 20. You get a big clock, each movement in turn and a 3-2-1 countdown. Sound cues mark each new round and rest. EMOM, Tabata and Stations workouts move to the next movement by themselves. Tap the sound button to turn them off.",
   },
   {
     q: "How does the Stretch Builder work?",
@@ -149,7 +149,11 @@ const ACCOUNT_QUESTIONS: QA[] = [
   },
   {
     q: "How do I log a workout?",
-    a: "Tap Mark as done on any workout, The Daily 20 or a WOD Builder workout, or at the end of workout mode. Your time or reps, Rx or Scaled (As written or Modified for The Daily 20), the date and a note are all optional.",
+    a: "Tap Mark as done on any workout, The Daily 20 or a WOD Builder workout, or at the end of workout mode. Your time or reps, Rx or Scaled (As written or Modified for The Daily 20), the date and a note are all optional. For EMOM, Tabata and Stations workouts you get a box for each minute, round or station, and the total adds itself up. EMOM boxes start at the target reps, so change only the ones you missed.",
+  },
+  {
+    q: "What does a rep range like 3 to 8 mean?",
+    a: "Do as many as you can in that range. The low end counts as the workout as written. If you can't reach it, the scaling line under the movement tells you what to do instead, such as jumping chin-ups for the rest of the set.",
   },
   {
     q: "Can I log a run or a class?",
