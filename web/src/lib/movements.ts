@@ -41,11 +41,13 @@ export const EQUIPMENT_GROUPS: { key: string; label: string; codes: string[] }[]
   { key: "barbell", label: "Barbell", codes: ["barbell"] },
   { key: "dumbbell", label: "Dumbbell", codes: ["dumbbells", "dumbbell"] },
   { key: "kettlebell", label: "Kettlebell", codes: ["kettlebell"] },
+  // Cable machine moves, lat pulldowns included, get their own filter (Rob, Dec 3 2026).
+  { key: "cables", label: "Cables", codes: ["cable", "latpulldown"] },
   { key: "bar-rings", label: "Bar & Rings", codes: ["pullupbar", "rings", "dipbar", "rope"] },
   { key: "balls", label: "Med & Slam Balls", codes: ["slamball", "medicineball"] },
   { key: "bands", label: "Bands", codes: ["resistancebands"] },
   { key: "box-rope", label: "Box & Jump Rope", codes: ["box", "jumprope"] },
-  { key: "machines", label: "Machines", codes: ["machine", "latpulldown", "rower", "airbike", "skierg", "ghd"] },
+  { key: "machines", label: "Machines", codes: ["machine", "rower", "airbike", "skierg", "ghd"] },
   { key: "sled-sandbag", label: "Sled, Sandbag & Ropes", codes: ["sled", "sandbag", "battleropes"] },
 ];
 
@@ -62,7 +64,7 @@ export function legacyMovementFilter(category: string): { area?: string; equipme
   const areas: Record<string, string> = { push: "upper", lower: "lower", core: "core", cardio: "cardio", fullbody: "full" };
   const equipment: Record<string, string> = {
     barbell: "barbell", olympic: "barbell", dumbbell: "dumbbell", kettlebell: "kettlebell",
-    gymnastics: "bar-rings", slamball: "balls", resistancebands: "bands", latpulldown: "machines", machine: "machines",
+    gymnastics: "bar-rings", slamball: "balls", resistancebands: "bands", latpulldown: "cables", cable: "cables", machine: "machines",
   };
   return { area: areas[category], equipment: equipment[category] };
 }

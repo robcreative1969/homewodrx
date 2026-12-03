@@ -89,7 +89,7 @@ export const CONTENT_TYPES: Record<string, ContentType> = {
         { value: "upper", label: "Upper Body" }, { value: "lower", label: "Lower Body" }, { value: "core", label: "Core" },
         { value: "full", label: "Full Body" }, { value: "cardio", label: "Cardio" },
       ], help: "Where the movement works. Used by the Movements page filter." },
-      { key: "equipment_category", label: "Equipment group", kind: "text", help: "Used by the WOD Builder and the Movements equipment filter, e.g. kettlebell, dumbbells, bodyweight" },
+      { key: "equipment_category", label: "Equipment group", kind: "text", help: "Used by the WOD Builder and the Movements equipment filter, e.g. kettlebell, dumbbells, cable, bodyweight" },
       { key: "description", label: "Description", kind: "textarea", rows: 5 },
       { key: "muscles", label: "Muscles (sentence)", kind: "text" },
       { key: "muscle_main", label: "Body map: main muscles", kind: "lines", store: "text[]", help: "Shaded dark on the body map. One per line, from: shoulders, chest, biceps, triceps, forearms, core, upper-back, lats, lower-back, glutes, hip-flexors, quads, hamstrings, calves" },
