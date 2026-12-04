@@ -22,11 +22,16 @@ export async function generateMetadata({ params }: PageProps<"/daily-wod/[date]"
   };
 }
 
-export default async function PastDayPage({ params }: PageProps<"/daily-wod/[date]">) {
+export default async function PastDayPage({ params, searchParams }: PageProps<"/daily-wod/[date]">) {
   const { date } = await params;
   if (!isDateString(date)) notFound();
   const today = todayEastern();
   if (date > today) notFound();
-  if (date === today) redirect("/daily-wod");
+  if (date === today) {
+    // Keep tracking tags (utm_*) when a dated link is opened on its own day.
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(await searchParams)) if (k.startsWith("utm_") && typeof v === "string") q.set(k, v);
+    redirect(q.size ? `/daily-wod?${q}` : "/daily-wod");
+  }
   return <DailyView date={date} />;
 }
