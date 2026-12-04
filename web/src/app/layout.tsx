@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s | HomeWODRx",
   },
   description:
-    "The training platform for functional fitness athletes, at the box, the health club, or at home.",
+    "The training platform for functional fitness athletes, at the box, the health club, at home or on the go.",
   metadataBase: new URL("https://homewodrx.com"),
   // og:type and og:site_name for every page; detail pages add their own og:url (= canonical).
   openGraph: { type: "website", siteName: "HomeWODRx", images: [OG_IMAGE] },

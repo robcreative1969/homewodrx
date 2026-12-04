@@ -8,7 +8,7 @@ type Section = { id: string; title: string; items: Item[] };
 
 export const metadata: Metadata = {
   title: "Gear",
-  description: "Hand-picked equipment, apparel, supplements and recovery gear for training at the box, the health club, or at home.",
+  description: "Hand-picked equipment, apparel, supplements and recovery gear for training at the box, the health club, at home or on the go.",
   alternates: { canonical: "https://homewodrx.com/shop" },
 };
 

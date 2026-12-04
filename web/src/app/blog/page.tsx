@@ -6,7 +6,7 @@ import { formatDate, listPosts } from "@/lib/blog";
 
 export const metadata: Metadata = {
   title: "Blog",
-  description: "WOD guides, scaling strategies, home gym builds and training advice for athletes who train at the box, the health club, or at home.",
+  description: "WOD guides, scaling strategies, home gym builds and training advice for athletes who train at the box, the health club, at home or on the go.",
   alternates: { canonical: "https://homewodrx.com/blog" },
 };
 
