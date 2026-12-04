@@ -32,7 +32,7 @@ export default async function StretchesPage({ searchParams }: PageProps<"/stretc
         </p>
       </div>
 
-      <PageBanner name="stretches" focus="50% 45%" alt="A man doing a seated hamstring stretch on a mat in his living room" />
+      <PageBanner name="stretches" focus="50% 45%" alt="A woman doing a low lunge stretch on a mat in her living room" />
 
       <nav aria-label="Focus areas" className="-mx-4 overflow-x-auto px-4">
         <ul className="m-0 flex w-max list-none gap-2 p-0">

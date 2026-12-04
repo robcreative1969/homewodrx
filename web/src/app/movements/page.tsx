@@ -85,7 +85,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
         </p>
       </div>
 
-      <PageBanner name="movements" focus="50% 30%" alt="A man doing a kettlebell goblet squat in a home garage gym" />
+      <PageBanner name="movements" focus="50% 35%" alt="A woman catching a barbell clean in her garage gym" />
 
       <div className="flex flex-col gap-3">
         <nav aria-label="Body area" className="flex flex-col gap-1.5">
