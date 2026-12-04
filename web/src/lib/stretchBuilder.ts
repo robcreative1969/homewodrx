@@ -2,8 +2,12 @@ import { seededRng } from "@/lib/generator";
 import type { StretchStep } from "@/lib/stretchSession";
 
 // The Stretch Builder. Like the WOD Builder, a built routine lives in its link:
-// /stretchbuilder?focus=hips,back&type=static,yoga&lvl=i&t=10&seed=123456
+// /stretchbuilder?focus=hips,back&type=static,yoga&lvl=i&t=10&seed=123456&v=2
 // The same stretches, choices and seed always give the same routine.
+// Links without v=2 were made before the Dec 2026 stretch additions; they build from the
+// stretches that existed then, so a shared link keeps opening the same routine.
+export const STRETCH_POOL_V1_BEFORE = "2026-12-01T00:00:00Z";
+export const STRETCH_LINK_VERSION = 2;
 
 export const STRETCH_FOCUSES = [
   { code: "full", label: "Full Body" },
@@ -42,6 +46,8 @@ export type StretchBuilderParams = {
   level: StretchLevel;
   minutes: number;
   seed: number | null;
+  /** 1 for links made before v=2 existed; new links are always the current version. */
+  version: number;
 };
 
 /** The fields the builder needs from each stretch. */
@@ -56,6 +62,7 @@ export type PoolStretch = {
   hold_intermediate: number | null;
   hold_advanced: number | null;
   tip: string | null;
+  created_at?: string | null;
 };
 
 type Search = Record<string, string | string[] | undefined>;
@@ -79,7 +86,10 @@ export function parseStretchParams(sp: Search): StretchBuilderParams | null {
   const minutes = (STRETCH_MINUTES as readonly number[]).includes(t) ? t : 10;
   const seedRaw = Number(first(sp.seed));
   const seed = Number.isInteger(seedRaw) && seedRaw > 0 ? seedRaw : null;
-  return { focus, types, level, minutes, seed };
+  const v = Number(first(sp.v));
+  // A link without a seed gets a new one (and the current version) when it's built.
+  const version = seed ? (Number.isInteger(v) && v >= 2 ? v : 1) : STRETCH_LINK_VERSION;
+  return { focus, types, level, minutes, seed, version };
 }
 
 export function stretchQuery(p: StretchBuilderParams, seed: number | null = p.seed) {
@@ -89,6 +99,7 @@ export function stretchQuery(p: StretchBuilderParams, seed: number | null = p.se
   q.set("lvl", p.level);
   q.set("t", String(p.minutes));
   if (seed) q.set("seed", String(seed));
+  if (seed && (seed !== p.seed || p.version >= 2)) q.set("v", String(seed !== p.seed ? STRETCH_LINK_VERSION : p.version));
   return q.toString().replace(/%2C/g, ",");
 }
 
@@ -131,7 +142,8 @@ export type BuiltStretchRoutine = {
 export function buildStretchRoutine(all: PoolStretch[], p: StretchBuilderParams, seed: number): BuiltStretchRoutine | null {
   const rng = seededRng(seed);
   const wide = p.focus.includes("full");
-  const usable = all.filter(
+  const pool = p.version >= 2 ? all : all.filter((s) => !s.created_at || s.created_at < STRETCH_POOL_V1_BEFORE);
+  const usable = pool.filter(
     (s) => s.modality && p.types.includes(s.modality) && (!s.level?.length || s.level.includes(p.level)),
   );
   const matches = (s: PoolStretch) => wide || (s.focus ?? []).some((f) => p.focus.includes(f));

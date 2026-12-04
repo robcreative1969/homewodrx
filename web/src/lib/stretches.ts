@@ -112,7 +112,7 @@ export async function routinesWithStretch(slug: string) {
 export const loadStretchPool = cache(async () => {
   const { data, error } = await publicClient()
     .from("stretches")
-    .select("name,slug,modality,focus,level,sides,hold_beginner,hold_intermediate,hold_advanced,tip")
+    .select("name,slug,modality,focus,level,sides,hold_beginner,hold_intermediate,hold_advanced,tip,created_at")
     .order("name");
   if (error) throw new Error(`Could not load stretches: ${error.message}`);
   return (data ?? []) as PoolStretch[];

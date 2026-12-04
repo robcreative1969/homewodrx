@@ -209,10 +209,12 @@ const THEMES: Record<number, { focus: string[]; label: string }> = {
 export const getDaily10 = cache(async (date: string): Promise<Daily10 | null> => {
   const { data, error } = await publicClient()
     .from("stretches")
-    .select("name, slug, focus, sides, hold_intermediate, tip")
+    .select("name, slug, focus, sides, hold_intermediate, tip, created_at")
     .order("name");
   if (error) throw new Error(`Could not load stretches: ${error.message}`);
-  const stretches = data ?? [];
+  // A stretch joins the Daily 10 the day after it's added, so earlier days never change.
+  const dayStart = `${date}T00:00:00-05:00`;
+  const stretches = (data ?? []).filter((s) => !s.created_at || new Date(s.created_at) < new Date(dayStart));
   if (!stretches.length) return null;
 
   const theme = THEMES[dayOfWeek(date)] ?? THEMES[0];
