@@ -24,7 +24,7 @@ export default async function HistoryPage() {
   if (error) ({ data, error } = await read(LOG_COLUMNS));
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8">
+    <div className="mx-auto flex w-full max-w-xl md:max-w-3xl lg:max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <div>
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">History</h1>
         <p className="m-0 text-ink-2">Every workout and activity you&apos;ve logged.</p>

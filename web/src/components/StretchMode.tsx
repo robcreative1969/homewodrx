@@ -211,7 +211,8 @@ export function StretchMode({ session }: { session: StretchSession }) {
 
   return (
     <div className="workout-mode fixed inset-0 z-50 flex flex-col overflow-y-auto bg-ground text-ink">
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
+      {/* Laptops, TVs and sideways tablets get a wider screen and bigger type, readable from the mat. */}
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 pt-4 pb-[max(24px,env(safe-area-inset-bottom))] big:max-w-5xl big:gap-6 big:px-8">
         <div className="flex items-center justify-between">
           <Link href={session.backHref} aria-label="Close stretch mode" className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-ink">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -219,7 +220,7 @@ export function StretchMode({ session }: { session: StretchSession }) {
             </svg>
           </Link>
           <div className="flex flex-col items-center text-center">
-            <span className="text-lg font-extrabold">{session.name}</span>
+            <span className="text-lg font-extrabold big:text-2xl">{session.name}</span>
             <span className="text-[13px] text-ink-3">{session.subtitle}</span>
           </div>
           <button
@@ -238,9 +239,9 @@ export function StretchMode({ session }: { session: StretchSession }) {
 
         {status === "ready" ? (
           <div className="flex flex-1 flex-col gap-4">
-            <ol className="m-0 flex list-none flex-col gap-0 rounded-[20px] bg-surface p-5">
+            <ol className="m-0 flex list-none flex-col gap-0 rounded-[20px] bg-surface p-5 big:grid big:grid-cols-2 big:gap-x-8">
               {steps.map((s, i) => (
-                <li key={`${s.name}-${i}`} className="flex gap-3 border-t border-line py-2 first:border-t-0">
+                <li key={`${s.name}-${i}`} className="flex gap-3 border-t border-line py-2 first:border-t-0 big:[&:nth-child(2)]:border-t-0 big:text-lg">
                   <span className="w-5 shrink-0 font-mono font-bold text-accent-text">{i + 1}</span>
                   <span className="flex min-w-0 flex-col">
                     <span className="font-bold">{s.name}</span>
@@ -249,10 +250,10 @@ export function StretchMode({ session }: { session: StretchSession }) {
                 </li>
               ))}
             </ol>
-            <p className="m-0 text-center text-sm text-ink-2">
+            <p className="m-0 text-center text-sm text-ink-2 big:text-lg">
               You get {SETUP} seconds to get into each stretch. Timed holds move on by themselves; for reps, tap Done when you&apos;ve finished.
             </p>
-            <button type="button" onClick={start} className="mt-auto h-16 rounded-2xl bg-accent text-lg font-bold text-accent-ink">
+            <button type="button" onClick={start} className="mt-auto h-16 rounded-2xl bg-accent text-lg font-bold text-accent-ink big:mx-auto big:h-20 big:w-full big:max-w-md big:text-2xl">
               Start
             </button>
           </div>
@@ -268,13 +269,13 @@ export function StretchMode({ session }: { session: StretchSession }) {
         ) : (
           <>
             <div className="flex flex-col items-center gap-1 pt-3" aria-live="polite">
-              <span className="text-center text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase">
+              <span className="text-center text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase big:text-lg">
                 {status === "countdown" ? "Get ready" : status === "paused" ? "Paused" : label}
               </span>
-              <span className="font-mono text-[88px] leading-none font-extrabold tracking-[-3px] sm:text-[112px]">
+              <span className="font-mono text-[88px] leading-none font-extrabold tracking-[-3px] sm:text-[112px] big:text-[min(16vw,22vh)]">
                 {status === "countdown" ? countdown : bigValue}
               </span>
-              <span className="mt-1 text-sm text-ink-2">
+              <span className="mt-1 text-sm text-ink-2 big:text-xl">
                 Stretch {(current?.step ?? 0) + 1} of {steps.length}
                 {current?.seconds === null ? "" : ` · ${clock(total)} total`}
               </span>
@@ -286,26 +287,26 @@ export function StretchMode({ session }: { session: StretchSession }) {
                   {current?.kind === "setup" ? "Next up" : "Now"}
                   {sideLabel && current?.kind !== "setup" ? ` · ${sideLabel}` : ""}
                 </span>
-                <span className="text-[28px] leading-tight font-extrabold">{step.name}</span>
-                <span className="font-mono text-[15px] text-ink-2">{step.dose}</span>
-                {step.tip ? <span className="text-[15px] text-ink-2">{step.tip}</span> : null}
+                <span className="text-[28px] leading-tight font-extrabold big:text-[min(4.5vw,7vh)]">{step.name}</span>
+                <span className="font-mono text-[15px] text-ink-2 big:text-2xl">{step.dose}</span>
+                {step.tip ? <span className="text-[15px] text-ink-2 big:text-xl">{step.tip}</span> : null}
               </div>
             ) : null}
 
             {nextStep ? (
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3.5">
-                <span className="text-sm text-ink-3">Then</span>
-                <span className="text-right font-bold">{nextStep.name}</span>
+                <span className="text-sm text-ink-3 big:text-lg">Then</span>
+                <span className="text-right font-bold big:text-xl">{nextStep.name}</span>
               </div>
             ) : null}
 
-            <div className="mt-auto flex flex-col gap-2.5">
+            <div className="mt-auto flex flex-col gap-2.5 big:mx-auto big:w-full big:max-w-2xl">
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={pause}
                   disabled={status === "countdown"}
-                  className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-surface text-lg font-bold text-ink disabled:opacity-50"
+                  className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-surface text-lg font-bold text-ink disabled:opacity-50 big:h-20 big:text-2xl"
                 >
                   {status === "paused" ? "Resume" : "Pause"}
                 </button>
@@ -313,7 +314,7 @@ export function StretchMode({ session }: { session: StretchSession }) {
                   type="button"
                   onClick={() => advance(performance.now())}
                   disabled={status !== "running"}
-                  className="h-16 rounded-2xl bg-accent text-lg font-bold text-accent-ink disabled:opacity-50"
+                  className="h-16 rounded-2xl bg-accent text-lg font-bold text-accent-ink disabled:opacity-50 big:h-20 big:text-2xl"
                 >
                   {current?.kind === "manual" ? "Done, next" : "Skip"}
                 </button>
@@ -322,7 +323,7 @@ export function StretchMode({ session }: { session: StretchSession }) {
                 type="button"
                 onClick={finish}
                 disabled={status === "countdown"}
-                className="h-12 rounded-[14px] border border-line bg-transparent font-semibold text-ink disabled:opacity-50"
+                className="h-12 rounded-[14px] border border-line bg-transparent font-semibold text-ink disabled:opacity-50 big:h-14 big:text-lg"
               >
                 Finish
               </button>

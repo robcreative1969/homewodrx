@@ -31,7 +31,11 @@ const H = 140; // px for 7 days
 export function WeeklyChart({ weeks, onPickWeek }: { weeks: WeekActivity[]; onPickWeek: (monday: string) => void }) {
   const [active, setActive] = useState<number | null>(null);
   const totals = weeks.map((w) => w.workoutDays + w.activityDays);
-  const avg = totals.reduce((a, b) => a + b, 0) / weeks.length;
+  // Average only the weeks since the first one with anything logged, so weeks before
+  // someone joined don't drag it down (3 days in your first week reads 3.0, not 0.3).
+  const started = totals.findIndex((t) => t > 0);
+  const span = started < 0 ? 0 : weeks.length - started;
+  const avg = span ? totals.reduce((a, b) => a + b, 0) / span : 0;
   const hasActivities = weeks.some((w) => w.activityDays > 0);
   const last = weeks.length - 1;
   const shown = active ?? last;
@@ -44,7 +48,9 @@ export function WeeklyChart({ weeks, onPickWeek }: { weeks: WeekActivity[]; onPi
     >
       <div className="flex items-baseline gap-2">
         <span className="font-mono text-[28px] leading-none font-extrabold">{avg.toFixed(1)}</span>
-        <span className="text-sm text-ink-2">days a week on average</span>
+        <span className="text-sm text-ink-2">
+          {span === 1 ? "days so far in your first week" : span > 0 && span < weeks.length ? "days a week on average since you started" : "days a week on average"}
+        </span>
       </div>
 
       {/* The bar being pointed at (or this week) in words, so values never need a label on every bar. */}

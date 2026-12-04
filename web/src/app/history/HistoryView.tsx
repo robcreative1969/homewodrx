@@ -103,7 +103,9 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   }
 
   return (
-    <>
+    // Phones and tablets: one column. Laptops and up: stats on the left, your log on the right.
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-4">
       <Card title="Consistency" labelledBy="consistency">
         <div className="flex items-end justify-between gap-4">
           <div className="flex flex-col">
@@ -188,6 +190,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
           })}
         </div>
       </Card>
+      </div>
 
       {days.length ? (
         <section aria-labelledby="log-list" className="flex flex-col gap-3">
@@ -250,6 +253,6 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
           <Link href="/daily-wod" className={secondaryButton}>Go to The Daily 20</Link>
         </Card>
       )}
-    </>
+    </div>
   );
 }

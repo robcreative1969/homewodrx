@@ -33,7 +33,7 @@ export default async function AccomplishmentsPage() {
   const anyEarned = shown.some((c) => challengeProgress(c, entries).earned.length > 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8 md:max-w-3xl">
       <div>
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">Accomplishments</h1>
         <p className="m-0 text-ink-2">Badges you&apos;ve earned in HomeWODRx challenges.</p>
@@ -60,11 +60,11 @@ export default async function AccomplishmentsPage() {
             labelledBy={`ch-${c.slug}`}
             aside={<span className="font-mono text-[13px] text-ink-2">{p.count} done</span>}
           >
-            <ul className="m-0 flex list-none flex-col p-0">
+            <ul className="m-0 flex list-none flex-col p-0 md:grid md:grid-cols-3 md:gap-4">
               {c.tiers.map((t) => {
                 const earned = p.count >= t.count;
                 return (
-                  <li key={t.count} className="flex items-center gap-4 border-t border-divider py-3 first:border-t-0 first:pt-0">
+                  <li key={t.count} className="flex items-center gap-4 border-t border-divider py-3 first:border-t-0 first:pt-0 md:border-t-0 md:py-0">
                     <BadgeMark count={t.count} tag={c.badgeTag} earned={earned} />
                     <span className="flex flex-col">
                       <span className="font-bold">{t.name}</span>

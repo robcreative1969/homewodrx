@@ -25,12 +25,14 @@ export default async function MePage() {
   const notifications = ((notifRow?.notifications ?? {}) as Record<string, boolean>);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8 md:max-w-3xl lg:max-w-5xl">
       <div>
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight break-words">{username ? `Hi, ${username}` : "Me"}</h1>
         <p className="m-0 text-ink-2 break-words">Signed in as {user.email}</p>
       </div>
 
+      {/* One column on phones; the three links side by side on tablets and up. */}
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-3">
       <Link href="/history" className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-surface px-[18px] text-[17px] font-bold text-ink no-underline">
         Your history
         <span aria-hidden="true" className="text-ink-2">›</span>
@@ -43,6 +45,11 @@ export default async function MePage() {
         Accomplishments
         <span aria-hidden="true" className="text-ink-2">›</span>
       </Link>
+      </div>
+
+      {/* Settings: two columns on laptops, one below that. */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-4">
 
       <Card title="Your gear" labelledBy="gear">
         <p className="m-0 text-[15px] text-ink-2">The WOD Builder starts with this ticked.</p>
@@ -53,6 +60,8 @@ export default async function MePage() {
         <UnitsForm userId={user.id} weight={prefs.weightUnit} distance={prefs.distanceUnit} />
       </Card>
 
+      </div>
+      <div className="flex flex-col gap-4">
       <Card title="Emails" labelledBy="me-emails">
         <EmailsForm userId={user.id} notifications={notifications} />
       </Card>
@@ -66,10 +75,14 @@ export default async function MePage() {
         <p className="m-0 text-[15px] text-ink-2">Add a password if you&apos;d rather log in with one. An emailed code always works too.</p>
         <NewPasswordForm button="Save password" />
       </Card>
+      </div>
+      </div>
 
+      <div className="flex flex-col gap-4 md:max-w-sm">
       <SignOutButton className={secondaryButton} />
 
       <DeleteAccount userId={user.id} />
+      </div>
     </div>
   );
 }

@@ -52,7 +52,7 @@ export default async function ChallengePage() {
   for (let d = c.first; d <= c.last; d = addDays(d, 1)) cells.push(d);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8 md:max-w-3xl lg:max-w-5xl">
       <div>
         <h1 className="m-0 text-[32px] leading-tight font-extrabold tracking-tight">{c.title}</h1>
         <p className="m-0 text-ink-2">
@@ -61,6 +61,9 @@ export default async function ChallengePage() {
         </p>
       </div>
 
+      {/* Phones and tablets: one column. Laptops: progress and calendar left, badges and rules right. */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-4">
       {user ? (
         <Card title="Your progress" labelledBy="progress">
           <div className="flex items-end justify-between gap-4">
@@ -133,6 +136,8 @@ export default async function ChallengePage() {
         </p>
       </Card>
 
+      </div>
+      <div className="flex flex-col gap-4">
       <Card title="Badges" labelledBy="badges">
         <ul className="m-0 flex list-none flex-col p-0">
           {c.tiers.map((t) => {
@@ -165,6 +170,8 @@ export default async function ChallengePage() {
       <Link href="/daily-wod" className={primaryButton}>
         {started && !ended ? "Do today's Daily 20" : "Go to The Daily 20"}
       </Link>
+      </div>
+      </div>
     </div>
   );
 }
