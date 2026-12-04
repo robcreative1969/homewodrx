@@ -33,6 +33,8 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "HomeWODRx", images: [OG_IMAGE] },
   // The rebuild stays out of search results until it replaces the live site.
   robots: isIndexable() ? undefined : { index: false, follow: false },
+  // Saved to the iPhone home screen, it opens full screen like an app (see manifest.ts).
+  appleWebApp: { capable: true, title: "HomeWODRx", statusBarStyle: "black" },
   // Pinterest website claim (2026-11-21).
   other: { "p:domain_verify": "b7ab8049fdcd74c19a98ce90dc31c2b1" },
 };
