@@ -73,7 +73,7 @@ export async function DailyView({ date }: { date: string }) {
         </Link>
       </nav>
 
-      <PageBanner name="daily-20" focus="50% 5%" alt="A man jumping rope on his backyard patio at sunrise" />
+      <PageBanner name="daily-20-wide" focus="50% 57%" alt="A man jumping rope on his backyard patio at sunrise" />
       <p className="m-0 text-[15px] text-ink-2">
         A new, free workout and stretch routine every day.
       </p>
