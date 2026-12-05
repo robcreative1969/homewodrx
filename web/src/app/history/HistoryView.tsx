@@ -18,7 +18,7 @@ import {
   weeklyActivity,
   type LogEntry,
 } from "@/lib/log";
-import { ActivityForm } from "./ActivityForm";
+import { ActivityDialog } from "./ActivityDialog";
 import { WeeklyChart } from "./WeeklyChart";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
@@ -110,19 +110,18 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4">
       {/* The main thing people come here to do, so it comes first. */}
       <div className="order-1 lg:order-first lg:col-span-2 lg:w-full lg:max-w-md">
+        <button type="button" onClick={() => setLogging(true)} className={secondaryButton}>
+          Log an activity
+        </button>
         {logging ? (
-          <ActivityForm
+          <ActivityDialog
             onDone={() => {
               setLogging(false);
               router.refresh();
             }}
-            onCancel={() => setLogging(false)}
+            onClose={() => setLogging(false)}
           />
-        ) : (
-          <button type="button" onClick={() => setLogging(true)} className={secondaryButton}>
-            Log an activity
-          </button>
-        )}
+        ) : null}
       </div>
 
       <div className="contents lg:flex lg:flex-col lg:gap-4">
