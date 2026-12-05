@@ -23,6 +23,7 @@ import {
   scoreTargets,
 } from "@/lib/workouts";
 import { youtubeId } from "@/lib/youtube";
+import { extrasFor } from "@/lib/workoutExtras";
 
 // Pages are built ahead of time and refreshed hourly; new workouts render on first visit.
 export const revalidate = 3600;
@@ -38,7 +39,9 @@ export async function generateMetadata({ params }: PageProps<"/workouts/[slug]">
   const w = await getWorkout(slug);
   if (!w) return {};
   const title = w.scheme ? `${w.name}: ${w.scheme}` : `${w.name} workout`;
-  const description = (w.description ?? "").slice(0, 155);
+  // Cut at a word, not mid-word, when the description runs past what Google shows.
+  const full = (w.description ?? "").trim();
+  const description = full.length <= 155 ? full : `${full.slice(0, 155).replace(/\s+\S*$/, "")}…`;
   return {
     title,
     description,
@@ -66,7 +69,9 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
   const targets = scoreTargets(w.scoring_notes);
   const tiers = targets?.kind === "time" ? targets.tiers : [];
   const instruction = scoreInstruction(w.scoring_notes);
-  const cues = (w.coaching_tips ?? []).filter((c) => !SCORE_TALK.test(c));
+  const extras = extrasFor(w.slug);
+  const cues = extras?.cues ?? (w.coaching_tips ?? []).filter((c) => !SCORE_TALK.test(c));
+  const faqs = extras?.faqs ?? w.faqs ?? [];
   const related = relatedWorkouts(w, all);
   const catParam = categoryParam(w.category);
   // Reps that just repeat the scheme ("21 – 15 – 9" under "21-15-9 For Time") are shown once.
@@ -172,6 +177,19 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
         </Card>
       ) : null}
 
+      {extras?.pacing?.length ? (
+        <Card title="Pacing plan" labelledBy="pacing-plan">
+          <dl className="m-0 flex flex-col text-[15px]">
+            {extras.pacing.map((p) => (
+              <div key={p.goal} className="flex flex-col gap-0.5 border-t border-divider py-2.5 first:border-t-0 first:pt-0">
+                <dt className="font-mono text-sm font-bold">{p.goal}</dt>
+                <dd className="m-0">{p.plan}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      ) : null}
+
       <LogPanel
         target={{ source: "library", slug: w.slug, title: w.name, score: scoreKindFor(libMode) }}
         grid={
@@ -184,6 +202,25 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
       {w.scaling_notes ? (
         <Card title="Scaling" labelledBy="scaling">
           <p className="m-0 text-[15px]"><Weight text={w.scaling_notes} /></p>
+        </Card>
+      ) : null}
+
+      {extras?.swaps?.length ? (
+        <Card title="Gear swaps" labelledBy="gear-swaps">
+          {extras.swapsIntro ? <p className="m-0 text-[15px] text-ink-2">{extras.swapsIntro}</p> : null}
+          <ul className="m-0 flex list-none flex-col p-0 text-[15px]">
+            {extras.swaps.map((sw) => (
+              <li key={`${sw.from}-${sw.to}`} className="flex flex-wrap items-baseline gap-x-1.5 border-t border-divider py-2.5">
+                <span className="text-ink-2">{sw.from} →</span>
+                {sw.slug ? (
+                  <Link href={`/movements/${sw.slug}`} className="font-bold text-ink">{sw.to}</Link>
+                ) : (
+                  <span className="font-bold">{sw.to}</span>
+                )}
+                {sw.note ? <span className="font-mono text-sm text-ink-2"><Weight text={sw.note} /></span> : null}
+              </li>
+            ))}
+          </ul>
         </Card>
       ) : null}
 
@@ -204,10 +241,10 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
         </section>
       ) : null}
 
-      {w.faqs?.length ? (
+      {faqs.length ? (
         <Card title="Questions" labelledBy="faq">
           <div className="flex flex-col">
-            {w.faqs.map((f) => (
+            {faqs.map((f) => (
               <details key={f.question} className="border-t border-divider py-3">
                 <summary className="cursor-pointer font-semibold">{f.question}</summary>
                 <p className="m-0 mt-2 text-[15px] text-ink-2"><Weight text={f.answer} /></p>

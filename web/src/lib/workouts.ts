@@ -121,18 +121,44 @@ export function scoreInstruction(notes: string | null): string | null {
 }
 
 /** Up to four workouts in the same category that share a movement, then any in it. */
+/** One key per movement, so "Thrusters", "Barbell Thrusters" and "Thruster" match. */
+function movementKey(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/\(.*?\)/g, "")
+    .replace(/\b(barbell|bb|rx|strict|kipping)\b/g, "")
+    .replace(/[^a-z]/g, "")
+    .replace(/e?s$/, "");
+}
+
+/**
+ * Workouts most like this one. Shared movements count most, and rare ones count more
+ * than common ones: sharing Thrusters says more than sharing Pull-Ups, which half the
+ * library has. The same rep scheme (21-15-9) and the same category add a little.
+ */
 export function relatedWorkouts(
   workout: BenchmarkWorkout,
   all: Awaited<ReturnType<typeof listWorkouts>>,
 ) {
-  const names = new Set((workout.movements ?? []).map((m) => m.name.toLowerCase()));
-  const others = all.filter((w) => w.slug !== workout.slug);
-  const shares = (w: (typeof all)[number]) =>
-    (w.movements ?? []).some((m) => names.has(m.name.toLowerCase()));
-  const ranked = [
-    ...others.filter((w) => shares(w) && w.category === workout.category),
-    ...others.filter((w) => shares(w) && w.category !== workout.category),
-    ...others.filter((w) => !shares(w) && w.category === workout.category),
-  ];
-  return ranked.slice(0, 4);
+  const keysOf = (w: { movements: WorkoutMovement[] | null }) =>
+    new Set((w.movements ?? []).map((m) => movementKey(m.name)).filter(Boolean));
+  const counts = new Map<string, number>();
+  for (const w of all) for (const k of keysOf(w)) counts.set(k, (counts.get(k) ?? 0) + 1);
+  const mine = keysOf(workout);
+  const digits = (s: string | null) => (s ?? "").match(/\d+/g)?.join("-") ?? "";
+  const myScheme = digits(workout.scheme);
+
+  const scored = all
+    .filter((w) => w.slug !== workout.slug)
+    .map((w) => {
+      let score = 0;
+      for (const k of keysOf(w)) if (mine.has(k)) score += Math.log(all.length / (counts.get(k) ?? 1));
+      if (score === 0) return { w, score };
+      if (myScheme.includes("-") && digits(w.scheme) === myScheme) score += 1;
+      if (w.category === workout.category) score += 0.5;
+      return { w, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.w.name.localeCompare(b.w.name));
+  return scored.slice(0, 4).map((x) => x.w);
 }

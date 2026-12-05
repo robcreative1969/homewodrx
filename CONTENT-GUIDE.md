@@ -72,8 +72,10 @@ Each fact appears in one section only. Other sections link to it instead of repe
 | 1 | Header | Name, category, format, level, **Typical time**, equipment | |
 | 2 | The workout | Reps and Rx weights (shown once, inline: "95 lb / 65 lb") | |
 | 3 | **Score** | How to score, and the only set of time or rep targets | |
-| 4 | Scaling | Lighter weights, swaps, fewer reps | Score targets |
-| 5 | Coaching cues | Technique and pacing | Score targets, scaling |
+| 3a | Pacing plan (top workouts) | How to split the reps for each Score goal, at most 3 lines | New targets that disagree with Score |
+| 4 | Scaling | Lighter weights, fewer reps, easier versions | Score targets |
+| 4a | Gear swaps (top workouts) | One line per swap when a piece of gear isn't there today, linked to the movement | Lighter-weight scaling (that's Scaling) |
+| 5 | Coaching cues | Technique (pacing moves to the Pacing plan where there is one) | Score targets, scaling |
 | 6 | Warm-Up / Cool-Down | Moves that use only the workout's equipment | |
 | 7 | About | Story and history | Scoring (today it repeats the Score text) |
 | 8 | FAQ | Built from the sections above, so it can never disagree with them | New numbers |
@@ -86,6 +88,10 @@ Specific changes:
   in the workout.
 - Warm-ups today are the same four dumbbell and band moves on every workout, even
   ones that only need a pull-up bar. They should match the equipment and the workout.
+
+Pacing plan, Gear swaps and the rewritten cues and FAQs for the most-searched workouts live in
+`web/src/lib/workoutExtras.ts` (Dec 2026). FAQs there answer real searches ("Can I do Fran
+without a barbell?") and point to the section that holds the fact.
 
 ### Other pages
 
