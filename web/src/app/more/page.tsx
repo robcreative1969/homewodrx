@@ -13,7 +13,7 @@ const SECTIONS = [
   { href: "/blog", label: "Blog", note: "Strategy, scaling and training at home", img: "/images/blog/case-for-logging-workouts.jpg" },
   { href: "/shop", label: "Gear", note: "Equipment we recommend", img: "/images/banners/gear.jpg" },
   { href: "/stretchbuilder", label: "Stretch Builder", note: "A routine for the time you have", img: "/images/banners/stretch-routines.jpg" },
-  { href: "/timer", label: "WOD Timer", note: "AMRAP, EMOM, For Time and Tabata", img: "/images/home/row-club.jpg", focus: "50% 5%" },
+  { href: "/timer", label: "WOD Timer", note: "AMRAP, EMOM, For Time, Tabata and intervals", img: "/images/home/row-club.jpg", focus: "50% 5%" },
 ];
 
 const LINKS = [

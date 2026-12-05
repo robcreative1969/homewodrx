@@ -336,9 +336,10 @@ export function WorkoutMode({ session }: { session: Session }) {
       const st = Math.floor(within / stationSecs);
       current = rows[st];
       upNext = rows[st + 1] ?? (roundIdx < stationRounds - 1 ? rows[0] : undefined);
-      clockLabel = `Station ${st + 1} of ${rows.length} · round ${roundIdx + 1} of ${stationRounds}`;
+      // One station is a plain interval timer (/timer/interval): talk about work, not stations.
+      clockLabel = rows.length === 1 ? `Work · round ${roundIdx + 1} of ${stationRounds}` : `Station ${st + 1} of ${rows.length} · round ${roundIdx + 1} of ${stationRounds}`;
       clockValue = clock(stationSecs - (within - st * stationSecs));
-      if (!rows[st + 1]) phaseNote = roundIdx < stationRounds - 1 ? `Then rest ${clock(stationRest)}` : "Last station";
+      if (!rows[st + 1]) phaseNote = roundIdx < stationRounds - 1 ? (stationRest ? `Then rest ${clock(stationRest)}` : null) : rows.length === 1 ? "Last round" : "Last station";
     } else {
       // Resting: no "Now" card, just what's first when the next round starts.
       current = undefined;
@@ -530,7 +531,9 @@ export function WorkoutMode({ session }: { session: Session }) {
                   {mode === "amrap" && `As many rounds as possible in ${session.minutes} minutes. Tap Next as you finish each movement.`}
                   {mode === "emom" && `Every minute on the minute for ${session.minutes} minutes. The screen moves on by itself.`}
                   {mode === "tabata" && "20 seconds of work, 10 seconds of rest, 8 rounds per movement."}
-                  {mode === "stations" &&
+                  {mode === "stations" && rows.length === 1 &&
+                    `${stationSecs} seconds of work${stationRest && stationRounds > 1 ? `, ${stationRest} seconds of rest` : ""}, ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. A beep marks every change.`}
+                  {mode === "stations" && rows.length > 1 &&
                     `${stationSecs === 60 ? "1 minute" : `${stationSecs} seconds`} at each station for max reps, then the next on the beep.${stationRest && stationRounds > 1 ? ` Rest ${stationRest % 60 === 0 ? `${stationRest / 60} minute${stationRest === 60 ? "" : "s"}` : `${stationRest} seconds`} between rounds.` : ""} ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. The screen moves on by itself.`}
                   {(mode === "fortime" || mode === "circuit") && "Tap Next as you finish each movement. The clock stops after the last one."}
                 </p>

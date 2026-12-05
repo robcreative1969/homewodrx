@@ -40,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/wodbuilder", 0.8),
     page("/stretchbuilder", 0.7),
     page("/timer", 0.6),
+    ...["amrap", "for-time", "emom", "tabata", "interval"].map((f) => page(`/timer/${f}`, 0.6)),
     page("/shop", 0.5),
     page("/help", 0.4),
     page("/contact", 0.3),
