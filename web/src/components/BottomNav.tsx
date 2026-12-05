@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useSignedIn } from "@/components/account/useSignedIn";
 
 // The phone tab bar (hidden from lg up, where the header menu shows). It shows on every
@@ -50,7 +50,36 @@ const TABS: Tab[] = [
   },
 ];
 
+// iOS home-screen apps can keep the page shifted by the keyboard's height after it closes,
+// so the fixed tab bar floats mid-screen and scrolls with the page. A no-op scroll once the
+// keyboard is gone makes Safari re-pin fixed bars to the bottom.
+function useRepinAfterKeyboard() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const repin = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (vv && vv.height < window.innerHeight - 1) return; // keyboard still open
+        window.scrollTo(window.scrollX, window.scrollY);
+      }, 120);
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) repin();
+    };
+    document.addEventListener("focusout", onFocusOut);
+    vv?.addEventListener("resize", repin);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("focusout", onFocusOut);
+      vv?.removeEventListener("resize", repin);
+    };
+  }, []);
+}
+
 export function BottomNav() {
+  useRepinAfterKeyboard();
   const pathname = usePathname();
   // Signed in, the More tab is labelled Me: the More page starts with the account.
   const signedIn = useSignedIn();
