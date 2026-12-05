@@ -8,7 +8,8 @@ import { PREF_COLUMNS, prefsFromRow } from "@/lib/prefs";
 
 /** Log something that isn't a workout on the site: a run, a walk, a ride, a game of pickleball. */
 export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
-  const [type, setType] = useState<string>("run");
+  // Nothing is picked until you choose (Rob, Dec 5: Run being preselected was easy to save by mistake).
+  const [type, setType] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [distance, setDistance] = useState("");
   const [unit, setUnit] = useState<"mi" | "km">("mi");
@@ -33,6 +34,7 @@ export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCance
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!type) return setError("Pick what you did first.");
     if (type === "other" && !name.trim()) return setError("Say what you did, like Pickleball or Yoga.");
     let dist: number | null = null;
     if (distance.trim()) {
@@ -81,7 +83,10 @@ export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCance
         <div className="flex flex-wrap gap-2">
           {ACTIVITY_TYPES.map((a) => (
             <label key={a.value} className={`flex h-11 cursor-pointer items-center rounded-xl border-[1.5px] px-4 font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${type === a.value ? "border-accent bg-accent text-accent-ink" : "border-chip-line bg-surface text-ink"}`}>
-              <input type="radio" name="activity" value={a.value} checked={type === a.value} onChange={() => setType(a.value)} className="sr-only" />
+              <input type="radio" name="activity" value={a.value} checked={type === a.value} onChange={() => {
+                setType(a.value);
+                setError(null);
+              }} className="sr-only" />
               {a.label}
             </label>
           ))}
