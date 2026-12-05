@@ -103,9 +103,30 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   }
 
   return (
-    // Phones and tablets: one column. Laptops and up: stats on the left, your log on the right.
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-      <div className="flex flex-col gap-4">
+    // Phones and tablets: one column, in this order: Log an activity, Consistency, calendar,
+    // weekly chart, your log. Laptops and up: the summary (Consistency, weekly chart) on the
+    // left; finding things (calendar, then your log) on the right. The column wrappers are
+    // display: contents below lg, so the order-* classes set the one-column order.
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4">
+      {/* The main thing people come here to do, so it comes first. */}
+      <div className="order-1 lg:order-first lg:col-span-2 lg:w-full lg:max-w-md">
+        {logging ? (
+          <ActivityForm
+            onDone={() => {
+              setLogging(false);
+              router.refresh();
+            }}
+            onCancel={() => setLogging(false)}
+          />
+        ) : (
+          <button type="button" onClick={() => setLogging(true)} className={secondaryButton}>
+            Log an activity
+          </button>
+        )}
+      </div>
+
+      <div className="contents lg:flex lg:flex-col lg:gap-4">
+      <div className="order-2">
       <Card title="Consistency" labelledBy="consistency">
         <div className="flex items-end justify-between gap-4">
           <div className="flex flex-col">
@@ -144,23 +165,14 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
           <div className="flex flex-col"><dt className="text-ink-3">All logged</dt><dd className="m-0 font-mono font-bold">{stats.totalEntries}</dd></div>
         </dl>
       </Card>
+      </div>
+      <div className="order-4">
+        <WeeklyChart weeks={weeks} onPickWeek={pickWeek} />
+      </div>
+      </div>
 
-      <WeeklyChart weeks={weeks} onPickWeek={pickWeek} />
-
-      {logging ? (
-        <ActivityForm
-          onDone={() => {
-            setLogging(false);
-            router.refresh();
-          }}
-          onCancel={() => setLogging(false)}
-        />
-      ) : (
-        <button type="button" onClick={() => setLogging(true)} className={secondaryButton}>
-          Log an activity
-        </button>
-      )}
-
+      <div className="contents lg:flex lg:flex-col lg:gap-4">
+      <div className="order-3">
       <Card
         title={monthLabel(month)}
         labelledBy="calendar"
@@ -192,6 +204,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
       </Card>
       </div>
 
+      <div className="order-5">
       {days.length ? (
         <section aria-labelledby="log-list" className="flex flex-col gap-3">
           <h2 id="log-list" className="m-0 px-1 text-lg font-bold">Your log</h2>
@@ -248,11 +261,13 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
       ) : (
         <Card>
           <p className="m-0 text-[15px] text-ink-2">
-            Nothing logged yet. Tap Mark as done on any workout, or log a run, walk or ride above.
+            Nothing logged yet. Tap Mark as done on any workout, or log a run, walk or ride with the button at the top.
           </p>
           <Link href="/daily-wod" className={secondaryButton}>Go to The Daily 20</Link>
         </Card>
       )}
+      </div>
+      </div>
     </div>
   );
 }
