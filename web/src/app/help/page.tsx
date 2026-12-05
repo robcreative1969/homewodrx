@@ -157,7 +157,7 @@ const ACCOUNT_QUESTIONS: QA[] = [
   },
   {
     q: "Can I log a run or a class?",
-    a: "Yes. On your [History](/history) page, tap Log an activity. Pick Run, Walk, Bike, Row, Swim, Hike or Other, and add a distance or time if you like.",
+    a: "Yes. On your [History](/history) page, tap Log an activity. Pick Run, Walk, Hike, Road Bike, Mountain Bike, Indoor Bike, Row, Swim or Other, and add a distance or time if you like.",
   },
   {
     q: "What does History show?",

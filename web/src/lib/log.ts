@@ -47,10 +47,13 @@ export function scoreKindFor(mode: string): ScoreKind {
 export const ACTIVITY_TYPES = [
   { value: "run", label: "Run" },
   { value: "walk", label: "Walk" },
-  { value: "bike", label: "Bike" },
+  { value: "hike", label: "Hike" },
+  { value: "road-bike", label: "Road Bike" },
+  { value: "mountain-bike", label: "Mountain Bike" },
+  // "bike" is the original value; it now means a spin, air or stationary bike.
+  { value: "bike", label: "Indoor Bike" },
   { value: "row", label: "Row" },
   { value: "swim", label: "Swim" },
-  { value: "hike", label: "Hike" },
   { value: "other", label: "Other" },
 ] as const;
 
