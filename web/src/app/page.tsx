@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OG_IMAGE } from "@/lib/site";
 import { EmailSignup } from "@/components/EmailSignup";
 import { HeroTiles } from "@/components/HeroTiles";
+import { BuildHeadline } from "@/components/BuildHeadline";
 import { HomeAccountPromo } from "@/components/account/HomeAccountPromo";
 import { PostThumb } from "@/components/PostThumb";
 import { formatDate, listPosts } from "@/lib/blog";
@@ -46,9 +47,7 @@ export default async function Home() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-6 pb-8">
       <section className="flex flex-col gap-3.5">
-        <h1 className="m-0 text-[40px] leading-[1.05] font-extrabold tracking-tight sm:text-5xl">
-          Program your training. Then go do it.
-        </h1>
+        <BuildHeadline />
         <p className="m-0 text-[17px] text-ink-2">
           Benchmark workouts, a WOD Builder and a new Daily 20 every day, for training at the box, the health club, at home or on the go.
         </p>
