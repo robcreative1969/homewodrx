@@ -28,15 +28,15 @@ function describe(w: WeekActivity, isThisWeek: boolean) {
 const MAX = 7;
 const H = 140; // px for 7 days
 
-const MIN_WEEKS = 6;
-
 export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivity[]; onPickWeek: (monday: string) => void }) {
   const [active, setActive] = useState<number | null>(null);
-  // Start at the first week with anything logged (showing at least MIN_WEEKS), so someone
-  // who joined last week doesn't see a row of empty weeks from before they signed up.
+  // Start at the first week with anything logged, so nobody sees empty weeks from before
+  // they joined. Bars keep their 12-week width and fill in from the left as weeks pass.
   const first = allWeeks.findIndex((w) => w.workoutDays + w.activityDays > 0);
-  const from = Math.max(0, Math.min(first < 0 ? Infinity : first, allWeeks.length - MIN_WEEKS));
-  const weeks = allWeeks.slice(from);
+  const weeks = allWeeks.slice(first < 0 ? allWeeks.length - 1 : first);
+  const slots = allWeeks.length;
+  const GAP = 6; // px, matches gap-1.5
+  const areaWidth = `calc(${weeks.length} * (100% - ${(slots - 1) * GAP}px) / ${slots} + ${(weeks.length - 1) * GAP}px)`;
   const totals = weeks.map((w) => w.workoutDays + w.activityDays);
   // Average only the weeks since the first one with anything logged, so weeks before
   // someone joined don't drag it down (3 days in your first week reads 3.0, not 0.3).
@@ -51,12 +51,12 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
     <Card
       title="Weekly activity"
       labelledBy="weekly-activity"
-      aside={<span className="font-mono text-[13px] text-ink-2">Last {weeks.length} weeks</span>}
+      aside={<span className="font-mono text-[13px] text-ink-2">{weeks.length === slots ? `Last ${slots} weeks` : "Since you started"}</span>}
     >
       <div className="flex items-baseline gap-2">
         <span className="font-mono text-[28px] leading-none font-extrabold">{avg.toFixed(1)}</span>
         <span className="text-sm text-ink-2">
-          {span === 1 ? "days so far in your first week" : span > 0 && span < weeks.length ? "days a week on average since you started" : "days a week on average"}
+          {span === 1 ? "days so far in your first week" : span > 0 && weeks.length < slots ? "days a week on average since you started" : "days a week on average"}
         </span>
       </div>
 
@@ -69,7 +69,8 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
         {/* A recessive guide at 7 days, behind the bars. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-line" />
         <span aria-hidden="true" className="pointer-events-none absolute -top-2 right-0 bg-surface pl-1 font-mono text-[11px] text-ink-3">7</span>
-        <div className="relative flex items-end gap-1.5 border-b border-chip-line" style={{ height: H }}>
+        <div className="relative border-b border-chip-line" style={{ height: H }}>
+        <div className="flex h-full items-end gap-1.5" style={{ width: areaWidth }}>
           {weeks.map((w, i) => {
             const workoutH = (w.workoutDays / MAX) * H;
             const activityH = (w.activityDays / MAX) * H;
@@ -87,7 +88,7 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
                 onBlur={() => setActive(null)}
                 onClick={() => onPickWeek(w.week)}
               >
-                <div className={`mx-auto flex w-full max-w-14 flex-col gap-[2px] transition-opacity ${active !== null && !on ? "opacity-45" : ""}`}>
+                <div className={`flex flex-col gap-[2px] transition-opacity ${active !== null && !on ? "opacity-45" : ""}`}>
                   {w.activityDays ? <div className="rounded-t-[4px] bg-chart-2" style={{ height: activityH - 1 }} /> : null}
                   {w.workoutDays ? (
                     <div className={`bg-accent ${w.activityDays ? "" : "rounded-t-[4px]"}`} style={{ height: workoutH - (w.activityDays ? 1 : 0) }} />
@@ -97,9 +98,10 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
             );
           })}
         </div>
-        <div className="mt-1 flex justify-between font-mono text-[11px] text-ink-3" aria-hidden="true">
-          <span>{weekLabel(weeks[0].week)}</span>
-          <span>This week</span>
+        </div>
+        <div className="mt-1 flex justify-between font-mono text-[11px] whitespace-nowrap text-ink-3" style={{ width: areaWidth, minWidth: "4.5rem" }} aria-hidden="true">
+          {weeks.length > 2 ? <span>{weekLabel(weeks[0].week)}</span> : null}
+          <span className={weeks.length > 2 ? "" : "mr-auto"}>This week</span>
         </div>
       </div>
 
@@ -119,7 +121,7 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
       <p className="m-0 text-sm text-ink-2">Tap a bar to see that week in your log.</p>
 
       <table className="sr-only">
-        <caption>Days trained each week, last {weeks.length} weeks</caption>
+        <caption>Days trained each week, {weeks.length === slots ? `last ${slots} weeks` : "since you started"}</caption>
         <thead>
           <tr>
             <th scope="col">Week</th>
