@@ -80,17 +80,18 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
                 type="button"
                 disabled={!(w.workoutDays + w.activityDays)}
                 aria-label={w.workoutDays + w.activityDays ? `${describe(w, i === last)}. Show this week in your log` : describe(w, i === last)}
-                className="flex h-full flex-col justify-end rounded-t-[4px] border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-default"
+                className="flex h-full w-full flex-col justify-end rounded-t-[4px] border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-default"
                 onPointerEnter={() => setActive(i)}
                 onPointerLeave={() => setActive(null)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
                 onClick={() => onPickWeek(w.week)}
               >
-                <div className={`flex flex-col gap-[2px] transition-opacity ${active !== null && !on ? "opacity-45" : ""}`}>
-                  {w.activityDays ? <div className="rounded-t-[4px] bg-chart-2" style={{ height: activityH - 1 }} /> : null}
+                {/* Explicit widths: Safari shrinks empty blocks inside a <button> to nothing otherwise. */}
+                <div className={`flex w-full flex-col gap-[2px] transition-opacity ${active !== null && !on ? "opacity-45" : ""}`}>
+                  {w.activityDays ? <div className="w-full rounded-t-[4px] bg-chart-2" style={{ height: activityH - 1 }} /> : null}
                   {w.workoutDays ? (
-                    <div className={`bg-accent ${w.activityDays ? "" : "rounded-t-[4px]"}`} style={{ height: workoutH - (w.activityDays ? 1 : 0) }} />
+                    <div className={`w-full bg-accent ${w.activityDays ? "" : "rounded-t-[4px]"}`} style={{ height: workoutH - (w.activityDays ? 1 : 0) }} />
                   ) : null}
                 </div>
               </button>
