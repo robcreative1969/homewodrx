@@ -3,6 +3,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AccountLink } from "@/components/account/AccountLink";
 import { HeaderMore } from "@/components/HeaderMore";
 import { Wordmark } from "@/components/Wordmark";
+import { HeaderStart } from "@/components/AppBackButton";
 import { MAIN_NAV } from "@/lib/nav";
 
 export function SiteHeader() {
@@ -10,7 +11,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-line bg-surface">
       <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
         {/* About 36px tall on phones and 40px from lg up (Rob, Dec 1 2026). */}
-        <Wordmark height={40} className="h-9 w-auto lg:h-10" />
+        <HeaderStart logo={<Wordmark height={40} className="h-9 w-auto lg:h-10" />} />
         <nav aria-label="Main" className="flex items-center gap-1">
           <ul className="m-0 hidden list-none items-center gap-1 p-0 lg:flex">
             {MAIN_NAV.map((item) => (
