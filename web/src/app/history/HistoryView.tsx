@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Card } from "@/components/Card";
 import { secondaryButton } from "@/components/account/ui";
@@ -16,6 +16,7 @@ import {
   localDay,
   shortDate,
   weeklyActivity,
+  weekStart,
   type LogEntry,
 } from "@/lib/log";
 import { ActivityDialog } from "./ActivityDialog";
@@ -63,11 +64,35 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   }, [entries]);
   const days = [...byDay.keys()]; // newest first, as the page sorted them
 
+  /** Your log is grouped by week; each week's header says how many days you trained. */
+  function weekHeading(monday: string) {
+    const thisWeek = weekStart(today);
+    const label = monday === thisWeek ? "This week" : monday === addDays(thisWeek, -7) ? "Last week" : `Week of ${shortDate(monday).replace(/^\w+, /, "")}`;
+    let workout = 0;
+    let activity = 0;
+    for (let d = 0; d < 7; d++) {
+      const es = byDay.get(addDays(monday, d));
+      if (!es) continue;
+      if (es.some((e) => e.source !== "activity")) workout++;
+      else activity++;
+    }
+    const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
+    const parts = [workout ? n(workout, "workout") : "", activity ? n(activity, "activity").replace("activitys", "activities") : ""].filter(Boolean);
+    return { label, summary: `${n(workout + activity, "day")} (${parts.join(", ")})` };
+  }
+
   /** Calendar tap: load older days if that one isn't shown yet, then jump to it. */
   function pick(day: string) {
     const i = days.indexOf(day);
     if (i >= shown) setShown(Math.ceil((i + 1) / PAGE) * PAGE);
     setPicked({ day }); // a new object, so tapping the same day again re-runs the jump
+  }
+
+  /** Chart tap: jump to the newest logged day in that week (Monday to Sunday). */
+  function pickWeek(monday: string) {
+    const sunday = addDays(monday, 6);
+    const day = days.find((d) => d >= monday && d <= sunday);
+    if (day) pick(day);
   }
 
   useEffect(() => {
@@ -159,7 +184,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
       </Card>
       </div>
       <div className="order-4">
-        <WeeklyChart weeks={weeks} entriesOn={(d) => byDay.get(d) ?? []} onPickDay={pick} />
+        <WeeklyChart weeks={weeks} onPickWeek={pickWeek} />
       </div>
       </div>
 
@@ -200,16 +225,25 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
       {days.length ? (
         <section aria-labelledby="log-list" className="flex flex-col gap-3">
           <h2 id="log-list" className="m-0 px-1 text-lg font-bold">Your log</h2>
-          {days.slice(0, shown).map((day) => (
+          {days.slice(0, shown).map((day, i, list) => {
+            const monday = weekStart(day);
+            const head = i === 0 || weekStart(list[i - 1]) !== monday ? weekHeading(monday) : null;
+            return (
+            <Fragment key={day}>
+            {head ? (
+              <h3 className={`m-0 flex flex-wrap items-baseline justify-between gap-x-3 px-1 ${i ? "pt-2" : ""}`}>
+                <span className="text-[15px] font-bold">{head.label}</span>
+                <span className="font-mono text-[13px] font-normal text-ink-2">{head.summary}</span>
+              </h3>
+            ) : null}
             <div
-              key={day}
               id={`day-${day}`}
               tabIndex={-1}
               className={`flex scroll-mt-20 flex-col rounded-2xl border bg-surface px-[18px] py-2 outline-none transition-[border-color,box-shadow] duration-500 ${
                 picked?.day === day ? "border-accent ring-[3px] ring-accent" : "border-line"
               }`}
             >
-              <h3 className="m-0 py-2 text-sm font-semibold text-ink-2">{day === today ? "Today" : day === addDays(today, -1) ? "Yesterday" : shortDate(day)}</h3>
+              <h4 className="m-0 py-2 text-sm font-semibold text-ink-2">{day === today ? "Today" : day === addDays(today, -1) ? "Yesterday" : shortDate(day)}</h4>
               <ul className="m-0 flex list-none flex-col p-0">
                 {byDay.get(day)!.map((e) => {
                   const href = entryHref(e);
@@ -243,7 +277,9 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
                 })}
               </ul>
             </div>
-          ))}
+            </Fragment>
+            );
+          })}
           {days.length > shown ? (
             <button type="button" onClick={() => setShown(shown + PAGE)} className={secondaryButton}>
               Show more
