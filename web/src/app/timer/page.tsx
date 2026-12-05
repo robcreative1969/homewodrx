@@ -19,12 +19,15 @@ export default function TimerPage() {
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
         {TIMER_FORMATS.map((t) => (
           <li key={t.mode} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-            <div className="flex flex-col gap-1">
-              <h2 className="m-0 text-xl font-extrabold">
-                <Link href={`/timer/${t.slug}`} className="text-ink no-underline hover:underline">{t.label} timer</Link>
-              </h2>
-              <p className="m-0 text-sm text-ink-2">{t.help}</p>
-            </div>
+            {/* The whole top of the card opens the format's own page. */}
+            <Link href={`/timer/${t.slug}`} className="group -m-1 flex flex-col gap-1 rounded-xl p-1 text-ink no-underline">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="m-0 text-xl font-extrabold group-hover:underline">{t.label} timer</h2>
+                <span aria-hidden="true" className="text-2xl leading-none text-ink-2">›</span>
+              </div>
+              <span className="text-sm text-ink-2">{t.help}</span>
+              <span className="text-sm font-semibold text-accent-text group-hover:underline">Quick starts, tips and workouts</span>
+            </Link>
             <div className="mt-auto">
               <TimerForm t={t} />
             </div>
