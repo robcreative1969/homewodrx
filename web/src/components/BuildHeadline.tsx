@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 // build with it. Visitors who ask for reduced motion see the first word only.
 
 const WORDS = ["strength.", "momentum.", "confidence.", "fitness."];
-const STEP_MS = 2600;
+const STEP_MS = 3200;
 
 export function BuildHeadline() {
   const [i, setI] = useState(0);
@@ -30,8 +30,14 @@ export function BuildHeadline() {
           {WORDS.map((w, n) => (
             <span
               key={w}
-              className={`absolute top-0 left-0 text-accent-text transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none ${
-                n === i ? "translate-y-0 opacity-100" : n === (i + WORDS.length - 1) % WORDS.length ? "-translate-y-3 opacity-0" : "translate-y-3 opacity-0"
+              // The old word drifts up and fades first; the new one rises in a beat later, so
+              // the two never sit on top of each other.
+              className={`absolute top-0 left-0 text-accent-text transition-[opacity,transform,filter] motion-reduce:transition-none ${
+                n === i
+                  ? "translate-y-0 opacity-100 blur-0 delay-300 duration-700 ease-out"
+                  : n === (i + WORDS.length - 1) % WORDS.length
+                    ? "-translate-y-2 opacity-0 blur-[2px] duration-500 ease-in"
+                    : "translate-y-2 opacity-0 blur-[2px] duration-0"
               }`}
             >
               {w}
