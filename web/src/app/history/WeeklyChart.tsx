@@ -35,8 +35,8 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
   const first = allWeeks.findIndex((w) => w.workoutDays + w.activityDays > 0);
   const weeks = allWeeks.slice(first < 0 ? allWeeks.length - 1 : first);
   const slots = allWeeks.length;
-  const GAP = 6; // px, matches gap-1.5
-  const areaWidth = `calc(${weeks.length} * (100% - ${(slots - 1) * GAP}px) / ${slots} + ${(weeks.length - 1) * GAP}px)`;
+  // A fixed grid of 12 week columns; only the weeks since you started are filled, from the left.
+  const grid = { gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` };
   const totals = weeks.map((w) => w.workoutDays + w.activityDays);
   // Average only the weeks since the first one with anything logged, so weeks before
   // someone joined don't drag it down (3 days in your first week reads 3.0, not 0.3).
@@ -69,8 +69,7 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
         {/* A recessive guide at 7 days, behind the bars. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-line" />
         <span aria-hidden="true" className="pointer-events-none absolute -top-2 right-0 bg-surface pl-1 font-mono text-[11px] text-ink-3">7</span>
-        <div className="relative border-b border-chip-line" style={{ height: H }}>
-        <div className="flex h-full items-end gap-1.5" style={{ width: areaWidth }}>
+        <div className="grid items-end gap-1.5 border-b border-chip-line" style={{ ...grid, height: H }}>
           {weeks.map((w, i) => {
             const workoutH = (w.workoutDays / MAX) * H;
             const activityH = (w.activityDays / MAX) * H;
@@ -81,7 +80,7 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
                 type="button"
                 disabled={!(w.workoutDays + w.activityDays)}
                 aria-label={w.workoutDays + w.activityDays ? `${describe(w, i === last)}. Show this week in your log` : describe(w, i === last)}
-                className="flex h-full flex-1 flex-col justify-end rounded-t-[4px] border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-default"
+                className="flex h-full flex-col justify-end rounded-t-[4px] border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-default"
                 onPointerEnter={() => setActive(i)}
                 onPointerLeave={() => setActive(null)}
                 onFocus={() => setActive(i)}
@@ -98,10 +97,10 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
             );
           })}
         </div>
-        </div>
-        <div className="mt-1 flex justify-between font-mono text-[11px] whitespace-nowrap text-ink-3" style={{ width: areaWidth, minWidth: "4.5rem" }} aria-hidden="true">
-          {weeks.length > 2 ? <span>{weekLabel(weeks[0].week)}</span> : null}
-          <span className={weeks.length > 2 ? "" : "mr-auto"}>This week</span>
+        {/* Labels sit under their own bars and may spill past a narrow column. */}
+        <div className="mt-1 grid gap-1.5 font-mono text-[11px] whitespace-nowrap text-ink-3" style={grid} aria-hidden="true">
+          {weeks.length >= 5 ? <span style={{ gridColumn: 1 }}>{weekLabel(weeks[0].week)}</span> : null}
+          <span style={{ gridColumn: weeks.length }} className={weeks.length === 1 ? "justify-self-start" : "justify-self-end"}>This week</span>
         </div>
       </div>
 
