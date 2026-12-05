@@ -30,14 +30,9 @@ export function BuildHeadline() {
           {WORDS.map((w, n) => (
             <span
               key={w}
-              // The old word drifts up and fades first; the new one rises in a beat later, so
-              // the two never sit on top of each other.
-              className={`absolute top-0 left-0 text-accent-text transition-[opacity,transform,filter] motion-reduce:transition-none ${
-                n === i
-                  ? "translate-y-0 opacity-100 blur-0 delay-300 duration-700 ease-out"
-                  : n === (i + WORDS.length - 1) % WORDS.length
-                    ? "-translate-y-2 opacity-0 blur-[2px] duration-500 ease-in"
-                    : "translate-y-2 opacity-0 blur-[2px] duration-0"
+              // A plain crossfade, no movement: the old word fades out, then the new one fades in.
+              className={`absolute top-0 left-0 text-accent-text transition-opacity motion-reduce:transition-none ${
+                n === i ? "opacity-100 delay-300 duration-600 ease-out" : "opacity-0 duration-400 ease-in"
               }`}
             >
               {w}
