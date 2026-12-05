@@ -28,8 +28,15 @@ function describe(w: WeekActivity, isThisWeek: boolean) {
 const MAX = 7;
 const H = 140; // px for 7 days
 
-export function WeeklyChart({ weeks, onPickWeek }: { weeks: WeekActivity[]; onPickWeek: (monday: string) => void }) {
+const MIN_WEEKS = 6;
+
+export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivity[]; onPickWeek: (monday: string) => void }) {
   const [active, setActive] = useState<number | null>(null);
+  // Start at the first week with anything logged (showing at least MIN_WEEKS), so someone
+  // who joined last week doesn't see a row of empty weeks from before they signed up.
+  const first = allWeeks.findIndex((w) => w.workoutDays + w.activityDays > 0);
+  const from = Math.max(0, Math.min(first < 0 ? Infinity : first, allWeeks.length - MIN_WEEKS));
+  const weeks = allWeeks.slice(from);
   const totals = weeks.map((w) => w.workoutDays + w.activityDays);
   // Average only the weeks since the first one with anything logged, so weeks before
   // someone joined don't drag it down (3 days in your first week reads 3.0, not 0.3).
@@ -80,7 +87,7 @@ export function WeeklyChart({ weeks, onPickWeek }: { weeks: WeekActivity[]; onPi
                 onBlur={() => setActive(null)}
                 onClick={() => onPickWeek(w.week)}
               >
-                <div className={`flex flex-col gap-[2px] transition-opacity ${active !== null && !on ? "opacity-45" : ""}`}>
+                <div className={`mx-auto flex w-full max-w-14 flex-col gap-[2px] transition-opacity ${active !== null && !on ? "opacity-45" : ""}`}>
                   {w.activityDays ? <div className="rounded-t-[4px] bg-chart-2" style={{ height: activityH - 1 }} /> : null}
                   {w.workoutDays ? (
                     <div className={`bg-accent ${w.activityDays ? "" : "rounded-t-[4px]"}`} style={{ height: workoutH - (w.activityDays ? 1 : 0) }} />
