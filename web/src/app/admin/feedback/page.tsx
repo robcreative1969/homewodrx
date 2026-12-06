@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 type Item = { id: string; type: string | null; message: string | null; email: string | null; page_url: string | null; created_at: string };
 
 export default async function FeedbackPage() {
-  const { supabase, user } = await requireAdmin();
+  const { supabase } = await requireAdmin();
   const { data, error } = await supabase.from("feedback").select("id,type,message,email,page_url,created_at").order("created_at", { ascending: false }).limit(200);
   const items = (data ?? []) as Item[];
 
@@ -22,7 +22,7 @@ export default async function FeedbackPage() {
       {error ? <p className="m-0 text-sm font-semibold text-accent-text">Couldn&apos;t load feedback: {error.message}</p> : null}
       {!error && !items.length ? (
         <p className="m-0 rounded-2xl border border-dashed border-chip-line p-5 text-sm text-ink-2">
-          No feedback yet{user.email !== "rob@carlbloom.com" ? ". (The database only shows feedback to rob@carlbloom.com; you're logged in as another account.)" : "."}
+          No feedback yet.
         </p>
       ) : null}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
