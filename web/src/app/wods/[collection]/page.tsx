@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/Card";
 import { PageBanner } from "@/components/PageBanner";
 import { WorkoutCard } from "@/components/WorkoutCard";
-import { COLLECTIONS, collection, fill } from "@/lib/collections";
+import { COLLECTIONS, collection, collectionWorkouts, fill } from "@/lib/collections";
 import { listWorkouts } from "@/lib/workouts";
 
 // A collection page: the library's workouts for one kind of search ("kettlebell WODs").
@@ -18,7 +18,7 @@ export function generateStaticParams() {
 async function load(slug: string) {
   const c = collection(slug);
   if (!c) return null;
-  const workouts = (await listWorkouts()).filter(c.matches);
+  const workouts = collectionWorkouts(c, await listWorkouts());
   return { c, workouts };
 }
 
@@ -71,7 +71,7 @@ export default async function CollectionPage({ params }: PageProps<"/wods/[colle
           <p className="m-0 text-[15px] text-ink-2">One tap and the WOD Builder makes you a fresh 20-minute {c.builder.what}. Change the time or focus there and build again.</p>
           <div className="flex flex-wrap gap-2">
             <Link href={c.builder.href} className="flex h-12 items-center rounded-xl bg-accent px-4 font-bold text-accent-ink no-underline">{c.builder.label}</Link>
-            <Link href="/timer" className="flex h-12 items-center rounded-xl border-[1.5px] border-chip-line px-4 font-bold text-ink no-underline">WOD Timer</Link>
+            <Link href={c.timerHref ?? "/timer"} className="flex h-12 items-center rounded-xl border-[1.5px] border-chip-line px-4 font-bold text-ink no-underline">WOD Timer</Link>
           </div>
         </Card>
         <Card title="Questions" labelledBy="faq">
@@ -91,7 +91,7 @@ export default async function CollectionPage({ params }: PageProps<"/wods/[colle
           <h2 id="more-collections" className="m-0 px-1 text-lg font-bold">More collections</h2>
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {others.map((o) => (
-              <li key={o.slug}><Link href={`/wods/${o.slug}`} className={chip}>{o.name}</Link></li>
+              <li key={o.slug}><Link href={`/wods/${o.slug}`} className={chip}>{o.short}</Link></li>
             ))}
           </ul>
         </section>

@@ -1,14 +1,18 @@
 import type { BenchmarkWorkout } from "@/lib/workouts";
 
 // Collection pages (/wods/<slug>): the library's workouts grouped the way people search,
-// e.g. "kettlebell WODs". Each picks its workouts from data already on the workout.
+// e.g. "kettlebell WODs". Each picks its workouts from data already on the workout, best
+// known first, then A to Z. Hero WODs are left out on purpose: they have their own page
+// at /workouts?category=hero.
 
-type Item = Pick<BenchmarkWorkout, "equipment" | "format" | "category" | "duration_estimate">;
+type Item = Pick<BenchmarkWorkout, "slug" | "name" | "equipment" | "format" | "movements">;
 
 export type Collection = {
   slug: string;
   /** H1 and the start of the page title. */
   name: string;
+  /** Short name for buttons and links ("Kettlebell"). */
+  short: string;
   /** Page title (the site name is added after it). {n} is the workout count. */
   title: string;
   /** Search description. {n} is the workout count. */
@@ -17,32 +21,194 @@ export type Collection = {
   /** public/images/banners/<name>.jpg, 1600×900, gear only. */
   banner: { name: string; alt: string; focus: string };
   matches: (w: Item) => boolean;
-  /** WOD Builder link: one tap builds a new workout with this gear. `what` finishes "a fresh 20-minute ___". */
+  /** Shown first, in this order, before the rest A to Z. */
+  featured: string[];
+  /** Equipment names (as equipmentLabels writes them) that link here from a workout page. */
+  gear?: string[];
+  /** WOD Builder link: one tap builds a new workout. `what` finishes "a fresh 20-minute ___". */
   builder: { label: string; href: string; what: string };
+  timerHref?: string;
   faqs: { question: string; answer: string }[];
 };
 
 const has = (w: Item, ...codes: string[]) => (w.equipment ?? []).some((e) => codes.includes(e));
+const moves = (w: Item, re: RegExp) => (w.movements ?? []).some((m) => re.test(m.name));
 
 export const COLLECTIONS: Collection[] = [
   {
+    slug: "barbell",
+    name: "Barbell WODs",
+    short: "Barbell",
+    title: "Barbell WODs: {n} Free Barbell Workouts",
+    description: "{n} free barbell WODs, from Fran, Grace and Isabel to DT and the Hero WODs. Each has scaling, coaching cues and a timer.",
+    intro: "Every workout in the library that uses a barbell, best known first: Fran, Grace, Isabel, DT and more, then the rest A to Z. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "barbell-wods", alt: "A barbell loaded with bumper plates on rubber flooring in a garage gym", focus: "50% 70%" },
+    matches: (w) => has(w, "barbell"),
+    featured: ["fran", "grace", "isabel", "dt", "elizabeth", "diane", "linda", "nancy", "jackie", "amanda", "the-chief"],
+    gear: ["Barbell"],
+    builder: { label: "Get a new barbell workout", href: "/wodbuilder?eq=barbell&t=20&v=2", what: "barbell workout" },
+    faqs: [
+      { question: "What weight should I use?", answer: "Treat the Rx weight as a target, not a starting point. Pick a load you can move for every rep with good form, and go lighter the first time you do a workout." },
+      { question: "Can I do these without a barbell?", answer: "Most lifts work with dumbbells or a kettlebell instead. The best-known workouts list gear swaps on their page." },
+    ],
+  },
+  {
     slug: "kettlebell",
     name: "Kettlebell WODs",
+    short: "Kettlebell",
     title: "Kettlebell WODs: {n} Free Kettlebell Workouts",
     description: "{n} free kettlebell WODs, from Helen and Eva to dozens of Hero WODs. Each has scaling, coaching cues and a timer, at home or at the box.",
     intro: "Every workout in the library that uses a kettlebell. Most are built around the swing, with goblet squats, thrusters, snatches and carries in the mix. Each one has scaling, coaching cues and a timer.",
     banner: { name: "kettlebell-wods", alt: "A row of five kettlebells on rubber flooring in a garage gym", focus: "50% 72%" },
     matches: (w) => has(w, "kettlebell"),
+    featured: ["helen", "eva"],
+    gear: ["Kettlebell"],
     builder: { label: "Get a new kettlebell workout", href: "/wodbuilder?eq=kettlebell&t=20&v=2", what: "kettlebell workout" },
     faqs: [
       { question: "What weight kettlebell should I use?", answer: "The usual Rx weights are 24 kg (53 lb) for men and 16 kg (35 lb) for women. Pick a bell you can swing for every rep with a flat back, and go lighter if your form slips." },
       { question: "Can I use a dumbbell instead?", answer: "Yes. Hold a dumbbell by one end for swings and goblet squats. Cleans and snatches work with a dumbbell too." },
     ],
   },
+  {
+    slug: "dumbbell",
+    name: "Dumbbell WODs",
+    short: "Dumbbell",
+    title: "Dumbbell WODs: {n} Free Dumbbell Workouts",
+    description: "{n} free dumbbell WODs, from Ellen to Open workouts and Hero WODs. Each has scaling, coaching cues and a timer, at home or at the box.",
+    intro: "Every workout in the library that uses dumbbells: thrusters, snatches, squat cleans and farmers carries. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "dumbbell-wods", alt: "A row of hex dumbbells on rubber flooring in a garage gym", focus: "50% 75%" },
+    matches: (w) => has(w, "dumbbells", "dumbbell"),
+    featured: ["ellen"],
+    gear: ["Dumbbells"],
+    builder: { label: "Get a new dumbbell workout", href: "/wodbuilder?eq=dumbbells&t=20&v=2", what: "dumbbell workout" },
+    faqs: [
+      { question: "What weight dumbbells should I use?", answer: "Open workouts usually call for 50 lb (22.5 kg) for men and 35 lb (15 kg) for women. At home, a dumbbell you can press overhead for 10 good reps is a fine place to start." },
+      { question: "One dumbbell or two?", answer: "Many of these use one, like alternating snatches. Each workout lists what every movement needs." },
+    ],
+  },
+  {
+    slug: "no-equipment",
+    name: "No-Equipment WODs",
+    short: "No equipment",
+    title: "No-Equipment WODs: {n} Free Bodyweight Workouts",
+    description: "{n} free WODs with no equipment: burpees, push-ups, squats and runs. Each has scaling, coaching cues and a timer, at home, in a hotel or outside.",
+    intro: "Workouts that need nothing but you and some floor, plus a place to run for some. Burpees, push-ups, air squats, lunges and sit-ups. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "no-equipment-wods", alt: "An open patch of wooden floor with a rolled mat and towel in a bright living room", focus: "50% 80%" },
+    // Bodyweight-only by equipment, minus the few that still need rings or a pool.
+    matches: (w) => (w.equipment ?? []).every((e) => ["bodyweight", "running", "none"].includes(e)) && !moves(w, /muscle-up|swim/i),
+    featured: ["death-by-burpees", "marguerita", "michael"],
+    gear: ["None"],
+    builder: { label: "Get a new no-equipment workout", href: "/wodbuilder?t=20&v=2", what: "no-equipment workout" },
+    faqs: [
+      { question: "Can bodyweight workouts get me fit?", answer: "Yes. They build conditioning and muscular endurance, especially when you push the pace. Add a kettlebell or dumbbells later to build more strength." },
+      { question: "What if there's nowhere to run?", answer: "Swap each 400 m run for about 2 minutes of high knees or jumping jacks." },
+    ],
+  },
+  {
+    slug: "jump-rope",
+    name: "Jump Rope WODs",
+    short: "Jump rope",
+    title: "Jump Rope WODs: {n} Free Double-Under Workouts",
+    description: "{n} free jump rope WODs, from Annie and Filthy Fifty to Hero and Open workouts. Each has scaling, coaching cues and a timer.",
+    intro: "Every workout in the library with a jump rope, almost all of them with double-unders. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "jump-rope-wods", alt: "A speed jump rope coiled on rubber flooring in a garage gym", focus: "50% 88%" },
+    matches: (w) => has(w, "jumpRope"),
+    featured: ["annie", "filthy-fifty"],
+    gear: ["Jump Rope"],
+    builder: { label: "Get a new jump rope workout", href: "/wodbuilder?eq=jumprope&t=20&v=2", what: "jump rope workout" },
+    faqs: [
+      { question: "Can't do double-unders yet?", answer: "Do two or three single-unders for each double-under. Each workout's scaling notes say more." },
+      { question: "What rope should I use?", answer: "A light speed rope with bearings in the handles. Stand on the middle: the handles should reach your armpits." },
+    ],
+  },
+  {
+    slug: "rower",
+    name: "Rowing WODs",
+    short: "Rower",
+    title: "Rowing WODs: {n} Free Rower Workouts",
+    description: "{n} free rowing WODs, from Jackie and Fight Gone Bad to Hero and Competition workouts. Each has scaling, coaching cues and a timer.",
+    intro: "Every workout in the library with a rowing machine, from 1,000 m pieces to calorie rows. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "rowing-wods", alt: "An air rowing machine on rubber flooring in a garage gym", focus: "50% 65%" },
+    matches: (w) => has(w, "rower", "rowErg"),
+    featured: ["jackie", "fight-gone-bad"],
+    gear: ["Rower"],
+    builder: { label: "Get a new rowing workout", href: "/wodbuilder?eq=rower&t=20&v=2", what: "rowing workout" },
+    faqs: [
+      { question: "No rower?", answer: "Run instead: 400 m of running for each 500 m of rowing is a common swap. A bike or ski erg works too." },
+      { question: "What damper setting should I use?", answer: "Most people row best between 4 and 6. A higher damper tires your legs faster without making you quicker." },
+    ],
+  },
+  {
+    slug: "wall-ball",
+    name: "Wall Ball WODs",
+    short: "Wall balls",
+    title: "Wall Ball WODs: {n} Free Wall Ball Workouts",
+    description: "{n} free wall ball WODs, from Karen and Kelly to Fight Gone Bad and Hero WODs. Each has scaling, coaching cues and a timer.",
+    intro: "Every workout in the library with wall balls, from 150-rep Karen to wall balls mixed into longer workouts. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "wall-ball-wods", alt: "Three medicine balls on rubber flooring beside a gym wall", focus: "50% 75%" },
+    matches: (w) => has(w, "wallBall", "wallBallTarget"),
+    featured: ["karen", "kelly", "fight-gone-bad"],
+    gear: ["Wall Ball"],
+    builder: { label: "Get a new med ball workout", href: "/wodbuilder?eq=medicineball&t=20&v=2", what: "med ball workout" },
+    faqs: [
+      { question: "What weight and target?", answer: "The standard is a 20 lb (9 kg) ball to a 10 ft target for men and a 14 lb (6 kg) ball to a 9 ft target for women." },
+      { question: "No wall ball?", answer: "Do thrusters with a light dumbbell or kettlebell instead, rep for rep." },
+    ],
+  },
+  {
+    slug: "amrap",
+    name: "AMRAP WODs",
+    short: "AMRAP",
+    title: "AMRAP WODs: {n} Free AMRAP Workouts",
+    description: "{n} free AMRAP workouts, from Cindy and Mary to Open workouts and Hero WODs. Each has scaling, coaching cues and an AMRAP timer.",
+    intro: "Every AMRAP in the library: as many rounds as possible in a set time, from 4-minute sprints to 30-minute grinds. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "amrap-wods", alt: "A kettlebell, jump rope, dumbbells and a plyo box set out for a workout in a garage gym", focus: "50% 85%" },
+    matches: (w) => /^amrap/i.test(w.format ?? ""),
+    featured: ["cindy", "mary", "nicole", "the-chief"],
+    builder: { label: "Get a new AMRAP", href: "/wodbuilder?fmt=amrap&t=20&v=2", what: "AMRAP" },
+    timerHref: "/timer/amrap",
+    faqs: [
+      { question: "How do I score an AMRAP?", answer: "Count full rounds plus the reps into the round you were on when time ran out, like 12 rounds + 8 reps." },
+      { question: "How should I pace it?", answer: "Start at a pace you could hold for the whole time, and break up sets before you have to." },
+    ],
+  },
+  {
+    slug: "running",
+    name: "Running WODs",
+    short: "Running",
+    title: "Running WODs: {n} Free Workouts with Runs",
+    description: "{n} free WODs with running, from Helen, Kelly and Nancy to Michael and dozens of Hero WODs. Each has scaling, coaching cues and a timer.",
+    intro: "Every workout in the library with a run in it, mixed with lifts, gymnastics or more running. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "running-wods", alt: "A pair of running shoes on a quiet suburban sidewalk in early morning light", focus: "50% 85%" },
+    // Some workouts with runs aren't tagged for running space, so check the movements too.
+    matches: (w) => has(w, "running") || moves(w, /\brun\b/i),
+    featured: ["helen", "kelly", "nancy", "michael", "murph", "eva"],
+    gear: ["Running Space"],
+    builder: { label: "Get a new running workout", href: "/wodbuilder?eq=running&t=20&v=2", what: "running workout" },
+    faqs: [
+      { question: "What if there's nowhere to run?", answer: "Row 500 m or ride about 1,000 m on a bike erg for each 400 m run." },
+      { question: "How fast should I run?", answer: "Fast enough to breathe hard, but slow enough to start the next movement right away." },
+    ],
+  },
 ];
 
 export function collection(slug: string) {
   return COLLECTIONS.find((c) => c.slug === slug);
+}
+
+/** The collection's workouts: featured first, in order, then the rest A to Z. */
+export function collectionWorkouts<T extends Item>(c: Collection, all: T[]): T[] {
+  const list = all.filter(c.matches);
+  const rank = (slug: string) => {
+    const i = c.featured.indexOf(slug);
+    return i < 0 ? Infinity : i;
+  };
+  return list.sort((a, b) => rank(a.slug) - rank(b.slug) || a.name.localeCompare(b.name));
+}
+
+/** The collection a workout page's equipment name links to, if any. */
+export function collectionForGear(label: string) {
+  return COLLECTIONS.find((c) => c.gear?.includes(label));
 }
 
 export function fill(text: string, n: number) {

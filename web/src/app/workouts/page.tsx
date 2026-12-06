@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LibrarySwitch } from "@/components/LibrarySwitch";
 import { WorkoutCard } from "@/components/WorkoutCard";
+import { COLLECTIONS } from "@/lib/collections";
 import { CATEGORIES } from "@/lib/labels";
 import { listWorkouts } from "@/lib/workouts";
 
@@ -80,6 +81,20 @@ export default async function WorkoutsPage({ searchParams }: PageProps<"/workout
               </li>
             );
           })}
+        </ul>
+      </nav>
+
+      {/* Collection pages (/wods/...): the same workouts grouped by gear and format. */}
+      <nav aria-labelledby="by-gear" className="flex flex-col gap-2">
+        <h2 id="by-gear" className="m-0 text-sm font-bold text-ink-2">By gear and format</h2>
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {COLLECTIONS.map((c) => (
+            <li key={c.slug}>
+              <Link href={`/wods/${c.slug}`} className="flex min-h-11 items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink no-underline">
+                {c.short}
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
 

@@ -4,6 +4,8 @@ import { workoutMuscles } from "@/lib/muscles";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
 import Link from "next/link";
+import { Fragment } from "react";
+import { collectionForGear } from "@/lib/collections";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
@@ -110,7 +112,24 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
           {facts.map(([label, value]) => (
             <div key={label} className="flex flex-col">
               <dt className="text-ink-3">{label}</dt>
-              <dd className={`m-0 ${label === "Typical time" ? "font-mono font-bold" : "font-semibold"}`}>{value}</dd>
+              <dd className={`m-0 ${label === "Typical time" ? "font-mono font-bold" : "font-semibold"}`}>
+                {label === "Equipment" ? (
+                  // Each piece of gear links to its collection (/wods/...) when the workout is in it.
+                  equipmentLabels(w.equipment).map((g, i) => {
+                    const c = collectionForGear(g);
+                    return (
+                      <Fragment key={g}>
+                        {i ? ", " : ""}
+                        {c && c.matches(w) ? <Link href={`/wods/${c.slug}`} className="text-ink">{g}</Link> : g}
+                      </Fragment>
+                    );
+                  })
+                ) : label === "Format" && /^amrap/i.test(value) ? (
+                  <Link href="/wods/amrap" className="text-ink">{value}</Link>
+                ) : (
+                  value
+                )}
+              </dd>
             </div>
           ))}
         </dl>

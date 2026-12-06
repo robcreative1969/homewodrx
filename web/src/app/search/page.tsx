@@ -152,6 +152,14 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   );
 }
 
+// Popular searches with a collection page open that page instead of a search.
+const POPULAR_PAGES: Record<string, string> = {
+  Kettlebell: "/wods/kettlebell",
+  "No equipment": "/wods/no-equipment",
+  Rower: "/wods/rower",
+  "Wall balls": "/wods/wall-ball",
+  "Jump rope": "/wods/jump-rope",
+};
 const POPULAR = ["Fran", "Murph", "Cindy", "Kettlebell", "No equipment", "Hotel", "Pull-ups", "Rower", "Hips", "Thrusters", "Wall balls", "Jump rope"];
 
 function SearchStart({ counts }: { counts: Record<string, number> }) {
@@ -172,7 +180,7 @@ function SearchStart({ counts }: { counts: Record<string, number> }) {
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           {POPULAR.map((t) => (
             <li key={t}>
-              <Link href={`/search?q=${encodeURIComponent(t)}`} className="flex min-h-11 items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink no-underline">
+              <Link href={POPULAR_PAGES[t] ?? `/search?q=${encodeURIComponent(t)}`} className="flex min-h-11 items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink no-underline">
                 {t}
               </Link>
             </li>
