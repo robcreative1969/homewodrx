@@ -1,0 +1,98 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Card } from "@/components/Card";
+import { WorkoutCard } from "@/components/WorkoutCard";
+import { COLLECTIONS, collection, fill } from "@/lib/collections";
+import { listWorkouts } from "@/lib/workouts";
+
+// A collection page: the library's workouts for one kind of search ("kettlebell WODs").
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return COLLECTIONS.map((c) => ({ collection: c.slug }));
+}
+
+async function load(slug: string) {
+  const c = collection(slug);
+  if (!c) return null;
+  const workouts = (await listWorkouts()).filter(c.matches);
+  return { c, workouts };
+}
+
+export async function generateMetadata({ params }: PageProps<"/wods/[collection]">): Promise<Metadata> {
+  const found = await load((await params).collection);
+  if (!found) return {};
+  const { c, workouts } = found;
+  const url = `https://homewodrx.com/wods/${c.slug}`;
+  const title = fill(c.title, workouts.length);
+  const description = fill(c.description, workouts.length);
+  return { title, description, alternates: { canonical: url }, openGraph: { url, title, description } };
+}
+
+const chip = "flex min-h-11 items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink no-underline";
+
+export default async function CollectionPage({ params }: PageProps<"/wods/[collection]">) {
+  const found = await load((await params).collection);
+  if (!found) notFound();
+  const { c, workouts } = found;
+  const others = COLLECTIONS.filter((o) => o.slug !== c.slug);
+  const faqData = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: c.faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
+  };
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqData).replace(/</g, "\\u003c") }} />
+      <div className="flex max-w-2xl flex-col gap-1">
+        <p className="m-0 text-sm font-semibold"><Link href="/workouts" className="text-ink-2 no-underline hover:underline">Workouts</Link></p>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{c.name}</h1>
+        <p className="m-0 text-ink-2">
+          <span className="font-mono font-bold text-ink">{workouts.length}</span> workouts. {c.intro}
+        </p>
+      </div>
+
+      <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        {workouts.map((w) => (
+          <li key={w.slug}>
+            <WorkoutCard w={w} showCategory />
+          </li>
+        ))}
+      </ul>
+
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Card title="Make your own" labelledBy="own">
+          <p className="m-0 text-[15px] text-ink-2">Tell the WOD Builder your time and focus and it builds a new workout around your gear.</p>
+          <div className="flex flex-wrap gap-2">
+            <Link href={c.builder.href} className="flex h-12 items-center rounded-xl bg-accent px-4 font-bold text-accent-ink no-underline">{c.builder.label}</Link>
+            <Link href="/timer" className="flex h-12 items-center rounded-xl border-[1.5px] border-chip-line px-4 font-bold text-ink no-underline">WOD Timer</Link>
+          </div>
+        </Card>
+        <Card title="Questions" labelledBy="faq">
+          <div className="flex flex-col">
+            {c.faqs.map((f) => (
+              <details key={f.question} className="border-t border-divider py-3">
+                <summary className="cursor-pointer font-semibold">{f.question}</summary>
+                <p className="m-0 mt-2 text-[15px] text-ink-2">{f.answer}</p>
+              </details>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {others.length ? (
+        <section aria-labelledby="more-collections" className="flex flex-col gap-2.5">
+          <h2 id="more-collections" className="m-0 px-1 text-lg font-bold">More collections</h2>
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {others.map((o) => (
+              <li key={o.slug}><Link href={`/wods/${o.slug}`} className={chip}>{o.name}</Link></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}

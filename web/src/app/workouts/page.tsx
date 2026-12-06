@@ -2,7 +2,8 @@ import { PageBanner } from "@/components/PageBanner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LibrarySwitch } from "@/components/LibrarySwitch";
-import { CATEGORIES, categoryLabel } from "@/lib/labels";
+import { WorkoutCard } from "@/components/WorkoutCard";
+import { CATEGORIES } from "@/lib/labels";
 import { listWorkouts } from "@/lib/workouts";
 
 // Memorials & Tributes was folded into Hero WODs (2026-11-22); old links still work.
@@ -85,22 +86,7 @@ export default async function WorkoutsPage({ searchParams }: PageProps<"/workout
       <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
         {workouts.map((w) => (
           <li key={w.slug}>
-            <Link
-              href={`/workouts/${w.slug}`}
-              className="flex h-full flex-col gap-1 rounded-2xl border border-line bg-surface px-4 py-3.5 text-ink no-underline"
-            >
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="text-lg font-extrabold">{w.name}</span>
-                {!active ? <span className="shrink-0 text-xs font-semibold text-ink-3">{categoryLabel(w.category)}</span> : null}
-              </span>
-              <span className="font-mono text-[13px] text-ink-2">
-                {[w.scheme ?? w.format, w.duration_estimate].filter(Boolean).join(" · ")}
-              </span>
-              <span className="text-sm text-ink-2">
-                {(w.movements ?? []).slice(0, 3).map((m) => m.name).join(", ")}
-                {(w.movements ?? []).length > 3 ? ` +${(w.movements ?? []).length - 3} more` : ""}
-              </span>
-            </Link>
+            <WorkoutCard w={w} showCategory={!active} />
           </li>
         ))}
       </ul>

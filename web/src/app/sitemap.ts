@@ -1,3 +1,4 @@
+import { COLLECTIONS } from "@/lib/collections";
 import type { MetadataRoute } from "next";
 import { listPosts } from "@/lib/blog";
 import { listMachines } from "@/lib/machines";
@@ -41,6 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/stretchbuilder", 0.7),
     page("/timer", 0.6),
     ...["amrap", "for-time", "emom", "tabata", "interval"].map((f) => page(`/timer/${f}`, 0.6)),
+    ...COLLECTIONS.map((c) => page(`/wods/${c.slug}`, 0.7)),
     page("/shop", 0.5),
     page("/help", 0.4),
     page("/contact", 0.3),
