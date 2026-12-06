@@ -64,8 +64,8 @@ export default async function CollectionPage({ params }: PageProps<"/wods/[colle
       </ul>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <Card title="Make your own" labelledBy="own">
-          <p className="m-0 text-[15px] text-ink-2">Tell the WOD Builder your time and focus and it builds a new workout around your gear.</p>
+        <Card title="Want something new?" labelledBy="own">
+          <p className="m-0 text-[15px] text-ink-2">One tap and the WOD Builder makes you a fresh 20-minute {c.builder.what}. Change the time or focus there and build again.</p>
           <div className="flex flex-wrap gap-2">
             <Link href={c.builder.href} className="flex h-12 items-center rounded-xl bg-accent px-4 font-bold text-accent-ink no-underline">{c.builder.label}</Link>
             <Link href="/timer" className="flex h-12 items-center rounded-xl border-[1.5px] border-chip-line px-4 font-bold text-ink no-underline">WOD Timer</Link>

@@ -15,8 +15,8 @@ export type Collection = {
   description: string;
   intro: string;
   matches: (w: Item) => boolean;
-  /** WOD Builder link for "build your own". */
-  builder: { label: string; href: string };
+  /** WOD Builder link: one tap builds a new workout with this gear. `what` finishes "a fresh 20-minute ___". */
+  builder: { label: string; href: string; what: string };
   faqs: { question: string; answer: string }[];
 };
 
@@ -30,7 +30,7 @@ export const COLLECTIONS: Collection[] = [
     description: "{n} free kettlebell WODs, from Helen and Eva to dozens of Hero WODs. Each has scaling, coaching cues and a timer, at home or at the box.",
     intro: "Every workout in the library that uses a kettlebell. Most are built around the swing, with goblet squats, thrusters, snatches and carries in the mix. Each one has scaling, coaching cues and a timer.",
     matches: (w) => has(w, "kettlebell"),
-    builder: { label: "Build a kettlebell workout", href: "/wodbuilder?eq=kettlebell&t=20&v=2" },
+    builder: { label: "Get a new kettlebell workout", href: "/wodbuilder?eq=kettlebell&t=20&v=2", what: "kettlebell workout" },
     faqs: [
       { question: "What weight kettlebell should I use?", answer: "The usual Rx weights are 24 kg (53 lb) for men and 16 kg (35 lb) for women. Pick a bell you can swing for every rep with a flat back, and go lighter if your form slips." },
       { question: "Can I use a dumbbell instead?", answer: "Yes. Hold a dumbbell by one end for swings and goblet squats. Cleans and snatches work with a dumbbell too." },
