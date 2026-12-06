@@ -148,6 +148,9 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
       rows: w.rows ?? [],
       rounds: w.rounds,
       timeCap: w.timeCap,
+      // Stations days need their timing too, or the timer falls back to 60 s and no rest.
+      stationSeconds: w.stationSeconds,
+      restSeconds: w.restSeconds,
       difficulty: (w.difficulty as Level) ?? level,
       bodyFocus: w.bodyFocus ?? bodyFocus,
       equipment: w.equipment ?? [],
