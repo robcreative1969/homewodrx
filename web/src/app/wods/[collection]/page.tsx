@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/Card";
+import { PageBanner } from "@/components/PageBanner";
 import { WorkoutCard } from "@/components/WorkoutCard";
 import { COLLECTIONS, collection, fill } from "@/lib/collections";
 import { listWorkouts } from "@/lib/workouts";
@@ -54,6 +55,8 @@ export default async function CollectionPage({ params }: PageProps<"/wods/[colle
           <span className="font-mono font-bold text-ink">{workouts.length}</span> workouts. {c.intro}
         </p>
       </div>
+
+      <PageBanner {...c.banner} />
 
       <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
         {workouts.map((w) => (

@@ -14,6 +14,8 @@ export type Collection = {
   /** Search description. {n} is the workout count. */
   description: string;
   intro: string;
+  /** public/images/banners/<name>.jpg, 1600×900, gear only. */
+  banner: { name: string; alt: string; focus: string };
   matches: (w: Item) => boolean;
   /** WOD Builder link: one tap builds a new workout with this gear. `what` finishes "a fresh 20-minute ___". */
   builder: { label: string; href: string; what: string };
@@ -29,6 +31,7 @@ export const COLLECTIONS: Collection[] = [
     title: "Kettlebell WODs: {n} Free Kettlebell Workouts",
     description: "{n} free kettlebell WODs, from Helen and Eva to dozens of Hero WODs. Each has scaling, coaching cues and a timer, at home or at the box.",
     intro: "Every workout in the library that uses a kettlebell. Most are built around the swing, with goblet squats, thrusters, snatches and carries in the mix. Each one has scaling, coaching cues and a timer.",
+    banner: { name: "kettlebell-wods", alt: "A row of five kettlebells on rubber flooring in a garage gym", focus: "50% 72%" },
     matches: (w) => has(w, "kettlebell"),
     builder: { label: "Get a new kettlebell workout", href: "/wodbuilder?eq=kettlebell&t=20&v=2", what: "kettlebell workout" },
     faqs: [
