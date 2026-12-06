@@ -84,7 +84,7 @@ function withPullRange(row: DailyRow, format: string, date: string): DailyRow {
   const kind = /^chin-ups?$/i.test(row.movement) ? "chin-ups" : /^pull-ups?$/i.test(row.movement) ? "pull-ups" : null;
   if (!kind) return row;
   const [lo, hi] = PULL_RANGE;
-  return { ...row, reps: `${lo} to ${hi} reps`, scale: `Can't get ${lo}? Jumping ${kind} for the rest.` };
+  return { ...row, reps: `${lo} to ${hi} reps`, scale: `Can't get ${lo}? Jumping ${kind} or slow negatives for the rest.` };
 }
 
 export type Daily20 = {
