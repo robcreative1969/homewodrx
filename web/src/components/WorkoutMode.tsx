@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { playBeep } from "@/lib/beep";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { repsForRound, type Session } from "@/lib/session";
 import { LogPanel } from "@/components/log/LogPanel";
@@ -91,22 +92,7 @@ export function WorkoutMode({ session }: { session: Session }) {
   const beep = useCallback(
     (freq = 880, ms = 180) => {
       if (!sound || !audio.current) return;
-      const ctx = audio.current;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      // A triangle wave cuts through gym noise better than a pure tone; the short fade
-      // in and out stops it clicking.
-      osc.type = "triangle";
-      osc.frequency.value = freq;
-      const t = ctx.currentTime;
-      const end = t + ms / 1000;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.6, t + 0.01);
-      gain.gain.setValueAtTime(0.6, end - 0.02);
-      gain.gain.linearRampToValueAtTime(0, end);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(end);
+      playBeep(audio.current, freq, ms, 0.6);
     },
     [sound],
   );

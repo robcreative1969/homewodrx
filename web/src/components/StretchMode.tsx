@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { playBeep } from "@/lib/beep";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { StretchSession } from "@/lib/stretchSession";
 
@@ -64,20 +65,7 @@ export function StretchMode({ session }: { session: StretchSession }) {
   const beep = useCallback(
     (freq = 880, ms = 180) => {
       if (!sound || !audio.current) return;
-      const ctx = audio.current;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = freq;
-      const t = ctx.currentTime;
-      const end = t + ms / 1000;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.5, t + 0.01);
-      gain.gain.setValueAtTime(0.5, end - 0.02);
-      gain.gain.linearRampToValueAtTime(0, end);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(end);
+      playBeep(audio.current, freq, ms, 0.5);
     },
     [sound],
   );
