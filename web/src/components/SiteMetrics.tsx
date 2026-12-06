@@ -31,8 +31,19 @@ function utmTags(): Record<string, string> {
   return out;
 }
 
+// Rob's own browsing isn't counted: opening the admin marks this browser as the owner's
+// (one flag in this browser only, nothing sent anywhere), and from then on nothing is logged.
+const OWNER_KEY = "hwrx-owner";
+function isOwner() {
+  try {
+    return localStorage.getItem(OWNER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function send(body: Record<string, unknown>) {
-  if (location.hostname === "localhost") return;
+  if (location.hostname === "localhost" || isOwner()) return;
   try {
     fetch(`${supabaseUrl()}/rest/v1/rpc/log_site_event`, {
       method: "POST",
@@ -49,7 +60,14 @@ export function SiteMetrics() {
   const path = usePathname();
   const first = useRef(true);
   useEffect(() => {
-    if (path.startsWith("/admin")) return;
+    if (path.startsWith("/admin")) {
+      try {
+        localStorage.setItem(OWNER_KEY, "1");
+      } catch {
+        // Private browsing: this visit just isn't marked.
+      }
+      return;
+    }
     // The referrer and UTM tags only mean something on the first page of a visit.
     const referrer = first.current ? document.referrer || null : null;
     const tags = first.current ? utmTags() : {};

@@ -10,7 +10,32 @@ const LIVE_HOSTS = ["homewodrx.com", "www.homewodrx.com"];
 // "visitor", no referrer, always desktop. Left out of every count and shown on its own line.
 // Nothing is deleted; remove a country here to count it again.
 const AUTOMATED_COUNTRIES = new Set(["SG"]);
-const automated = (e: Event) => e.kind === "view" && !!e.country && AUTOMATED_COUNTRIES.has(e.country);
+
+// Bots that pose as one-off visitors (Dec 2026: up to three in four "visitors" on some days):
+// a single page, no referrer and no tagged link, on a desktop, from outside the US. Real
+// visitors from Google or a social link, US visitors and anyone who opens a second page
+// still count. Worked out per visitor per day, before counting.
+type Visit = { views: number; referred: boolean; device: string | null; country: string | null };
+function oneHitBots(rows: Event[]) {
+  const visits = new Map<string, Visit>();
+  for (const e of rows) {
+    if (e.kind !== "view" || !e.visitor) continue;
+    const key = `${dayKey(e.at)}|${e.visitor}`;
+    const v = visits.get(key) ?? { views: 0, referred: false, device: e.device, country: e.country };
+    v.views++;
+    if (e.referrer || e.utm_source) v.referred = true;
+    visits.set(key, v);
+  }
+  const bots = new Set<string>();
+  for (const [key, v] of visits) if (v.views === 1 && !v.referred && v.device === "desktop" && v.country !== "US") bots.add(key);
+  return bots;
+}
+
+function isAutomated(e: Event, bots: Set<string>) {
+  if (e.kind !== "view") return false;
+  if (e.country && AUTOMATED_COUNTRIES.has(e.country)) return true;
+  return !!e.visitor && bots.has(`${dayKey(e.at)}|${e.visitor}`);
+}
 
 type Event = {
   at: string;
@@ -130,6 +155,7 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
   }
   const { data: first } = await supabase.from("site_events").select("at").in("host", LIVE_HOSTS).order("at").limit(1).maybeSingle();
 
+  const bots = oneHitBots(rows);
   const todayKey = dayKey(new Date().toISOString());
   const perDay = new Map<string, { views: number; visitors: Set<string> }>();
   for (let i = days - 1; i >= 0; i--) perDay.set(dayKey(new Date(Date.now() - i * 86400000).toISOString()), { views: 0, visitors: new Set() });
@@ -149,7 +175,7 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
 
   for (const e of rows) {
     const d = dayKey(e.at);
-    if (automated(e)) {
+    if (isAutomated(e, bots)) {
       auto.views++;
       if (d === todayKey) auto.today++;
       continue;
@@ -256,10 +282,11 @@ export async function loadDayDetail(supabase: SupabaseClient, day: string): Prom
   const journeys = new Map<string, Journey>();
   let views = 0;
   let auto = 0;
+  const bots = oneHitBots(rows);
 
   for (const e of rows) {
     if (dayKey(e.at) !== day) continue;
-    if (automated(e)) {
+    if (isAutomated(e, bots)) {
       auto++;
       continue;
     }

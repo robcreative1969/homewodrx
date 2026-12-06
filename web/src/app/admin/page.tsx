@@ -108,7 +108,7 @@ function DayPanel({ detail, range }: { detail: DayDetail; range: number }) {
       </div>
       <div className="flex flex-col gap-2">
         <h3 className="m-0 text-base font-bold">Visitors, in order of arrival</h3>
-        {detail.automated ? <p className="m-0 text-[13px] text-ink-3">Not counted: {detail.automated} automated page views from Singapore.</p> : null}
+        {detail.automated ? <p className="m-0 text-[13px] text-ink-3">Not counted: {detail.automated} automated page views (a program in Singapore and one-page bots).</p> : null}
         {detail.journeys.length ? (
           <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
             {detail.journeys.map((j) => (
@@ -212,7 +212,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
       </div>
       {stats.automated.views ? (
         <p className="m-0 text-[13px] text-ink-3">
-          Automated visits not counted: {n(stats.automated.today)} today, {n(stats.automated.views)} in {days} days. A program in Singapore reads the site page by page; it isn&apos;t people.
+          Automated visits not counted: {n(stats.automated.today)} today, {n(stats.automated.views)} in {days} days. A program in Singapore that reads the site page by page, and bots that load one page from outside the US with no link. Your own visits aren&apos;t counted either, in any browser where you&apos;ve opened the admin.
         </p>
       ) : null}
 
