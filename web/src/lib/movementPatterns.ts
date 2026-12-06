@@ -250,6 +250,8 @@ const LESS_COMMON = [
   "kb-windmill", "kb-turkish-get-up", "kb-sumo-deadlift-high-pull", "kb-snatch", "dumbbell-hang-clean-and-jerk",
   "lateral-burpee-over-dumbbell", "tuck-jump-burpees", "frog-pumps", "windshield-wipers", "floor-wipers",
   "box-jump-step-down", "box-step-overs", "box-jump-over", "treadmill-incline-walk", "5k-run",
+  // Pull-ups are the standard; chin-ups are the variation (Rob, Dec 6 2026).
+  "chin-ups",
 ];
 
 /** Need an anchor, a bench, a wheel, a rope or real skill: rare. Also one per workout at most. */
