@@ -23,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "HomeWODRx: free workouts, a WOD Builder and the Daily 20",
+    default: "HomeWODRx: Free WODs and Home Workouts, a WOD Builder and the Daily 20",
     template: "%s | HomeWODRx",
   },
   description:
