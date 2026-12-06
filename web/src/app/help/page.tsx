@@ -161,7 +161,7 @@ const ACCOUNT_QUESTIONS: QA[] = [
   },
   {
     q: "What does History show?",
-    a: "Every workout and activity you've logged, a calendar of the days you trained and your streak. The streak counts weeks in a row with at least one logged day. You can delete any entry.",
+    a: "Every workout and activity you've logged, a calendar of the days you trained and your streak. The streak counts weeks in a row with at least one logged day. Tap Edit on any entry to fix it, like a typo, a score or the date, or Delete to remove it.",
   },
   {
     q: "Where do I see my badges?",

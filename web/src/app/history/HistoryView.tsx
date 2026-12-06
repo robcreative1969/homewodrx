@@ -54,6 +54,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   const [shown, setShown] = useState(PAGE);
   const [logging, setLogging] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [editing, setEditing] = useState<LogEntry | null>(null);
   // The day picked on the calendar: scrolled to and briefly highlighted in Your log.
   const [picked, setPicked] = useState<{ day: string } | null>(null);
 
@@ -138,6 +139,17 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
               router.refresh();
             }}
             onClose={() => setLogging(false)}
+          />
+        ) : null}
+        {editing ? (
+          <ActivityDialog
+            key={editing.id}
+            entry={editing}
+            onDone={() => {
+              setEditing(null);
+              router.refresh();
+            }}
+            onClose={() => setEditing(null)}
           />
         ) : null}
       </div>
@@ -263,15 +275,25 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
                         </span>
                         {e.notes ? <span className="text-sm text-ink-2">{e.notes}</span> : null}
                       </span>
+                      <span className="flex shrink-0 items-center">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(e)}
+                        className="flex h-11 items-center rounded-xl px-2 text-sm font-semibold text-ink-2"
+                        aria-label={`Edit ${entryTitle(e)} on ${shortDate(e.date)}`}
+                      >
+                        Edit
+                      </button>
                       <button
                         type="button"
                         onClick={() => remove(e)}
                         disabled={deleting === e.id}
-                        className="flex h-11 shrink-0 items-center rounded-xl px-2 text-sm font-semibold text-ink-2 disabled:opacity-50"
+                        className="flex h-11 items-center rounded-xl px-2 text-sm font-semibold text-ink-2 disabled:opacity-50"
                         aria-label={`Delete ${entryTitle(e)} on ${shortDate(e.date)}`}
                       >
                         {deleting === e.id ? "Deleting…" : "Delete"}
                       </button>
+                      </span>
                     </li>
                   );
                 })}

@@ -3,22 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { field, FormError, label, primaryButton, secondaryButton } from "@/components/account/ui";
-import { ACTIVITY_TYPES, activityLabel, localDay, parseDuration } from "@/lib/log";
+import { ACTIVITY_TYPES, activityLabel, formatDuration, localDay, parseDuration, type LogEntry } from "@/lib/log";
 import { PREF_COLUMNS, prefsFromRow } from "@/lib/prefs";
 
-/** Log something that isn't a workout on the site: a run, a walk, a ride, a game of pickleball. */
-export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+/**
+ * Log something that isn't a workout on the site: a run, a walk, a ride, a game of pickleball.
+ * With `entry`, the same form edits an activity already logged (Rob, Dec 6: fix a typo).
+ */
+export function ActivityForm({ entry, onDone, onCancel }: { entry?: LogEntry; onDone: () => void; onCancel: () => void }) {
   // Nothing is picked until you choose (Rob, Dec 5: Run being preselected was easy to save by mistake).
-  const [type, setType] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [distance, setDistance] = useState("");
-  const [unit, setUnit] = useState<"mi" | "km">("mi");
-  const [time, setTime] = useState("");
-  const [date, setDate] = useState(localDay());
-  const [notes, setNotes] = useState("");
+  const [type, setType] = useState<string | null>(entry?.activity_type ?? null);
+  const [name, setName] = useState(entry?.activity_name ?? "");
+  const [distance, setDistance] = useState(entry?.distance_value != null ? String(Number(entry.distance_value)) : "");
+  const [unit, setUnit] = useState<"mi" | "km">(entry?.distance_unit === "km" ? "km" : "mi");
+  const [time, setTime] = useState(entry?.duration_seconds ? formatDuration(entry.duration_seconds) : "");
+  const [date, setDate] = useState(entry?.date ?? localDay());
+  const [notes, setNotes] = useState(entry?.notes ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const unitPicked = useRef(false);
+  // An entry being edited keeps its own unit.
+  const unitPicked = useRef(Boolean(entry));
 
   // Start on the distance unit saved on the Me page (mi until someone picks km).
   useEffect(() => {
@@ -49,6 +53,22 @@ export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCance
     setBusy(true);
     setError(null);
     const supabase = createClient();
+    const fields = {
+      title: activityLabel(type, name.trim()),
+      activity_type: type,
+      activity_name: type === "other" ? name.trim().slice(0, 60) : null,
+      distance_value: dist,
+      distance_unit: dist ? unit : null,
+      duration_seconds: seconds,
+      notes: notes.trim() || null,
+      date,
+    };
+    if (entry) {
+      const { error: err } = await supabase.from("results").update(fields).eq("id", entry.id);
+      setBusy(false);
+      if (err) return setError("That didn't save. Check your connection and try again.");
+      return onDone();
+    }
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user.id;
     if (!userId) {
@@ -60,14 +80,7 @@ export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCance
       user_id: userId,
       username: profile?.username ?? "",
       source: "activity",
-      title: activityLabel(type, name.trim()),
-      activity_type: type,
-      activity_name: type === "other" ? name.trim().slice(0, 60) : null,
-      distance_value: dist,
-      distance_unit: dist ? unit : null,
-      duration_seconds: seconds,
-      notes: notes.trim() || null,
-      date,
+      ...fields,
     });
     setBusy(false);
     if (err) return setError("That didn't save. Check your connection and try again.");
@@ -76,7 +89,7 @@ export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCance
 
   return (
     <form onSubmit={save} aria-labelledby="log-activity" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
-      <h2 id="log-activity" className="m-0 text-lg font-bold">Log an activity</h2>
+      <h2 id="log-activity" className="m-0 text-lg font-bold">{entry ? "Edit activity" : "Log an activity"}</h2>
 
       <fieldset className="m-0 border-0 p-0">
         <legend className={`${label} mb-1.5`}>What you did</legend>
@@ -134,7 +147,7 @@ export function ActivityForm({ onDone, onCancel }: { onDone: () => void; onCance
       </label>
 
       <FormError>{error}</FormError>
-      <button type="submit" disabled={busy} className={primaryButton}>{busy ? "Saving…" : "Save activity"}</button>
+      <button type="submit" disabled={busy} className={primaryButton}>{busy ? "Saving…" : entry ? "Save changes" : "Save activity"}</button>
       <button type="button" onClick={onCancel} className={secondaryButton}>Cancel</button>
     </form>
   );
