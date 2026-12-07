@@ -641,6 +641,8 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
       scoring: "Your score is your total time.",
       rows: picked.map((m) => row(m, repsFor(m, opts.level, rng))),
       rounds,
+      // The 60 seconds between rounds, so the timer can count it (Rob, Dec 6). No rng: workouts stay the same.
+      restSeconds: 60,
       minutes,
       equipment: usedEquipment(picked),
     };

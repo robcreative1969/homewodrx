@@ -126,6 +126,13 @@ const loadManualDays = cache(async (): Promise<ManualDays> => {
   return out;
 });
 
+/** "then rest 60 seconds" → 60, "rest 1 minute" → 60. */
+function restFromText(text: string | undefined): number | undefined {
+  const m = (text ?? "").match(/rest (\d+) (second|sec|minute|min)/i);
+  if (!m) return undefined;
+  return /^min/i.test(m[2]) ? Number(m[1]) * 60 : Number(m[1]);
+}
+
 export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> => {
   const { data: override } = await publicClient()
     .from("daily_wods")
@@ -150,7 +157,8 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
       timeCap: w.timeCap,
       // Stations days need their timing too, or the timer falls back to 60 s and no rest.
       stationSeconds: w.stationSeconds,
-      restSeconds: w.restSeconds,
+      // Saved (locked) circuits predate restSeconds; their description says the rest ("then rest 60 seconds").
+      restSeconds: w.restSeconds ?? (format === "circuit" ? restFromText(w.description) : undefined),
       difficulty: (w.difficulty as Level) ?? level,
       bodyFocus: w.bodyFocus ?? bodyFocus,
       equipment: w.equipment ?? [],

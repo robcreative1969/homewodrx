@@ -83,6 +83,11 @@ export function WorkoutMode({ session }: { session: Session }) {
   const [step, setStep] = useState(0);
   // When the last Next finished the workout: lets "Go back" pick up where it left off.
   const [finishedByNextAt, setFinishedByNextAt] = useState<number | null>(null);
+  // Circuits rest between rounds (Rob, Dec 6): after the last movement, Next starts the rest,
+  // the screen counts it down and a beep says go. restEnds is in elapsed seconds.
+  const circuitRest = mode === "circuit" ? session.restSeconds ?? 0 : 0;
+  const [restEnds, setRestEnds] = useState<number | null>(null);
+  const lastRestBeep = useRef<number>(-1);
   // Full screen, for a laptop or a TV across the room. Hidden where the browser can't do it (iPhone).
   const canFullscreen = useSyncExternalStore(never, fullscreenSupported, () => false);
   const isFullscreen = useSyncExternalStore(onFullscreenChange, inFullscreen, () => false);
@@ -140,6 +145,17 @@ export function WorkoutMode({ session }: { session: Session }) {
         stop(capSeconds);
         return;
       }
+      if (restEnds !== null) {
+        const left = restEnds - el;
+        if (left <= 0) {
+          setRestEnds(null);
+          beep(1320, 300);
+        } else {
+          const s = Math.ceil(left);
+          if (s <= 3 && s !== lastRestBeep.current) beep(880, 120);
+          lastRestBeep.current = s;
+        }
+      }
       const second = Math.floor(el);
       if (second === lastBeep.current) return;
       lastBeep.current = second;
@@ -158,7 +174,7 @@ export function WorkoutMode({ session }: { session: Session }) {
       if (capSeconds !== null && capSeconds - second <= 3 && capSeconds - second > 0) beep(880, 120);
     }, 200);
     return () => window.clearInterval(id);
-  }, [status, startedAt, accumulated, capSeconds, mode, beep, stop]);
+  }, [status, startedAt, accumulated, capSeconds, mode, beep, stop, restEnds]);
 
   useEffect(
     () => () => {
@@ -220,6 +236,12 @@ export function WorkoutMode({ session }: { session: Session }) {
 
   function next() {
     if (status !== "running" || !manualSteps || !takeStep()) return;
+    // Resting: Next ends the rest early.
+    if (restEnds !== null) {
+      setRestEnds(null);
+      beep(1320, 300);
+      return;
+    }
     if (index < rows.length - 1) {
       setIndex(index + 1);
       return;
@@ -232,6 +254,10 @@ export function WorkoutMode({ session }: { session: Session }) {
     setIndex(0);
     setRound(round + 1);
     beep(1100, 150);
+    if (circuitRest) {
+      lastRestBeep.current = -1;
+      setRestEnds(elapsed + circuitRest);
+    }
   }
 
   const atFirstStep = index === 0 && round === 1;
@@ -239,6 +265,7 @@ export function WorkoutMode({ session }: { session: Session }) {
   /** One movement back. The clock keeps running. */
   function back() {
     if ((status !== "running" && status !== "paused") || !manualSteps || atFirstStep || !takeStep()) return;
+    setRestEnds(null);
     if (index > 0) {
       setIndex(index - 1);
     } else {
@@ -305,7 +332,15 @@ export function WorkoutMode({ session }: { session: Session }) {
   let clockLabel = "Elapsed";
   let clockValue = clock(elapsed);
   let phaseNote: string | null = null;
-  if (mode === "amrap" && capSeconds) {
+  const resting = restEnds !== null && status !== "done";
+  if (resting) {
+    // No "Now" card while resting; what's first when the next round starts.
+    current = undefined;
+    upNext = rows[0];
+    clockLabel = `Rest · round ${round}${rounds ? ` of ${rounds}` : ""} next`;
+    clockValue = clock(Math.ceil(restEnds - elapsed));
+    phaseNote = `Total ${clock(elapsed)} · Next skips the rest`;
+  } else if (mode === "amrap" && capSeconds) {
     clockLabel = "Remaining";
     clockValue = clock(capSeconds - elapsed);
   } else if (mode === "emom") {
@@ -522,7 +557,11 @@ export function WorkoutMode({ session }: { session: Session }) {
                     `${stationSecs} seconds of work${stationRest && stationRounds > 1 ? `, ${stationRest} seconds of rest` : ""}, ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. A beep marks every change.`}
                   {mode === "stations" && rows.length > 1 &&
                     `${stationSecs === 60 ? "1 minute" : `${stationSecs} seconds`} at each station for max reps, then the next on the beep.${stationRest && stationRounds > 1 ? ` Rest ${stationRest % 60 === 0 ? `${stationRest / 60} minute${stationRest === 60 ? "" : "s"}` : `${stationRest} seconds`} between rounds.` : ""} ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. The screen moves on by itself.`}
-                  {(mode === "fortime" || mode === "circuit") && "Tap Next as you finish each movement. The clock stops after the last one."}
+                  {mode === "fortime" && "Tap Next as you finish each movement. The clock stops after the last one."}
+                  {mode === "circuit" &&
+                    (circuitRest
+                      ? `Tap Next as you finish each movement. After each round the screen counts down ${circuitRest === 60 ? "a minute" : `${circuitRest} seconds`} of rest and beeps when it's time to go. The clock stops after the last one.`
+                      : "Tap Next as you finish each movement. The clock stops after the last one.")}
                 </p>
               </div>
             ) : null}
@@ -559,7 +598,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                     title="Next movement (Space or →)"
                     className="h-16 touch-manipulation rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl short:h-14"
                   >
-                    Next movement
+                    {resting ? "Skip rest" : "Next movement"}
                   </button>
                 </div>
               ) : null}
