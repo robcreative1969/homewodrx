@@ -42,6 +42,7 @@ const IMAGES: Record<string, BlogImage> = {
   "staying-connected-fitness": { alt: "A mom swinging a kettlebell in her living room while her toddler plays nearby" },
   "staying-motivated-solo-training": { alt: "A woman taking a breath between sets alone in her garage gym at night" },
   "test-retest-benchmark-progress": { alt: "A man smiling on a plyo box after finishing a benchmark workout" },
+  "training-through-holidays": { alt: "A man doing a push-up on a mat in a guest bedroom, a travel bag on the floor and snow outside the window" },
   "training-with-family": { alt: "A father and teenage daughter doing kettlebell deadlifts together" },
   "wall-ball-technique": { alt: "A woman catching a wall ball overhead" },
   "weekly-training-program-home": { alt: "A woman doing dumbbell walking lunges down a driveway at dawn" },
