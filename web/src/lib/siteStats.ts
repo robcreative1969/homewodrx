@@ -73,7 +73,8 @@ async function readEvents(supabase: SupabaseClient, apply: (q: ReturnType<Return
 }
 
 export type Count = { label: string; count: number };
-export type Day = { day: string; views: number; visitors: number };
+/** automated: page views flagged as bots that day (counted in views only when bots are included). */
+export type Day = { day: string; views: number; visitors: number; automated: number };
 
 /** "instagram bio (tag)": where a tagged link was posted. Untagged visits use the referrer. */
 function sourceLabel(e: Event) {
@@ -140,7 +141,8 @@ function referrerLabel(host: string | null) {
   return h;
 }
 
-export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promise<SiteStats> {
+/** withBots: count automated traffic too, so Rob can see whether it is growing (Dec 7). */
+export async function loadSiteStats(supabase: SupabaseClient, days = 30, withBots = false): Promise<SiteStats> {
   const since = new Date(Date.now() - days * 86400000).toISOString();
   const rows: Event[] = [];
   // Pages of 1,000 (the API's limit per request).
@@ -157,8 +159,8 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
 
   const bots = oneHitBots(rows);
   const todayKey = dayKey(new Date().toISOString());
-  const perDay = new Map<string, { views: number; visitors: Set<string> }>();
-  for (let i = days - 1; i >= 0; i--) perDay.set(dayKey(new Date(Date.now() - i * 86400000).toISOString()), { views: 0, visitors: new Set() });
+  const perDay = new Map<string, { views: number; visitors: Set<string>; automated: number }>();
+  for (let i = days - 1; i >= 0; i--) perDay.set(dayKey(new Date(Date.now() - i * 86400000).toISOString()), { views: 0, visitors: new Set(), automated: 0 });
 
   const pages = new Map<string, number>();
   const workouts = new Map<string, number>();
@@ -178,7 +180,9 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
     if (isAutomated(e, bots)) {
       auto.views++;
       if (d === todayKey) auto.today++;
-      continue;
+      const s = perDay.get(d);
+      if (s) s.automated++;
+      if (!withBots) continue;
     }
     if (e.kind === "search") {
       searchCount++;
@@ -206,7 +210,7 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30): Promis
     }
   }
 
-  const daily = [...perDay].map(([day, v]) => ({ day, views: v.views, visitors: v.visitors.size }));
+  const daily = [...perDay].map(([day, v]) => ({ day, views: v.views, visitors: v.visitors.size, automated: v.automated }));
   const t = perDay.get(todayKey);
   return {
     days,
@@ -235,6 +239,8 @@ export type Journey = {
   country: string;
   device: string;
   pages: { at: string; path: string }[];
+  /** Flagged as automated (only listed when bots are included). */
+  bot?: boolean;
 };
 
 export type DayDetail = {
@@ -257,7 +263,7 @@ function hourKey(iso: string) {
 }
 
 /** Everything recorded on one day (US Eastern), for the dashboard's day view. */
-export async function loadDayDetail(supabase: SupabaseClient, day: string): Promise<DayDetail> {
+export async function loadDayDetail(supabase: SupabaseClient, day: string, withBots = false): Promise<DayDetail> {
   // Fetch a window wide enough to cover the Eastern day, then keep only that day.
   const from = new Date(new Date(`${day}T00:00:00Z`).getTime() - 86400000).toISOString();
   const to = new Date(new Date(`${day}T00:00:00Z`).getTime() + 2 * 86400000).toISOString();
@@ -288,7 +294,7 @@ export async function loadDayDetail(supabase: SupabaseClient, day: string): Prom
     if (dayKey(e.at) !== day) continue;
     if (isAutomated(e, bots)) {
       auto++;
-      continue;
+      if (!withBots) continue;
     }
     if (e.kind === "search") {
       bump(searches, e.query);
@@ -302,7 +308,7 @@ export async function loadDayDetail(supabase: SupabaseClient, day: string): Prom
     let j = journeys.get(id);
     if (!j) {
       const tag = tagLabel(e);
-      j = { visitor: id, first: e.at, referrer: tag ? `${tag} (tag)` : referrerLabel(e.referrer), country: e.country ?? "Unknown", device: e.device ?? "unknown", pages: [] };
+      j = { visitor: id, first: e.at, referrer: tag ? `${tag} (tag)` : referrerLabel(e.referrer), country: e.country ?? "Unknown", device: e.device ?? "unknown", pages: [], bot: isAutomated(e, bots) };
       journeys.set(id, j);
       bump(referrers, sourceLabel(e));
       bump(tags, tag);

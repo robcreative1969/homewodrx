@@ -28,7 +28,12 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 }
 
 /** Daily page views as bars, with unique visitors as a line. One scale for both. */
-function DailyChart({ daily, range, selected }: { daily: Day[]; range: number; selected: string | null }) {
+/** The dashboard's address with the time range, the bots switch and an optional day. */
+function adminHref(range: number, withBots: boolean, day?: string) {
+  return `/admin?range=${range}${withBots ? "&bots=1" : ""}${day ? `&day=${day}#day` : ""}`;
+}
+
+function DailyChart({ daily, range, selected, withBots }: { daily: Day[]; range: number; selected: string | null; withBots: boolean }) {
   const W = 720;
   const H = 180;
   const pad = { l: 36, r: 8, t: 10, b: 24 };
@@ -50,10 +55,14 @@ function DailyChart({ daily, range, selected }: { daily: Day[]; range: number; s
             </g>
           ))}
           {daily.map((d, i) => (
-            <a key={d.day} href={selected === d.day ? `/admin?range=${range}` : `/admin?range=${range}&day=${d.day}#day`} aria-label={`${fmtDay(d.day)}: ${d.views} views, ${d.visitors} visitors. Show the day's activity`}>
-              <title>{`${fmtDay(d.day)}: ${d.views} views, ${d.visitors} visitors. Click for details`}</title>
+            <a key={d.day} href={selected === d.day ? adminHref(range, withBots) : adminHref(range, withBots, d.day)} aria-label={`${fmtDay(d.day)}: ${d.views} views${withBots ? ` (${d.automated} automated)` : ""}, ${d.visitors} visitors. Show the day's activity`}>
+              <title>{`${fmtDay(d.day)}: ${d.views} views${withBots ? `, ${d.automated} of them automated` : ""}, ${d.visitors} visitors. Click for details`}</title>
               <rect x={pad.l + bw * i} y={pad.t} width={bw} height={y(0) - pad.t} fill={selected === d.day ? "var(--divider)" : "transparent"} opacity="0.6" className="cursor-pointer" />
               <rect x={pad.l + bw * i + bw * 0.15} y={y(d.views)} width={bw * 0.7} height={Math.max(0, y(0) - y(d.views))} rx="2" fill="var(--accent)" opacity={selected && selected !== d.day ? "0.45" : "0.85"} className="cursor-pointer" />
+              {/* With bots on, the automated part of each bar sits on top in gray, so its trend shows on its own. */}
+              {withBots && d.automated ? (
+                <rect x={pad.l + bw * i + bw * 0.15} y={y(d.views)} width={bw * 0.7} height={Math.max(0, y(d.views - d.automated) - y(d.views))} rx="2" fill="var(--ink-3)" opacity={selected && selected !== d.day ? "0.45" : "0.9"} className="cursor-pointer" />
+              ) : null}
             </a>
           ))}
           <path d={line} fill="none" stroke="var(--ink)" strokeWidth="2" pointerEvents="none" />
@@ -65,7 +74,8 @@ function DailyChart({ daily, range, selected }: { daily: Day[]; range: number; s
         </svg>
       </div>
       <figcaption className="flex gap-4 text-[13px] text-ink-2">
-        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-accent" />Page views</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-accent" />{withBots ? "Real page views" : "Page views"}</span>
+        {withBots ? <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-ink-3" />Automated</span> : null}
         <span className="flex items-center gap-1.5"><span className="inline-block h-0.5 w-3.5 bg-ink" />Visitors</span>
         <span className="ml-auto text-ink-3">Click a day for its activity</span>
       </figcaption>
@@ -78,14 +88,14 @@ function fmtTime(iso: string) {
 }
 
 /** One day's activity: totals, views by hour, the breakdowns and each visitor's path. */
-function DayPanel({ detail, range }: { detail: DayDetail; range: number }) {
+function DayPanel({ detail, range, withBots }: { detail: DayDetail; range: number; withBots: boolean }) {
   const label = new Date(`${detail.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const maxHour = Math.max(1, ...detail.hourly);
   return (
     <section id="day" className="flex scroll-mt-20 flex-col gap-4 rounded-2xl border-2 border-accent bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="m-0 text-xl font-extrabold">{label}</h2>
-        <Link href={`/admin?range=${range}`} className="text-sm font-semibold text-ink">Close</Link>
+        <Link href={adminHref(range, withBots)} className="text-sm font-semibold text-ink">Close</Link>
       </div>
       <p className="m-0 text-sm text-ink-2">
         <b className="font-mono tabular-nums text-ink">{n(detail.visitors)}</b> visitors · <b className="font-mono tabular-nums text-ink">{n(detail.views)}</b> page views · <b className="font-mono tabular-nums text-ink">{n(detail.searches.reduce((a, s) => a + s.count, 0))}</b> searches. Times are US Eastern.
@@ -108,14 +118,18 @@ function DayPanel({ detail, range }: { detail: DayDetail; range: number }) {
       </div>
       <div className="flex flex-col gap-2">
         <h3 className="m-0 text-base font-bold">Visitors, in order of arrival</h3>
-        {detail.automated ? <p className="m-0 text-[13px] text-ink-3">Not counted: {detail.automated} automated page views (a program in Singapore and one-page bots).</p> : null}
+        {detail.automated ? (
+          <p className="m-0 text-[13px] text-ink-3">
+            {withBots ? `Included: ${detail.automated} automated page views, marked "bot" below.` : `Not counted: ${detail.automated} automated page views (a program in Singapore and one-page bots).`}
+          </p>
+        ) : null}
         {detail.journeys.length ? (
           <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
             {detail.journeys.map((j) => (
               <li key={j.visitor}>
                 <details className="rounded-lg border border-line px-3 py-2 text-sm">
                   <summary className="cursor-pointer">
-                    <span className="font-mono font-bold tabular-nums">{fmtTime(j.first)}</span> · {j.referrer} · {j.country} · <span className="capitalize">{j.device}</span> · {j.pages.length} {j.pages.length === 1 ? "page" : "pages"}
+                    <span className="font-mono font-bold tabular-nums">{fmtTime(j.first)}</span>{j.bot ? <span className="ml-1.5 rounded bg-surface-muted px-1.5 text-[12px] font-semibold text-ink-3">bot</span> : null} · {j.referrer} · {j.country} · <span className="capitalize">{j.device}</span> · {j.pages.length} {j.pages.length === 1 ? "page" : "pages"}
                   </summary>
                   <ol className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
                     {j.pages.map((pg, k) => (
@@ -163,18 +177,19 @@ function List({ title, rows, empty, href }: { title: string; rows: Count[]; empt
 
 export default async function AdminDashboard({ searchParams }: PageProps<"/admin">) {
   const { supabase } = await requireAdmin();
-  const { range, day } = await searchParams;
+  const { range, day, bots } = await searchParams;
+  const withBots = bots === "1";
   const days = RANGES.find((r) => String(r) === range) ?? 30;
   const pickedDay = typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null;
   const [stats, workouts, movements, machines, stretches, names] = await Promise.all([
-    loadSiteStats(supabase, days),
+    loadSiteStats(supabase, days, withBots),
     supabase.from("benchmark_workouts").select("id", { count: "exact", head: true }),
     supabase.from("movements").select("id", { count: "exact", head: true }),
     supabase.from("machines").select("id", { count: "exact", head: true }),
     supabase.from("stretches").select("id", { count: "exact", head: true }),
     supabase.from("benchmark_workouts").select("slug,name"),
   ]);
-  const detail = pickedDay ? await loadDayDetail(supabase, pickedDay) : null;
+  const detail = pickedDay ? await loadDayDetail(supabase, pickedDay, withBots) : null;
   const workoutName = new Map((names.data ?? []).map((w) => [w.slug, w.name]));
   const topWorkouts = stats.workouts.map((w) => ({ label: workoutName.get(w.label) ?? w.label, count: w.count, slug: w.label }));
   const totalDevices = stats.devices.reduce((a, d) => a + d.count, 0) || 1;
@@ -190,17 +205,32 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
             Visitors to homewodrx.com{since ? `, recorded since ${since}` : ""}, from the site&apos;s own cookie-free counter; each visitor is counted once per day. Google Analytics has its own reports.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        {/* Bots off by default; on, everything below includes automated traffic (Rob, Dec 7). */}
+        <div className="flex gap-1 rounded-xl bg-surface-muted p-1" role="group" aria-label="Automated traffic">
+          {[false, true].map((b) => (
+            <Link
+              key={String(b)}
+              href={adminHref(days, b, pickedDay ?? undefined)}
+              aria-current={b === withBots ? "true" : undefined}
+              className="flex h-9 items-center rounded-lg px-3 text-sm font-bold text-ink no-underline aria-[current=true]:bg-ink aria-[current=true]:text-ground"
+            >
+              {b ? "With bots" : "Real visitors"}
+            </Link>
+          ))}
+        </div>
         <div className="flex gap-1 rounded-xl bg-surface-muted p-1" role="group" aria-label="Time range">
           {RANGES.map((r) => (
             <Link
               key={r}
-              href={`/admin?range=${r}`}
+              href={adminHref(r, withBots)}
               aria-current={r === days ? "true" : undefined}
               className="flex h-9 items-center rounded-lg px-3 font-mono text-sm font-bold text-ink no-underline aria-[current=true]:bg-ink aria-[current=true]:text-ground"
             >
               {r} days
             </Link>
           ))}
+        </div>
         </div>
       </div>
 
@@ -212,16 +242,16 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
       </div>
       {stats.automated.views ? (
         <p className="m-0 text-[13px] text-ink-3">
-          Automated visits not counted: {n(stats.automated.today)} today, {n(stats.automated.views)} in {days} days. A program in Singapore that reads the site page by page, and bots that load one page from outside the US with no link. Your own visits aren&apos;t counted either, in any browser where you&apos;ve opened the admin.
+          {withBots ? `Bots included: the numbers on this page count ${n(stats.automated.today)} automated page views today and ${n(stats.automated.views)} in ${days} days. The gray part of each bar is the automated share.` : `Automated visits not counted: ${n(stats.automated.today)} today, ${n(stats.automated.views)} in ${days} days.`} A program in Singapore that reads the site page by page, and bots that load one page from outside the US with no link. Your own visits aren&apos;t counted either, in any browser where you&apos;ve opened the admin.
         </p>
       ) : null}
 
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <h2 className="m-0 text-base font-bold">Per day</h2>
-        {stats.views ? <DailyChart daily={stats.daily} range={days} selected={pickedDay} /> : <p className="m-0 text-sm text-ink-3">No visits recorded in this period yet. The chart fills in as people visit homewodrx.com.</p>}
+        {stats.views ? <DailyChart daily={stats.daily} range={days} selected={pickedDay} withBots={withBots} /> : <p className="m-0 text-sm text-ink-3">No visits recorded in this period yet. The chart fills in as people visit homewodrx.com.</p>}
       </section>
 
-      {detail ? <DayPanel detail={detail} range={days} /> : null}
+      {detail ? <DayPanel detail={detail} range={days} withBots={withBots} /> : null}
 
       <div className="grid gap-3 md:grid-cols-2">
         <List title="Top pages" rows={stats.pages} empty="No page views yet." href={(p) => p} />
