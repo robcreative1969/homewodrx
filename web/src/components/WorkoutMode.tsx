@@ -354,7 +354,7 @@ export function WorkoutMode({ session }: { session: Session }) {
 
   return (
     <div className="workout-mode fixed inset-0 z-50 flex flex-col overflow-y-auto bg-ground text-ink">
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 pt-4 pb-[max(24px,env(safe-area-inset-bottom))] big:max-w-6xl big:gap-4 big:px-8">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 pt-4 pb-[max(24px,env(safe-area-inset-bottom))] big:max-w-6xl big:gap-4 big:px-8 short:max-w-none short:gap-2 short:px-[max(16px,env(safe-area-inset-left),env(safe-area-inset-right))] short:pt-2 short:pb-[max(8px,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between">
           <Link href={session.backHref} aria-label="Close workout mode" className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-ink">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -437,12 +437,13 @@ export function WorkoutMode({ session }: { session: Session }) {
             </Link>
           </div>
         ) : (
-          <>
-            <div className="flex flex-col items-center gap-1 pt-3 big:pt-0" aria-live="polite">
+          // Sideways phone: clock and movement on the left, what's next and the buttons on the right.
+          <div className="flex flex-1 flex-col gap-5 big:gap-4 short:grid short:grid-cols-2 short:grid-rows-[auto_1fr] short:gap-x-4 short:gap-y-2">
+            <div className="flex flex-col items-center gap-1 pt-3 big:pt-0 short:col-start-1 short:row-start-1 short:pt-0" aria-live="polite">
               <span className="text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase big:text-xl">
                 {status === "countdown" ? "Get ready" : status === "paused" ? "Paused" : status === "ready" ? `Ready · ${clockLabel}` : clockLabel}
               </span>
-              <span className={`font-mono text-[88px] leading-none font-extrabold tracking-[-3px] tabular-nums sm:text-[112px] big:tracking-[-0.04em] ${status === "ready" ? "big:text-[min(12vw,15vh)]" : "big:text-[min(18vw,23vh)]"}`}>
+              <span className={`font-mono text-[88px] leading-none font-extrabold tracking-[-3px] tabular-nums sm:text-[112px] big:tracking-[-0.04em] short:text-[min(72px,20vh)] ${status === "ready" ? "big:text-[min(12vw,15vh)]" : "big:text-[min(18vw,23vh)]"}`}>
                 {status === "countdown" ? countdown : clockValue}
               </span>
               {rounds && rounds <= 12 && manualSteps ? (
@@ -463,15 +464,15 @@ export function WorkoutMode({ session }: { session: Session }) {
             </div>
 
             {/* Big screens: the movement and what's next side by side, so it all fits a laptop. */}
-            <div className="flex flex-col gap-5 big:grid big:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] big:gap-4">
+            <div className="flex flex-col gap-5 big:grid big:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] big:gap-4 short:contents">
             {current && status !== "ready" ? (
               // Keyed on the step so the card flashes each time Next or Back lands.
-              <div key={step} className="step-flash flex flex-col gap-1.5 rounded-[20px] bg-surface px-5 py-5 big:gap-2 big:px-8 big:py-6">
+              <div key={step} className="step-flash flex flex-col gap-1.5 rounded-[20px] bg-surface px-5 py-5 big:gap-2 big:px-8 big:py-6 short:col-start-1 short:row-start-2 short:gap-1 short:self-start short:py-3">
                 <span className="text-[13px] font-semibold tracking-[2px] text-accent-text uppercase big:text-lg">Now</span>
                 <div className="flex items-baseline gap-3.5 big:gap-6">
                   {repsNow && /^\d+$/.test(repsNow) ? (
                     <>
-                      <span className="font-mono text-[60px] leading-none font-extrabold big:text-[min(9vw,11vh)]">{repsNow}</span>
+                      <span className="font-mono text-[60px] leading-none font-extrabold big:text-[min(9vw,11vh)] short:text-[44px]">{repsNow}</span>
                       <span className="text-[28px] leading-tight font-extrabold big:text-[min(4.5vw,7vh)]">{current.name}</span>
                     </>
                   ) : (
@@ -488,7 +489,7 @@ export function WorkoutMode({ session }: { session: Session }) {
             ) : null}
 
             {status !== "ready" && upNext && rows.length > 1 && mode !== "tabata" ? (
-              <div className="flex items-center justify-between rounded-2xl border border-line px-4 py-3.5 big:flex-col big:items-start big:justify-center big:gap-2 big:px-6">
+              <div className="flex items-center justify-between rounded-2xl border border-line px-4 py-3.5 big:flex-col big:items-start big:justify-center big:gap-2 big:px-6 short:col-start-2 short:row-start-1 short:self-start short:py-2.5">
                 <span className="text-sm text-ink-3 big:text-xl">Up next</span>
                 <span className="font-bold big:text-3xl">{upNext.name}</span>
               </div>
@@ -497,7 +498,7 @@ export function WorkoutMode({ session }: { session: Session }) {
 
             {status === "ready" ? (
               // Before the start: the whole workout, big enough to read from across the room.
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 short:col-start-2 short:row-span-2 short:row-start-1">
                 <ol className="m-0 flex list-none flex-col gap-1 p-0 big:grid big:grid-cols-2 big:gap-2">
                   {rows.map((r, i) => (
                     <li key={`${r.name}-${i}`} className={`flex flex-col rounded-2xl px-4 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 big:px-8 big:py-4 ${i === 0 ? "bg-surface" : "big:bg-surface/40"}`}>
@@ -528,7 +529,7 @@ export function WorkoutMode({ session }: { session: Session }) {
 
             {status === "ready" ? (
               // Stays in reach on a small phone even when the list runs long.
-              <div className="sticky bottom-0 mt-auto bg-ground pt-2">
+              <div className="sticky bottom-0 mt-auto bg-ground pt-2 short:static short:col-start-1 short:row-start-2 short:self-end">
                 <button
                   type="button"
                   onClick={start}
@@ -539,7 +540,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                 </button>
               </div>
             ) : (
-            <div className={`mt-auto flex flex-col gap-2.5 ${manualSteps ? "big:grid big:grid-cols-[1fr_2fr_1fr_1fr]" : ""}`}>
+            <div className={`mt-auto flex flex-col gap-2.5 short:col-start-2 short:row-start-2 short:gap-2 short:self-end ${manualSteps ? "big:grid big:grid-cols-[1fr_2fr_1fr_1fr]" : ""}`}>
               {manualSteps ? (
                 <div className="grid grid-cols-[1fr_2fr] gap-2.5 big:contents">
                   <button
@@ -547,7 +548,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                     onClick={back}
                     disabled={(status !== "running" && status !== "paused") || atFirstStep}
                     title="Back one movement (←)"
-                    className="h-16 touch-manipulation rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] active:brightness-125 disabled:opacity-50 big:h-20 big:text-xl"
+                    className="h-16 touch-manipulation rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] active:brightness-125 disabled:opacity-50 big:h-20 big:text-xl short:h-14"
                   >
                     Back
                   </button>
@@ -556,7 +557,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                     onClick={next}
                     disabled={status !== "running"}
                     title="Next movement (Space or →)"
-                    className="h-16 touch-manipulation rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl"
+                    className="h-16 touch-manipulation rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl short:h-14"
                   >
                     Next movement
                   </button>
@@ -568,7 +569,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   onClick={pause}
                   disabled={status === "countdown"}
                   title="Pause (P)"
-                  className="h-14 touch-manipulation rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] disabled:opacity-50 big:h-20 big:text-xl"
+                  className="h-14 touch-manipulation rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] disabled:opacity-50 big:h-20 big:text-xl short:h-12"
                 >
                   {status === "paused" ? "Resume" : "Pause"}
                 </button>
@@ -576,7 +577,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   type="button"
                   onClick={finish}
                   disabled={status === "countdown"}
-                  className="h-14 touch-manipulation rounded-2xl border border-line bg-transparent font-semibold text-ink transition-transform active:scale-[0.97] disabled:opacity-50 big:h-20 big:text-xl"
+                  className="h-14 touch-manipulation rounded-2xl border border-line bg-transparent font-semibold text-ink transition-transform active:scale-[0.97] disabled:opacity-50 big:h-20 big:text-xl short:h-12"
                 >
                   Finish
                 </button>
@@ -588,7 +589,7 @@ export function WorkoutMode({ session }: { session: Session }) {
               ) : null}
             </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </div>

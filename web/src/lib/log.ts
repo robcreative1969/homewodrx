@@ -32,6 +32,8 @@ export type LogEntry = {
   notes: string | null;
   date: string;
   created_at: string;
+  /** Not a column: for a workout saved with no score, how that workout is scored (History adds it). */
+  score_kind?: ScoreKind | null;
 };
 
 export const LOG_COLUMNS =

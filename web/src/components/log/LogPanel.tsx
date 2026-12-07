@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CHALLENGES } from "@/lib/challenges";
 import { field, FormError, label, primaryButton, secondaryButton } from "@/components/account/ui";
@@ -21,6 +21,43 @@ import {
 } from "@/lib/log";
 
 type Prefill = { seconds?: number; rounds?: number; reps?: number };
+
+/**
+ * A score from workout mode, kept in this browser while someone logs in or signs up, so
+ * it's filled in when they land back on the workout (Rob, Dec 6). Kept for a day.
+ */
+const PENDING_KEY = "hwrx-pending-log";
+const PENDING_HOURS = 24;
+
+function targetKey(t: LogTarget) {
+  return t.source === "library" ? `library:${t.slug}` : t.source === "daily20" ? `daily20:${t.date}` : `builder:${t.query ?? ""}`;
+}
+
+function keepPending(t: LogTarget, prefill: Prefill) {
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ key: targetKey(t), prefill, at: Date.now() }));
+  } catch {}
+}
+
+function readPending(t: LogTarget): Prefill | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_KEY) ?? "null") as { key?: string; prefill?: Prefill; at?: number } | null;
+    if (!p?.prefill || !p.at) return null;
+    if (Date.now() - p.at > PENDING_HOURS * 3600_000) {
+      localStorage.removeItem(PENDING_KEY);
+      return null;
+    }
+    return p.key === targetKey(t) ? p.prefill : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearPending() {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {}
+}
 
 const small = "h-12 w-full rounded-xl border-[1.5px] border-chip-line bg-surface px-3 text-center font-mono text-lg text-ink";
 
@@ -57,6 +94,9 @@ export function LogPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // A score brought back from workout mode after logging in.
+  const [restored, setRestored] = useState(false);
+  const panel = useRef<HTMLElement>(null);
   const perMinute = target.score === "reps" && grid?.length ? grid : null;
   const stationSecs = perMinute?.[0]?.stationSeconds ?? null;
   const tabata = perMinute?.[0]?.unit === "round" && !stationSecs;
@@ -106,7 +146,24 @@ export function LogPanel({
       const uid = data.session?.user.id ?? null;
       setUserId(uid);
       if (uid) load(uid);
+      if (!uid && prefill) keepPending(target, prefill);
+      if (uid && !prefill) {
+        const kept = readPending(target);
+        if (kept) {
+          if (kept.seconds != null) {
+            setMin(String(Math.floor(kept.seconds / 60)));
+            setSec(String(Math.round(kept.seconds) % 60).padStart(2, "0"));
+          }
+          if (kept.rounds != null) setRounds(String(kept.rounds));
+          if (kept.reps) setReps(String(kept.reps));
+          setOpen(true);
+          setRestored(true);
+          requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+        }
+      }
     });
+    // Runs once: the target and prefill don't change while the panel is up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
   /** The score typed in, or null for "done" with no score. A string is a problem to show. */
@@ -174,6 +231,8 @@ export function LogPanel({
     const { error: err } = await supabase.from("results").insert(row);
     setBusy(false);
     if (err) return setError("That didn't save. Check your connection and try again.");
+    clearPending();
+    setRestored(false);
     setSaved(true);
     load(userId);
   }
@@ -206,7 +265,10 @@ export function LogPanel({
     return (
       <section aria-labelledby="log-it" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px] text-ink">
         <h2 id="log-it" className="m-0 text-lg font-bold">{heading}</h2>
-        <p className="m-0 text-[15px] text-ink-2">Create a free account to log this workout and see your best next time.</p>
+        <p className="m-0 text-[15px] text-ink-2">
+          Create a free account to log this workout and see your best next time.
+          {prefill ? " Your score stays filled in while you do." : ""}
+        </p>
         <div className="flex gap-2">
           <Link href={`/signup?next=${back}`} className={primaryButton}>Sign up</Link>
           <Link href={`/login?next=${back}`} className={secondaryButton}>Log in</Link>
@@ -216,7 +278,7 @@ export function LogPanel({
   }
 
   return (
-    <section aria-labelledby="log-it" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px] text-ink">
+    <section ref={panel} aria-labelledby="log-it" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px] text-ink">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="log-it" className="m-0 text-lg font-bold">{heading}</h2>
         {best ? (
@@ -244,6 +306,9 @@ export function LogPanel({
         </div>
       ) : (
         <>
+          {restored ? (
+            <p role="status" className="m-0 text-[15px] text-ink-2">Your score from the workout is filled in. Check it and tap Save.</p>
+          ) : null}
           {open ? (
             <div className="flex flex-col gap-3">
               {target.score === "time" ? (

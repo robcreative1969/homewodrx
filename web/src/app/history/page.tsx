@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { LOG_COLUMNS, type LogEntry } from "@/lib/log";
+import { LOG_COLUMNS, scoreKindFor, type LogEntry, type ScoreKind } from "@/lib/log";
+import { getDaily20 } from "@/lib/daily";
+import { getWorkout } from "@/lib/workouts";
+import { libraryMode } from "@/lib/session";
 import { HistoryView } from "./HistoryView";
 
 export const metadata: Metadata = { title: "History", robots: { index: false } };
@@ -22,6 +25,8 @@ export default async function HistoryPage() {
   // builder_query arrives with the step 3 migration; until it runs, read without it.
   let { data, error } = await read(`${LOG_COLUMNS},builder_query`);
   if (error) ({ data, error } = await read(LOG_COLUMNS));
+  const entries = (data as LogEntry[] | null) ?? [];
+  await addScoreKinds(entries);
 
   return (
     <div className="mx-auto flex w-full max-w-xl md:max-w-3xl lg:max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
@@ -29,7 +34,34 @@ export default async function HistoryPage() {
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">History</h1>
         <p className="m-0 text-ink-2">Every workout and activity you&apos;ve logged.</p>
       </div>
-      <HistoryView entries={(data as LogEntry[] | null) ?? []} />
+      <HistoryView entries={entries} />
     </div>
   );
+}
+
+/**
+ * A workout marked done with no score can get one later (Rob, Dec 6: he logged in after the
+ * timer and his time was gone). Look up how each such workout is scored, so Edit shows the
+ * same fields the log did.
+ */
+async function addScoreKinds(entries: LogEntry[]) {
+  const unscored = entries.filter((e) => e.source !== "activity" && e.score_seconds == null && e.score_rounds == null && e.score_reps == null);
+  await Promise.all(
+    unscored.map(async (e) => {
+      e.score_kind = await scoreKindOf(e).catch(() => null);
+    }),
+  );
+}
+
+async function scoreKindOf(e: LogEntry): Promise<ScoreKind | null> {
+  if (e.source === "daily20" && e.daily20_date) {
+    const w = await getDaily20(e.daily20_date);
+    return w ? scoreKindFor(w.format) : null;
+  }
+  if (e.source === "library" && e.benchmark_slug) {
+    const w = await getWorkout(e.benchmark_slug);
+    if (!w) return null;
+    return scoreKindFor(libraryMode(w.format, w.scheme, (w.movements ?? []).map((m) => ({ name: m.name, reps: m.reps }))));
+  }
+  return null;
 }

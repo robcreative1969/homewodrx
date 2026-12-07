@@ -3,12 +3,18 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { field, FormError, label, primaryButton, secondaryButton } from "@/components/account/ui";
-import { entryTitle, formatDuration, localDay, roundsDisplay, rxLabels, shortDate, type LogEntry } from "@/lib/log";
+import { entryTitle, formatDuration, localDay, roundsDisplay, rxLabels, shortDate, type LogEntry, type ScoreKind } from "@/lib/log";
 
 const small = "h-12 w-full rounded-xl border-[1.5px] border-chip-line bg-surface px-3 text-center font-mono text-lg text-ink";
 
-/** How a logged workout was scored, read from what it saved. Unscored entries keep no score. */
-function kindOf(e: LogEntry): "time" | "rounds" | "reps" | null {
+const KINDS: { v: ScoreKind; l: string }[] = [
+  { v: "time", l: "Time" },
+  { v: "rounds", l: "Rounds + reps" },
+  { v: "reps", l: "Total reps" },
+];
+
+/** How a logged workout was scored, read from what it saved. */
+function kindOf(e: LogEntry): ScoreKind | null {
   if (e.score_seconds != null) return "time";
   if (e.score_rounds != null) return "rounds";
   if (e.score_reps != null) return "reps";
@@ -20,7 +26,11 @@ function kindOf(e: LogEntry): "time" | "rounds" | "reps" | null {
  * The workout itself stays the same; to change which workout it was, delete it and log again.
  */
 export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; onDone: () => void; onCancel: () => void }) {
-  const kind = kindOf(entry);
+  const savedKind = kindOf(entry);
+  // Marked done with no score: offer the fields that workout's log uses (or let them pick).
+  const [pickedKind, setPickedKind] = useState<ScoreKind>(entry.score_kind ?? "time");
+  const kind = savedKind ?? pickedKind;
+  const unscored = savedKind === null;
   const secs = entry.score_seconds ?? 0;
   const [min, setMin] = useState(kind === "time" ? String(Math.floor(secs / 60)) : "");
   const [sec, setSec] = useState(kind === "time" ? String(Math.round(secs) % 60).padStart(2, "0") : "");
@@ -35,12 +45,14 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
 
   /** The new score columns, or a problem to show. */
   function readScore(): string | Record<string, unknown> {
+    // Left empty on an entry that never had a score: keep it as done, with no score.
+    if (unscored && !min.trim() && !sec.trim() && !rounds.trim() && !reps.trim()) return {};
     if (kind === "time") {
       const m = Number(min || 0);
       const s = Number(sec || 0);
       if (!Number.isInteger(m) || !Number.isInteger(s) || m < 0 || s < 0 || s > 59) return "Type minutes, and seconds from 0 to 59.";
       const total = m * 60 + s;
-      if (total <= 0) return "Type a time, or delete this entry and log it again without one.";
+      if (total <= 0) return unscored ? {} : "Type a time, or delete this entry and log it again without one.";
       return { score_display: formatDuration(total), score_seconds: total };
     }
     if (kind === "rounds") {
@@ -67,7 +79,7 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
     setError(null);
     const { error: err } = await createClient()
       .from("results")
-      .update({ ...score, ...(kind ? { is_rx: rx } : {}), notes: notes.trim() || null, date })
+      .update({ ...score, ...(Object.keys(score).length ? { is_rx: rx } : {}), notes: notes.trim() || null, date })
       .eq("id", entry.id);
     setBusy(false);
     if (err) return setError("That didn't save. Check your connection and try again.");
@@ -80,6 +92,23 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
         <h2 id="edit-entry" className="m-0 text-lg font-bold">Edit {entryTitle(entry)}</h2>
         <span className="text-sm text-ink-2">Logged for {shortDate(entry.date)}</span>
       </div>
+
+      {unscored ? (
+        <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+          <legend className={`${label} mb-1.5`}>Add your score</legend>
+          {entry.score_kind ? null : (
+            <div className="flex gap-2">
+              {KINDS.map((k) => (
+                <label key={k.v} className={`flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl border-[1.5px] text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${pickedKind === k.v ? "border-ink bg-ink text-surface" : "border-chip-line bg-surface text-ink"}`}>
+                  <input type="radio" name="kind" checked={pickedKind === k.v} onChange={() => setPickedKind(k.v)} className="sr-only" />
+                  {k.l}
+                </label>
+              ))}
+            </div>
+          )}
+          <span className="text-sm text-ink-2">Optional. Leave it empty to keep this as done with no score.</span>
+        </fieldset>
+      ) : null}
 
       {kind === "time" ? (
         <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
@@ -112,7 +141,7 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
         </label>
       ) : null}
 
-      {kind ? (
+      {!unscored || min || sec || rounds || reps ? (
         <fieldset className="m-0 border-0 p-0">
           <legend className="sr-only">How you did it</legend>
           <div className="flex gap-2">
