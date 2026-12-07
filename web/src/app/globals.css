@@ -306,3 +306,16 @@ body:has([data-bottom-bar]) footer {
   background: var(--surface-muted);
   font-weight: 600;
 }
+
+/* iPhone Safari gives date fields a fixed minimum width, so they ran past their box
+   (Rob, Dec 6). Let them fit the box, and keep the date on the left like other fields. */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
