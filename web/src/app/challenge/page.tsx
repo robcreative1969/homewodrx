@@ -9,7 +9,7 @@ import { formatLongDate, todayEastern } from "@/lib/daily";
 
 export const metadata: Metadata = {
   title: "The December Challenge",
-  description: "Do 20 Daily 20s in December. Any December Daily 20 counts, and you can catch up on missed days. Free.",
+  description: "Train 20 days in December. Any workout you log counts: the Daily 20, a named workout, the WOD Builder, a run or a class. Free.",
   alternates: { canonical: "https://homewodrx.com/challenge" },
 };
 
@@ -37,10 +37,9 @@ export default async function ChallengePage() {
       .from("results")
       .select("source,daily20_date,date")
       .eq("user_id", user.id)
-      .eq("source", "daily20")
-      .gte("daily20_date", c.first)
-      .lte("daily20_date", c.last)
-      .limit(500);
+      .gte("date", c.first)
+      .lte("date", c.last)
+      .limit(1000);
     entries = (data as ChallengeEntry[] | null) ?? [];
   }
   const progress = challengeProgress(c, entries);
@@ -56,7 +55,7 @@ export default async function ChallengePage() {
       <div>
         <h1 className="m-0 text-[32px] leading-tight font-extrabold tracking-tight">{c.title}</h1>
         <p className="m-0 text-ink-2">
-          Do {goal} Daily 20s in {c.label.split(" ")[0]}.{" "}
+          Train {goal} days in {c.label.split(" ")[0]}. Any workout counts.{" "}
           {started ? (ended ? "This challenge has ended." : `Ends ${formatLongDate(c.last)}.`) : `Starts ${formatLongDate(c.first)}.`}
         </p>
       </div>
@@ -69,7 +68,7 @@ export default async function ChallengePage() {
           <div className="flex items-end justify-between gap-4">
             <div className="flex flex-col">
               <span className="font-mono text-[56px] leading-none font-extrabold tracking-tight">{progress.count}</span>
-              <span className="font-semibold">of {goal} Daily 20s</span>
+              <span className="font-semibold">of {goal} days</span>
             </div>
             <span className="text-right text-sm text-ink-2">
               {progress.next
@@ -79,7 +78,7 @@ export default async function ChallengePage() {
           </div>
           <div
             role="progressbar"
-            aria-label="Daily 20s done toward the goal"
+            aria-label="Days trained toward the goal"
             aria-valuemin={0}
             aria-valuemax={goal}
             aria-valuenow={Math.min(progress.count, goal)}
@@ -91,7 +90,7 @@ export default async function ChallengePage() {
       ) : (
         <Card>
           <p className="m-0 text-[15px]">
-            Create a free account to track your progress and earn the badges. Every December Daily 20 you log counts.
+            Create a free account to track your progress and earn the badges. Every December day you log a workout counts.
           </p>
           <div className="flex gap-2">
             <Link href="/signup?next=%2Fchallenge" className={primaryButton}>Sign up</Link>
@@ -161,9 +160,10 @@ export default async function ChallengePage() {
 
       <Card title="How it works" labelledBy="rules">
         <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
-          <li>Any {c.label.split(" ")[0]} Daily 20 counts. Missed a day? You can still catch up.</li>
-          <li>Tap Mark as done on the Daily 20 to log it. Each day counts once.</li>
-          <li>Log them by {formatLongDate(c.last)}.</li>
+          <li>Log any workout: the Daily 20, a named workout, a WOD Builder workout, or a run, ride or class from <Link href="/history" className="font-semibold text-accent-text">History</Link>.</li>
+          <li>Each day counts once, however many workouts you log that day.</li>
+          <li>Missed a day? Do that day&apos;s Daily 20 later and it fills in that day.</li>
+          <li>Log everything by {formatLongDate(c.last)}.</li>
         </ul>
       </Card>
 

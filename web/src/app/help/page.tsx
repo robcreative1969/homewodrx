@@ -93,7 +93,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "What is The December Challenge?",
-    a: "Do 20 Daily 20s in December. Any December Daily 20 counts, so a missed day can be done later in the month. Log each one by December 31. With a free account you earn badges at 10, 20 and 30. See [The December Challenge](/challenge).",
+    a: "Train 20 days in December. Any workout you log counts: the Daily 20, a named workout, a WOD Builder workout, or a run, ride or class you add in [History](/history). Each day counts once. Missed a day? Do that day's Daily 20 later and it fills in that day. Log everything by December 31. With a free account you earn badges at 10, 20 and 30 days. See [The December Challenge](/challenge).",
   },
   {
     q: "Can I receive an email notification for The Daily 20?",

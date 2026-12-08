@@ -15,13 +15,12 @@ export default async function AccomplishmentsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/accomplishments");
 
-  // Badges come from the Daily 20s this member has logged (results are private to them).
+  // Badges come from the days this member has logged a workout (results are private to them).
   const { data } = await supabase
     .from("results")
     .select("source,daily20_date,date")
     .eq("user_id", user.id)
-    .eq("source", "daily20")
-    .not("daily20_date", "is", null)
+    .gte("date", CHALLENGES[0].first)
     .limit(5000);
   const entries = (data as ChallengeEntry[] | null) ?? [];
 
@@ -43,8 +42,8 @@ export default async function AccomplishmentsPage() {
         <Card>
           <p className="m-0 text-[15px] text-ink-2">
             {running
-              ? `No badges yet. Log 10 Daily 20s in ${current.label.split(" ")[0]} for your first one.`
-              : `No badges yet. ${current.title} starts soon. Log 10 Daily 20s that month for your first one.`}
+              ? `No badges yet. Log a workout on 10 days in ${current.label.split(" ")[0]} for your first one.`
+              : `No badges yet. ${current.title} starts soon. Log a workout on 10 days that month for your first one.`}
           </p>
           <Link href="/challenge" className={secondaryButton}>See {current.title}</Link>
         </Card>
@@ -58,7 +57,7 @@ export default async function AccomplishmentsPage() {
             key={c.slug}
             title={c.title}
             labelledBy={`ch-${c.slug}`}
-            aside={<span className="font-mono text-[13px] text-ink-2">{p.count} done</span>}
+            aside={<span className="font-mono text-[13px] text-ink-2">{p.count} {p.count === 1 ? "day" : "days"}</span>}
           >
             <ul className="m-0 flex list-none flex-col p-0 md:grid md:grid-cols-3 md:gap-4">
               {c.tiers.map((t) => {

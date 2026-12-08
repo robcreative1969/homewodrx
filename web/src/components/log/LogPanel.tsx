@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CHALLENGES } from "@/lib/challenges";
+import { challengeFor } from "@/lib/challenges";
 import { field, FormError, label, primaryButton, secondaryButton } from "@/components/account/ui";
 import {
   bestEntry,
@@ -251,11 +251,8 @@ export function LogPanel({
   }
 
   const best = bestEntry(entries, target.score);
-  // A Daily 20 from a challenge month, logged in time, counts toward that challenge.
-  const challenge =
-    target.source === "daily20"
-      ? CHALLENGES.find((c) => target.date >= c.first && target.date <= c.last && (date || localDay()) <= c.last)
-      : undefined;
+  // Any workout logged for a day in a challenge month counts toward that challenge.
+  const challenge = challengeFor(date || localDay());
   const recent = entries.slice(0, 3);
 
   if (userId === undefined) return <div className="min-h-[120px]" aria-hidden="true" />;

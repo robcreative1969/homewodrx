@@ -123,7 +123,7 @@ export async function DailyView({ date }: { date: string }) {
         <Link href="/challenge" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-[18px] py-3 text-ink no-underline">
           <span className="flex flex-col">
             <span className="font-bold">{challenge.title}</span>
-            <span className="text-sm text-ink-2">Do 20 Daily 20s in {challenge.label.split(" ")[0]}. Missed a day? You can still catch up.</span>
+            <span className="text-sm text-ink-2">Train 20 days in {challenge.label.split(" ")[0]}. Any workout you log counts.</span>
           </span>
           <span aria-hidden="true" className="text-ink-2">›</span>
         </Link>

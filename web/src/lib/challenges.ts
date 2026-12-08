@@ -1,11 +1,14 @@
-// Monthly Daily 20 challenges and the badges they award. Safe to use in the browser.
+// Monthly challenges and the badges they award. Safe to use in the browser.
 //
-// Rules (Rob, Nov 29 2026):
-//   - Any Daily 20 from the challenge month counts, as long as it's logged by the
-//     month's last day. Missed days can be caught up; each date counts once.
-//   - Three badges: 10, 20 and 30.
-//   - Progress is read from the Daily 20s a member has logged, so nothing extra is
-//     stored and days logged before the challenge page went live still count.
+// Rules (Rob, Nov 29 2026; widened Dec 8 2026 from Daily 20s only to any workout):
+//   - A day counts when anything is logged for it in the challenge month: the Daily 20,
+//     a library workout, a WOD Builder workout, or a run, ride or other activity.
+//     Each day counts once, however many things are logged on it.
+//   - A month's Daily 20 done later (catching up) still fills in its own day, as before
+//     Dec 8, as long as it's logged by the month's last day. So nobody lost progress
+//     when the rule widened.
+//   - Three badges: 10, 20 and 30 days.
+//   - Progress is read from what a member has logged, so nothing extra is stored.
 //   - Nobody sees anyone else's progress, and the page never shows how many joined.
 
 export type ChallengeTier = { count: number; name: string; note: string };
@@ -48,16 +51,21 @@ function monthChallenge(month: string, title: string, label: string): Challenge 
     last: `${month}-${String(days).padStart(2, "0")}`,
     days,
     tiers: [
-      { count: 10, name: "10 Daily 20s", note: "A strong start" },
-      { count: 20, name: "20 Daily 20s", note: "The challenge goal" },
+      { count: 10, name: "10 days", note: "A strong start" },
+      { count: 20, name: "20 days", note: "The challenge goal" },
       // 30, not every day (Rob, Nov 29): a top goal without requiring a perfect month.
-      { count: Math.min(30, days), name: `${Math.min(30, days)} Daily 20s`, note: "Nearly every day" },
+      { count: Math.min(30, days), name: `${Math.min(30, days)} days`, note: "Nearly every day" },
     ],
   };
 }
 
 /** Every challenge, oldest first. Add a month here to run another. */
 export const CHALLENGES: Challenge[] = [monthChallenge("2026-12", "The December Challenge", "December 2026")];
+
+/** The challenge a result logged for `day` counts toward, if any. */
+export function challengeFor(day: string): Challenge | undefined {
+  return CHALLENGES.find((c) => day >= c.first && day <= c.last);
+}
 
 /** The challenge the /challenge page shows: the one running now, else the next one, else the latest. */
 export function currentChallenge(today: string): Challenge {
@@ -72,7 +80,7 @@ export function currentChallenge(today: string): Challenge {
 export type ChallengeEntry = { source: string; daily20_date: string | null; date: string };
 
 export type ChallengeProgress = {
-  /** The Daily 20 dates that count, as YYYY-MM-DD. */
+  /** The days that count, as YYYY-MM-DD. */
   done: Set<string>;
   count: number;
   earned: ChallengeTier[];
@@ -83,10 +91,13 @@ export type ChallengeProgress = {
 export function challengeProgress(c: Challenge, entries: ChallengeEntry[]): ChallengeProgress {
   const done = new Set<string>();
   for (const e of entries) {
-    if (e.source !== "daily20" || !e.daily20_date) continue;
-    if (e.daily20_date < c.first || e.daily20_date > c.last) continue;
-    if (e.date > c.last) continue; // logged after the month ended
-    done.add(e.daily20_date);
+    if (e.date < c.first || e.date > c.last) continue; // logged for a day outside the month
+    // Anything logged for a day in the month counts for that day.
+    done.add(e.date);
+    // A catch-up Daily 20 also fills in the day it was the Daily 20 for.
+    if (e.source === "daily20" && e.daily20_date && e.daily20_date >= c.first && e.daily20_date <= c.last) {
+      done.add(e.daily20_date);
+    }
   }
   const count = done.size;
   const earned = c.tiers.filter((t) => count >= t.count);
