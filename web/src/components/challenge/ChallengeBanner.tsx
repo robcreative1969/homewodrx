@@ -63,7 +63,7 @@ export function ChallengeBanner() {
           <span>
             <strong>{c.title}</strong>
             <span className="opacity-85">
-              {started ? `: train 20 days in ${month}. Any workout counts.` : ` starts ${month} 1.`}
+              {started ? `: do 20 workouts in ${month}. Any workout counts.` : ` starts ${month} 1.`}
             </span>{" "}
             <span className="font-semibold underline underline-offset-2">See how it works</span>
           </span>

@@ -1,13 +1,14 @@
 // Monthly challenges and the badges they award. Safe to use in the browser.
 //
 // Rules (Rob, Nov 29 2026; widened Dec 8 2026 from Daily 20s only to any workout):
-//   - A day counts when anything is logged for it in the challenge month: the Daily 20,
-//     a library workout, a WOD Builder workout, or a run, ride or other activity.
-//     Each day counts once, however many things are logged on it.
-//   - A month's Daily 20 done later (catching up) still fills in its own day, as before
-//     Dec 8, as long as it's logged by the month's last day. So nobody lost progress
-//     when the rule widened.
-//   - Three badges: 10, 20 and 30 days.
+//   - Every workout logged for a day in the challenge month counts: the Daily 20, a
+//     library workout, a WOD Builder workout, or a run, ride or other activity. Two
+//     workouts on one day count as two (Rob: you get the benefit of both).
+//   - Each Daily 20 counts once, so logging the same day's Daily 20 twice by mistake
+//     doesn't double it. A month's Daily 20 done later (catching up) counts too.
+//   - Nobody's count went down when the rule widened: every Daily 20 that counted
+//     before still counts.
+//   - Three badges: 10, 20 and 30 workouts.
 //   - Progress is read from what a member has logged, so nothing extra is stored.
 //   - Nobody sees anyone else's progress, and the page never shows how many joined.
 
@@ -51,10 +52,9 @@ function monthChallenge(month: string, title: string, label: string): Challenge 
     last: `${month}-${String(days).padStart(2, "0")}`,
     days,
     tiers: [
-      { count: 10, name: "10 days", note: "A strong start" },
-      { count: 20, name: "20 days", note: "The challenge goal" },
-      // 30, not every day (Rob, Nov 29): a top goal without requiring a perfect month.
-      { count: Math.min(30, days), name: `${Math.min(30, days)} days`, note: "Nearly every day" },
+      { count: 10, name: "10 workouts", note: "A strong start" },
+      { count: 20, name: "20 workouts", note: "The challenge goal" },
+      { count: 30, name: "30 workouts", note: "The top badge" },
     ],
   };
 }
@@ -80,8 +80,9 @@ export function currentChallenge(today: string): Challenge {
 export type ChallengeEntry = { source: string; daily20_date: string | null; date: string };
 
 export type ChallengeProgress = {
-  /** The days that count, as YYYY-MM-DD. */
+  /** Days with a workout logged (and Daily 20s caught up), as YYYY-MM-DD, for the calendar. */
   done: Set<string>;
+  /** Workouts that count. */
   count: number;
   earned: ChallengeTier[];
   /** The next badge to aim for, or null once all are earned. */
@@ -90,16 +91,19 @@ export type ChallengeProgress = {
 
 export function challengeProgress(c: Challenge, entries: ChallengeEntry[]): ChallengeProgress {
   const done = new Set<string>();
+  const daily20s = new Set<string>();
+  let count = 0;
   for (const e of entries) {
     if (e.date < c.first || e.date > c.last) continue; // logged for a day outside the month
-    // Anything logged for a day in the month counts for that day.
-    done.add(e.date);
-    // A catch-up Daily 20 also fills in the day it was the Daily 20 for.
-    if (e.source === "daily20" && e.daily20_date && e.daily20_date >= c.first && e.daily20_date <= c.last) {
-      done.add(e.daily20_date);
+    if (e.source === "daily20" && e.daily20_date) {
+      if (daily20s.has(e.daily20_date)) continue; // the same Daily 20 logged twice counts once
+      daily20s.add(e.daily20_date);
+      // A caught-up Daily 20 also fills in its own day on the calendar.
+      if (e.daily20_date >= c.first && e.daily20_date <= c.last) done.add(e.daily20_date);
     }
+    done.add(e.date);
+    count++;
   }
-  const count = done.size;
   const earned = c.tiers.filter((t) => count >= t.count);
   return { done, count, earned, next: c.tiers.find((t) => count < t.count) ?? null };
 }

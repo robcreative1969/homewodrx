@@ -42,8 +42,8 @@ export default async function AccomplishmentsPage() {
         <Card>
           <p className="m-0 text-[15px] text-ink-2">
             {running
-              ? `No badges yet. Log a workout on 10 days in ${current.label.split(" ")[0]} for your first one.`
-              : `No badges yet. ${current.title} starts soon. Log a workout on 10 days that month for your first one.`}
+              ? `No badges yet. Log 10 workouts in ${current.label.split(" ")[0]} for your first one.`
+              : `No badges yet. ${current.title} starts soon. Log 10 workouts that month for your first one.`}
           </p>
           <Link href="/challenge" className={secondaryButton}>See {current.title}</Link>
         </Card>
@@ -57,7 +57,7 @@ export default async function AccomplishmentsPage() {
             key={c.slug}
             title={c.title}
             labelledBy={`ch-${c.slug}`}
-            aside={<span className="font-mono text-[13px] text-ink-2">{p.count} {p.count === 1 ? "day" : "days"}</span>}
+            aside={<span className="font-mono text-[13px] text-ink-2">{p.count} {p.count === 1 ? "workout" : "workouts"}</span>}
           >
             <ul className="m-0 flex list-none flex-col p-0 md:grid md:grid-cols-3 md:gap-4">
               {c.tiers.map((t) => {

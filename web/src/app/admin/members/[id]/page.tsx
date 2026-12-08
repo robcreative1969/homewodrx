@@ -102,7 +102,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           const p = challengeProgress(c, entries);
           return (
             <p key={c.slug} className="m-0 text-sm">
-              <span className="font-semibold">{c.title}:</span> {p.count} {p.count === 1 ? "day" : "days"}
+              <span className="font-semibold">{c.title}:</span> {p.count} {p.count === 1 ? "workout" : "workouts"}
               {p.earned.length ? `, badges: ${p.earned.map((t) => t.name).join(", ")}` : ""}
             </p>
           );
