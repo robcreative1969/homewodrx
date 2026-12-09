@@ -3,9 +3,11 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 
-// Opened from the iPhone home screen, the site runs without Safari's toolbar, so there is
+// Opened from the home screen, the site runs without the browser's toolbar, so there is
 // no back button. There, inner pages show "‹ Back" in place of the logo, like a native
-// iPhone app; the five tab pages keep the logo. In a normal browser tab: always the logo.
+// app. The five tab pages keep the logo when opened from the tab bar, the header or at
+// start-up; opened from a link on a page (a day on the Challenge calendar opens Today),
+// they show Back too (Rob, Dec 8 2026). In a normal browser tab: always the logo.
 
 const TAB_PAGES = ["/", "/daily-wod", "/workouts", "/wodbuilder", "/search", "/more"];
 
@@ -17,11 +19,35 @@ function standalone() {
 }
 const noSubscribe = () => () => {};
 
+// How each page was last opened: true = from the tab bar or the header, false = from a
+// link on a page. Kept per address, so going back to a page restores how it was opened.
+const openedFromTabs = new Map<string, boolean>();
+let lastClickFromTabs: boolean | null = null;
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "click",
+    (e) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.origin !== location.origin) return;
+      const fromTabs = !!a.closest("[data-bottom-nav], header");
+      lastClickFromTabs = fromTabs;
+      openedFromTabs.set(a.pathname, fromTabs);
+    },
+    true,
+  );
+}
+
+/** At start-up, nothing clicked yet: a tab page keeps its logo. */
+function fromTabs(pathname: string) {
+  return openedFromTabs.get(pathname) ?? lastClickFromTabs ?? true;
+}
+
 export function HeaderStart({ logo }: { logo: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isApp = useSyncExternalStore(noSubscribe, standalone, () => false);
-  if (!isApp || TAB_PAGES.includes(pathname)) return <>{logo}</>;
+  if (!isApp || (TAB_PAGES.includes(pathname) && fromTabs(pathname))) return <>{logo}</>;
 
   return (
     <button

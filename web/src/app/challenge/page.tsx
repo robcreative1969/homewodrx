@@ -121,7 +121,7 @@ export default async function ChallengePage() {
             return (
               <Link
                 key={d}
-                href={`/daily-wod/${d}`}
+                href={d === today ? "/daily-wod" : `/daily-wod/${d}`}
                 className={`${base} ${done ? "bg-accent font-bold text-accent-ink" : d === today ? "border-[1.5px] border-ink font-bold text-ink" : "border border-line text-ink"}`}
                 aria-label={`${formatLongDate(d)}: ${done ? "done" : "open this Daily 20"}`}
               >
