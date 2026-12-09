@@ -10,14 +10,14 @@ import { PREF_COLUMNS, prefsFromRow } from "@/lib/prefs";
  * Log something that isn't a workout on the site: a run, a walk, a ride, a game of pickleball.
  * With `entry`, the same form edits an activity already logged (Rob, Dec 6: fix a typo).
  */
-export function ActivityForm({ entry, onDone, onCancel }: { entry?: LogEntry; onDone: () => void; onCancel: () => void }) {
+export function ActivityForm({ entry, date: startDate, onDone, onCancel }: { entry?: LogEntry; date?: string; onDone: () => void; onCancel: () => void }) {
   // Nothing is picked until you choose (Rob, Dec 5: Run being preselected was easy to save by mistake).
   const [type, setType] = useState<string | null>(entry?.activity_type ?? null);
   const [name, setName] = useState(entry?.activity_name ?? "");
   const [distance, setDistance] = useState(entry?.distance_value != null ? String(Number(entry.distance_value)) : "");
   const [unit, setUnit] = useState<"mi" | "km">(entry?.distance_unit === "km" ? "km" : "mi");
   const [time, setTime] = useState(entry?.duration_seconds ? formatDuration(entry.duration_seconds) : "");
-  const [date, setDate] = useState(entry?.date ?? localDay());
+  const [date, setDate] = useState(entry?.date ?? startDate ?? localDay());
   const [notes, setNotes] = useState(entry?.notes ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

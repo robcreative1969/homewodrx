@@ -19,6 +19,7 @@ import {
   weekStart,
   type LogEntry,
 } from "@/lib/log";
+import { CalendarGrid } from "@/components/CalendarGrid";
 import { ActivityDialog } from "./ActivityDialog";
 import { WeeklyChart } from "./WeeklyChart";
 
@@ -52,11 +53,14 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   const weeks = useMemo(() => weeklyActivity(entries, today), [entries, today]);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [shown, setShown] = useState(PAGE);
-  const [logging, setLogging] = useState(false);
+  // false, or the day the new activity starts on.
+  const [logging, setLogging] = useState<string | false>(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editing, setEditing] = useState<LogEntry | null>(null);
-  // The day picked on the calendar: scrolled to and briefly highlighted in Your log.
+  // The week picked on the chart: its newest day is scrolled to and briefly highlighted in Your log.
   const [picked, setPicked] = useState<{ day: string } | null>(null);
+  // The day picked on the calendar: shown right under it, so the page doesn't jump (Rob, Dec 8).
+  const [selected, setSelected] = useState(today);
 
   const byDay = useMemo(() => {
     const map = new Map<string, LogEntry[]>();
@@ -82,7 +86,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
     return { label, summary: `${n(workout + activity, "day")} (${parts.join(", ")})` };
   }
 
-  /** Calendar tap: load older days if that one isn't shown yet, then jump to it. */
+  /** Load older days if that one isn't shown yet, then jump to it in Your log. */
   function pick(day: string) {
     const i = days.indexOf(day);
     if (i >= shown) setShown(Math.ceil((i + 1) / PAGE) * PAGE);
@@ -111,6 +115,52 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   const lead = (new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).getDay() + 6) % 7;
   const cells: (string | null)[] = Array.from({ length: lead }, () => null);
   for (let d = first; d.startsWith(month); d = addDays(d, 1)) cells.push(d);
+  // Nothing to see before the month of the first thing logged.
+  const firstMonth = (days.at(-1) ?? today).slice(0, 7);
+
+  function row(e: LogEntry) {
+    const href = entryHref(e);
+    return (
+      <li key={e.id} className="flex items-center justify-between gap-3 border-t border-divider py-3">
+        <span className="flex min-w-0 flex-col">
+          {href ? (
+            <Link href={href} className="font-bold text-ink">{entryTitle(e)}</Link>
+          ) : (
+            <span className="font-bold">{entryTitle(e)}</span>
+          )}
+          <span className="flex flex-wrap items-center gap-2 font-mono text-sm text-ink-2">
+            {entrySummary(e)}
+            {bests.has(e.id) ? (
+              <span className="rounded-full bg-accent px-2 py-0.5 font-sans text-xs font-bold text-accent-ink">Best</span>
+            ) : null}
+          </span>
+          {e.notes ? <span className="text-sm text-ink-2">{e.notes}</span> : null}
+        </span>
+        <span className="flex shrink-0 items-center">
+          <button
+            type="button"
+            onClick={() => setEditing(e)}
+            className="flex h-11 items-center rounded-xl px-2 text-sm font-semibold text-ink-2"
+            aria-label={`Edit ${entryTitle(e)} on ${shortDate(e.date)}`}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => remove(e)}
+            disabled={deleting === e.id}
+            className="flex h-11 items-center rounded-xl px-2 text-sm font-semibold text-ink-2 disabled:opacity-50"
+            aria-label={`Delete ${entryTitle(e)} on ${shortDate(e.date)}`}
+          >
+            {deleting === e.id ? "Deleting…" : "Delete"}
+          </button>
+        </span>
+      </li>
+    );
+  }
+
+  const dayName = (d: string) => (d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : shortDate(d));
+  const selectedEntries = byDay.get(selected) ?? [];
 
   async function remove(e: LogEntry) {
     if (!window.confirm(`Delete ${entryTitle(e)} on ${shortDate(e.date)}? This can't be undone.`)) return;
@@ -129,11 +179,12 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4">
       {/* The main thing people come here to do, so it comes first. */}
       <div className="order-1 lg:order-first lg:col-span-2 lg:w-full lg:max-w-md">
-        <button type="button" onClick={() => setLogging(true)} className={secondaryButton}>
+        <button type="button" onClick={() => setLogging(today)} className={secondaryButton}>
           Log an activity
         </button>
         {logging ? (
           <ActivityDialog
+            date={logging}
             onDone={() => {
               setLogging(false);
               router.refresh();
@@ -207,28 +258,32 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
         labelledBy="calendar"
         aside={
           <span className="flex gap-1.5">
-            <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month" className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink">‹</button>
+            <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} disabled={month <= firstMonth} aria-label="Previous month" className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink disabled:opacity-40">‹</button>
             <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= today.slice(0, 7)} aria-label="Next month" className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink disabled:opacity-40">›</button>
           </span>
         }
       >
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {WEEKDAYS.map((w, i) => (
-            <span key={i} className="text-xs text-ink-3" aria-hidden="true">{w}</span>
-          ))}
-          {cells.map((d, i) => {
-            if (!d) return <span key={`b${i}`} />;
-            const logged = byDay.has(d);
-            const n = Number(d.slice(8));
-            const cls = `flex aspect-square items-center justify-center rounded-lg text-sm ${
-              logged ? "bg-accent font-bold text-accent-ink no-underline" : d === today ? "border-[1.5px] border-ink font-bold text-ink" : d > today ? "text-ink-3" : "text-ink-2"
-            }`;
-            return logged ? (
-              <button key={d} type="button" onClick={() => pick(d)} className={cls} aria-label={`${shortDate(d)}: logged. Show this day`}>{n}</button>
-            ) : (
-              <span key={d} className={cls}>{n}</span>
-            );
-          })}
+        <CalendarGrid
+          cells={cells}
+          today={today}
+          marked={(d) => byDay.has(d)}
+          selected={selected}
+          onSelect={setSelected}
+          labelFor={(d) => `${shortDate(d)}${byDay.has(d) ? ": logged" : ""}. Show this day`}
+        />
+        <div aria-live="polite" className="flex flex-col border-t border-divider pt-3">
+          <h3 className="m-0 text-[15px] font-bold">{dayName(selected)}</h3>
+          {selectedEntries.length ? (
+            <ul className="m-0 mt-1 flex list-none flex-col p-0">{selectedEntries.map(row)}</ul>
+          ) : (
+            <p className="m-0 mt-1 text-[15px] text-ink-2">{selected === today ? "Nothing logged yet today." : "Nothing logged this day."}</p>
+          )}
+          {/* Today has the Log an activity button at the top; past days get their own. */}
+          {selected !== today ? (
+            <button type="button" onClick={() => setLogging(selected)} className="mt-2 flex min-h-11 items-center self-start text-sm font-semibold text-accent-text">
+              Log an activity for {shortDate(selected)}
+            </button>
+          ) : null}
         </div>
       </Card>
       </div>
@@ -255,48 +310,9 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
                 picked?.day === day ? "border-accent ring-[3px] ring-accent" : "border-line"
               }`}
             >
-              <h4 className="m-0 py-2 text-sm font-semibold text-ink-2">{day === today ? "Today" : day === addDays(today, -1) ? "Yesterday" : shortDate(day)}</h4>
+              <h4 className="m-0 py-2 text-sm font-semibold text-ink-2">{dayName(day)}</h4>
               <ul className="m-0 flex list-none flex-col p-0">
-                {byDay.get(day)!.map((e) => {
-                  const href = entryHref(e);
-                  return (
-                    <li key={e.id} className="flex items-center justify-between gap-3 border-t border-divider py-3">
-                      <span className="flex min-w-0 flex-col">
-                        {href ? (
-                          <Link href={href} className="font-bold text-ink">{entryTitle(e)}</Link>
-                        ) : (
-                          <span className="font-bold">{entryTitle(e)}</span>
-                        )}
-                        <span className="flex flex-wrap items-center gap-2 font-mono text-sm text-ink-2">
-                          {entrySummary(e)}
-                          {bests.has(e.id) ? (
-                            <span className="rounded-full bg-accent px-2 py-0.5 font-sans text-xs font-bold text-accent-ink">Best</span>
-                          ) : null}
-                        </span>
-                        {e.notes ? <span className="text-sm text-ink-2">{e.notes}</span> : null}
-                      </span>
-                      <span className="flex shrink-0 items-center">
-                      <button
-                        type="button"
-                        onClick={() => setEditing(e)}
-                        className="flex h-11 items-center rounded-xl px-2 text-sm font-semibold text-ink-2"
-                        aria-label={`Edit ${entryTitle(e)} on ${shortDate(e.date)}`}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => remove(e)}
-                        disabled={deleting === e.id}
-                        className="flex h-11 items-center rounded-xl px-2 text-sm font-semibold text-ink-2 disabled:opacity-50"
-                        aria-label={`Delete ${entryTitle(e)} on ${shortDate(e.date)}`}
-                      >
-                        {deleting === e.id ? "Deleting…" : "Delete"}
-                      </button>
-                      </span>
-                    </li>
-                  );
-                })}
+                {byDay.get(day)!.map(row)}
               </ul>
             </div>
             </Fragment>

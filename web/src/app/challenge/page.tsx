@@ -4,16 +4,16 @@ import { Card } from "@/components/Card";
 import { BadgeMark } from "@/components/challenge/BadgeMark";
 import { primaryButton, secondaryButton } from "@/components/account/ui";
 import { createClient } from "@/lib/supabase/server";
-import { challengeProgress, currentChallenge, type ChallengeEntry } from "@/lib/challenges";
-import { formatLongDate, todayEastern } from "@/lib/daily";
+import { challengeProgress, currentChallenge } from "@/lib/challenges";
+import { bodyFocusLabel, formatLongDate, getDaily20, todayEastern } from "@/lib/daily";
+import { LOG_COLUMNS, type LogEntry } from "@/lib/log";
+import { ChallengeCalendar } from "./ChallengeCalendar";
 
 export const metadata: Metadata = {
   title: "The December Challenge",
   description: "Do 20 workouts in December. Any workout you log counts: the Daily 20, a named workout, the WOD Builder, a run or a class. Free.",
   alternates: { canonical: "https://homewodrx.com/challenge" },
 };
-
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 function addDays(day: string, n: number) {
   const d = new Date(`${day}T12:00:00Z`);
@@ -31,16 +31,16 @@ export default async function ChallengePage() {
   // reads the visitor's own rows; nobody sees anyone else's, or how many have joined.
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  let entries: ChallengeEntry[] = [];
+  let entries: LogEntry[] = [];
   if (user) {
     const { data } = await supabase
       .from("results")
-      .select("source,daily20_date,date")
+      .select(LOG_COLUMNS)
       .eq("user_id", user.id)
       .gte("date", c.first)
       .lte("date", c.last)
       .limit(1000);
-    entries = (data as ChallengeEntry[] | null) ?? [];
+    entries = (data as LogEntry[] | null) ?? [];
   }
   const progress = challengeProgress(c, entries);
   const goal = c.tiers[1].count;
@@ -49,6 +49,17 @@ export default async function ChallengePage() {
   const lead = (new Date(`${c.first}T12:00:00Z`).getUTCDay() + 6) % 7;
   const cells: (string | null)[] = Array.from({ length: lead }, () => null);
   for (let d = c.first; d <= c.last; d = addDays(d, 1)) cells.push(d);
+
+  // Each day's Daily 20 in a few words, for the day details under the calendar.
+  const wods: Record<string, string> = {};
+  await Promise.all(
+    cells
+      .filter((d): d is string => !!d && d <= today)
+      .map(async (d) => {
+        const w = await getDaily20(d).catch(() => null);
+        if (w) wods[d] = `${w.formatLabel} · ${bodyFocusLabel(w.bodyFocus)}`;
+      }),
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8 md:max-w-3xl lg:max-w-5xl">
@@ -100,39 +111,7 @@ export default async function ChallengePage() {
       )}
 
       <Card title={c.label} labelledBy="calendar">
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {WEEKDAYS.map((w, i) => (
-            <span key={i} className="text-xs text-ink-3" aria-hidden="true">{w}</span>
-          ))}
-          {cells.map((d, i) => {
-            if (!d) return <span key={`b${i}`} />;
-            const n = Number(d.slice(8));
-            const done = progress.done.has(d);
-            const future = d > today;
-            const base = "flex aspect-square items-center justify-center rounded-lg text-sm no-underline";
-            if (future) {
-              return (
-                <span key={d} className={`${base} text-ink-3`}>
-                  {n}
-                  <span className="sr-only"> (coming up)</span>
-                </span>
-              );
-            }
-            return (
-              <Link
-                key={d}
-                href={d === today ? "/daily-wod" : `/daily-wod/${d}`}
-                className={`${base} ${done ? "bg-accent font-bold text-accent-ink" : d === today ? "border-[1.5px] border-ink font-bold text-ink" : "border border-line text-ink"}`}
-                aria-label={`${formatLongDate(d)}: ${done ? "done" : "open this Daily 20"}`}
-              >
-                {n}
-              </Link>
-            );
-          })}
-        </div>
-        <p className="m-0 text-sm text-ink-2">
-          {user ? "Filled days have a workout logged. " : ""}Tap a day to open its Daily 20.
-        </p>
+        <ChallengeCalendar cells={cells} today={today} done={[...progress.done]} entries={entries} wods={wods} signedIn={!!user} />
       </Card>
 
       </div>
@@ -167,9 +146,10 @@ export default async function ChallengePage() {
         </ul>
       </Card>
 
-      <Link href="/daily-wod" className={primaryButton}>
-        {started && !ended ? "Do today's Daily 20" : "Go to The Daily 20"}
-      </Link>
+      {/* While it runs, today's Daily 20 button is in the day details under the calendar. */}
+      {started && !ended ? null : (
+        <Link href="/daily-wod" className={primaryButton}>Go to The Daily 20</Link>
+      )}
       </div>
       </div>
     </div>
