@@ -5,6 +5,7 @@ import { getDaily20, isDateString, todayEastern } from "@/lib/daily";
 import { movementLinker } from "@/lib/workouts";
 import { loadMovementPool } from "@/lib/movementPool";
 import { dailyWarmup, WARMUP_SECONDS } from "@/lib/warmup";
+import { withWarmupDetails } from "@/lib/warmupDetails";
 import { shortDate } from "@/lib/log";
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default async function DailyWarmupPage({ searchParams }: PageProps<"/dail
   const [wod, linkFor, pool] = await Promise.all([getDaily20(date), movementLinker(), loadMovementPool()]);
   if (!wod) notFound();
   const groups = new Map(pool.map((m) => [m.slug, m.move?.group]));
-  const moves = dailyWarmup(wod, linkFor, (slug) => groups.get(slug));
+  const moves = await withWarmupDetails(dailyWarmup(wod, linkFor, (slug) => groups.get(slug)));
   const isToday = date === today;
   return (
     <WorkoutMode
@@ -32,7 +33,8 @@ export default async function DailyWarmupPage({ searchParams }: PageProps<"/dail
         rounds: 1,
         stationSeconds: WARMUP_SECONDS,
         restSeconds: 0,
-        rows: moves.map((m) => ({ name: m.name, reps: [""], scale: m.note })),
+        // The how-to line shows under each move on the timer too.
+        rows: moves.map((m) => ({ name: m.name, reps: [""], scale: m.note, swap: m.tip })),
         backHref: isToday ? "/daily-wod" : `/daily-wod/${date}`,
         warmupThen: isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`,
       }}

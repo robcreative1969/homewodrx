@@ -13,6 +13,8 @@ import { currentChallenge } from "@/lib/challenges";
 import { BodyMap } from "@/components/BodyMap";
 import { routineMuscles, workoutMuscles } from "@/lib/muscles";
 import { dailyWarmup, WARMUP_SECONDS } from "@/lib/warmup";
+import { withWarmupDetails } from "@/lib/warmupDetails";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { loadMovementPool } from "@/lib/movementPool";
 
 /** Link to one day: today lives at /daily-wod, every past day at its own address. */
@@ -37,7 +39,7 @@ export async function DailyView({ date }: { date: string }) {
   const goHref = isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`;
   const warmupHref = isToday ? "/daily-wod/warmup" : `/daily-wod/warmup?date=${date}`;
   const groups = new Map(pool.map((m) => [m.slug, m.move?.group]));
-  const warmup = wod ? dailyWarmup(wod, linkFor, (slug) => groups.get(slug)) : [];
+  const warmup = wod ? await withWarmupDetails(dailyWarmup(wod, linkFor, (slug) => groups.get(slug))) : [];
   // Point to the monthly challenge while it's running, and in the week before it starts.
   const challenge = currentChallenge(today);
   const showChallenge = today <= challenge.last && shiftDate(today, 7) >= challenge.first;
@@ -125,19 +127,36 @@ export async function DailyView({ date }: { date: string }) {
           <p className="m-0 text-[15px]">
             {warmup.length} moves, {WARMUP_SECONDS} seconds each, matched to {isToday ? "today's" : "this"} workout. Tap Warm up first and the timer runs it, then opens the Daily 20.
           </p>
-          <details className="group">
+          <details className="group/all">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-accent-text [&::-webkit-details-marker]:hidden">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform group-open:rotate-90"><path d="m9 18 6-6-6-6" /></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform group-open/all:rotate-90"><path d="m9 18 6-6-6-6" /></svg>
               See the moves
             </summary>
             <ol className="m-0 flex list-none flex-col p-0">
               {warmup.map((m, i) => (
-                <li key={`${m.name}-${i}`} className="flex gap-3 border-t border-divider py-2.5">
-                  <span className="w-5 shrink-0 font-mono font-bold text-accent-text">{i + 1}</span>
-                  <span className="flex flex-1 flex-col">
-                    {m.href ? <Link href={m.href} className="font-bold text-ink">{m.name}</Link> : <span className="font-bold">{m.name}</span>}
-                    <span className="text-sm text-ink-2">{m.note}</span>
-                  </span>
+                <li key={`${m.name}-${i}`} className="border-t border-divider">
+                  {/* Tap a move to see how it's done right here: the tip and the demo video (Rob, Dec 8). */}
+                  <details className="group/move">
+                    <summary className="flex cursor-pointer list-none gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
+                      <span className="w-5 shrink-0 font-mono font-bold text-accent-text">{i + 1}</span>
+                      <span className="flex flex-1 flex-col">
+                        <span className="font-bold">{m.name}</span>
+                        <span className="text-sm text-ink-2">{m.note}</span>
+                      </span>
+                      {m.tip || m.videoId ? (
+                        <span className="flex shrink-0 items-center gap-1 self-center text-sm font-semibold text-accent-text">
+                          <span className="group-open/move:hidden">How</span>
+                          <span className="hidden group-open/move:inline">Hide</span>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform group-open/move:rotate-90"><path d="m9 18 6-6-6-6" /></svg>
+                        </span>
+                      ) : null}
+                    </summary>
+                    <div className="flex flex-col gap-2 pb-3 pl-8">
+                      {m.tip ? <p className="m-0 text-[15px]">{m.tip}</p> : null}
+                      {m.videoId ? <VideoPlayer videoId={m.videoId} title={`${m.name} demo video`} /> : null}
+                      {m.href ? <Link href={m.href} className="text-sm font-semibold text-accent-text">More about {m.name}</Link> : null}
+                    </div>
+                  </details>
                 </li>
               ))}
             </ol>

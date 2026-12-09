@@ -12,6 +12,8 @@ export const WARMUP_SECONDS = 30;
 
 export type WarmupMove = {
   name: string;
+  slug: string | null;
+  kind: "stretch" | "movement";
   /** Where the move is explained: /stretches/<slug> or /movements/<slug>. */
   href: string;
   /** One short line: how to do it in the 30 seconds. */
@@ -123,6 +125,8 @@ export function warmupFor(workout: { slug: string | null; name: string; group?: 
 
   const moves: WarmupMove[] = [...pulse, ...mobility, ...activation].map((p) => ({
     name: p.name,
+    slug: p.slug,
+    kind: p.stretch ? "stretch" : "movement",
     href: `/${p.stretch ? "stretches" : "movements"}/${p.slug}`,
     note: p.note ?? (p.stretch ? "Slow and controlled." : "Easy pace."),
   }));
@@ -131,6 +135,8 @@ export function warmupFor(workout: { slug: string | null; name: string; group?: 
   if (first) {
     moves.push({
       name: first.name,
+      slug: first.slug,
+      kind: "movement",
       href: first.slug ? `/movements/${first.slug}` : "",
       note: hasGear && /\b(kb|kettlebell|db|dumbbell|barbell|band|banded|wall ball|sandbag|slam ball|med ball)\b/i.test(first.name) ? "Practice round: light weight, easy pace." : "Practice round: easy pace.",
     });
