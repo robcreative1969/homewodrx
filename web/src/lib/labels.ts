@@ -8,6 +8,8 @@ export const CATEGORIES = [
   { code: "community", param: "community", label: "Community WODs" },
   // Partner and gym versions of classic workouts; not official CrossFit benchmarks.
   { code: "variation", param: "variations", label: "Variations" },
+  // Workouts made for HomeWODRx (Rob, Dec 9 2026). Hidden until it has workouts.
+  { code: "original", param: "originals", label: "HomeWODRx Originals" },
 ] as const;
 
 export function categoryLabel(code: string | null | undefined) {

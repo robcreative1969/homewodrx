@@ -18,6 +18,20 @@ export type WorkoutExtras = {
 };
 
 export const WORKOUT_EXTRAS: Record<string, WorkoutExtras> = {
+  // Most people don't own two kettlebells of the same weight (Rob, Dec 9 2026).
+  "double-kb-complex": {
+    swapsIntro: "No matching pair of kettlebells? Two dumbbells work the same way. Same reps, same rule: don't put them down mid-round.",
+    swaps: [
+      { from: "KB Clean", to: "DB Clean", slug: "db-clean", note: "two dumbbells" },
+      { from: "KB Overhead Press", to: "DB Shoulder Press", slug: "db-shoulder-press", note: "two dumbbells" },
+      { from: "KB Double Front Squat", to: "DB Front Squat", slug: "dumbbell-front-squat", note: "two dumbbells on the shoulders" },
+      { from: "Two kettlebells", to: "One kettlebell", note: "switch hands each round" },
+    ],
+    pacing: [
+      { goal: "20+ rounds", plan: "One round a minute. Steady, crisp reps, a few breaths between rounds." },
+      { goal: "12 to 16 rounds", plan: "A round every 75 to 90 seconds. Rest with the bells on the floor, not in the rack." },
+    ],
+  },
   fran: {
     swapsIntro: "No barbell or pull-up bar today? Keep the 21‑15‑9 and swap the gear.",
     swaps: [

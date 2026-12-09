@@ -41,6 +41,7 @@ const WORKOUT_CATEGORIES = [
   { value: "hero", label: "Hero WOD" },
   { value: "competition", label: "Competition / Open" },
   { value: "variation", label: "Variation (not official)" },
+  { value: "original", label: "HomeWODRx Original" },
 ];
 
 export const CONTENT_TYPES: Record<string, ContentType> = {
