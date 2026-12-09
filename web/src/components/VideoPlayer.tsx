@@ -13,11 +13,14 @@ export function VideoPlayer({
   title,
   rounded = true,
   priority = false,
+  start,
 }: {
   videoId: string;
   title: string;
   rounded?: boolean;
   priority?: boolean;
+  /** Seconds in: for quick looks, where the move is first shown (lib/videoStarts.ts). */
+  start?: number;
 }) {
   const [playing, setPlaying] = useState(false);
   const shape = rounded ? "rounded-xl" : "";
@@ -26,7 +29,7 @@ export function VideoPlayer({
     return (
       <div className={`relative aspect-video w-full overflow-hidden bg-black ${shape}`}>
         <iframe
-          src={youtubeEmbed(videoId)}
+          src={youtubeEmbed(videoId, start)}
           title={title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen

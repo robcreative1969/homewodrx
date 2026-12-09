@@ -9,6 +9,7 @@ import { LogPanel } from "@/components/log/LogPanel";
 import { Weight } from "@/components/weights/Weight";
 import { repGrid } from "@/lib/log";
 import { youtubeEmbed } from "@/lib/youtube";
+import { quickStart } from "@/lib/videoStarts";
 
 type Status = "ready" | "countdown" | "running" | "paused" | "done";
 
@@ -697,7 +698,7 @@ function DemoDialog({ id, name, onClose }: { id: string; name: string; onClose: 
       </div>
       <div className="aspect-video w-full bg-black">
         <iframe
-          src={youtubeEmbed(id)}
+          src={youtubeEmbed(id, quickStart(id))}
           title={`${name} demo video`}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen

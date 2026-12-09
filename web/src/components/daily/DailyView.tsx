@@ -15,6 +15,7 @@ import { routineMuscles, workoutMuscles } from "@/lib/muscles";
 import { dailyWarmup, WARMUP_SECONDS } from "@/lib/warmup";
 import { withWarmupDetails } from "@/lib/warmupDetails";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { quickStart } from "@/lib/videoStarts";
 import { loadMovementPool } from "@/lib/movementPool";
 
 /** Link to one day: today lives at /daily-wod, every past day at its own address. */
@@ -153,7 +154,7 @@ export async function DailyView({ date }: { date: string }) {
                     </summary>
                     <div className="flex flex-col gap-2 pb-3 pl-8">
                       {m.tip ? <p className="m-0 text-[15px]">{m.tip}</p> : null}
-                      {m.videoId ? <VideoPlayer videoId={m.videoId} title={`${m.name} demo video`} /> : null}
+                      {m.videoId ? <VideoPlayer videoId={m.videoId} title={`${m.name} demo video`} start={quickStart(m.videoId)} /> : null}
                       {m.href ? <Link href={m.href} className="text-sm font-semibold text-accent-text">More about {m.name}</Link> : null}
                     </div>
                   </details>
