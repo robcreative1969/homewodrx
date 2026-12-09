@@ -27,8 +27,8 @@ export default function ShopPage() {
       </div>
 
       <PageBanner name="gear" focus="50% 70%" alt="Dumbbells, a kettlebell, a jump rope, bands and a medicine ball laid out on a gym floor" />
-      <nav aria-label="Gear categories" className="-mx-4 overflow-x-auto px-4">
-        <ul className="m-0 flex w-max list-none gap-2 p-0">
+      <nav aria-label="Gear categories">
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           {sections.map((s) => (
             <li key={s.id}>
               <a href={`#${s.id}`} className="flex min-h-10 items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink no-underline">

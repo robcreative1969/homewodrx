@@ -200,9 +200,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {terms.length ? <LogSearch query={query} results={total} /> : null}
 
       {terms.length && total ? (
-        // One kind at a time, or all of them. Scrolls sideways on a phone.
-        <nav aria-label="Kinds of results" className="-mx-4 overflow-x-auto px-4">
-          <ul className="m-0 flex w-max list-none gap-2 p-0">
+        // One kind at a time, or all of them. Wraps to more lines rather than scrolling sideways (Rob, Dec 8).
+        <nav aria-label="Kinds of results">
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {[{ kind: null, label: "All", n: total }, ...groups.map((g) => ({ kind: g.kind, label: g.label, n: g.hits.length }))].map((t) => {
               const on = only === t.kind;
               return (

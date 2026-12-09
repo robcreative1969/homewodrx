@@ -26,8 +26,8 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         <p className="m-0 text-ink-2">WOD guides, scaling, home gym builds and training advice.</p>
       </div>
 
-      <nav aria-label="Blog categories" className="-mx-4 overflow-x-auto px-4">
-        <ul className="m-0 flex w-max list-none gap-2 p-0">
+      <nav aria-label="Blog categories">
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           <li>
             <Link href="/blog" aria-current={!active ? "page" : undefined} className={chip(!active)}>All</Link>
           </li>

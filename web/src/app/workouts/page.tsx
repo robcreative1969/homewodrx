@@ -56,8 +56,8 @@ export default async function WorkoutsPage({ searchParams }: PageProps<"/workout
 
       <PageBanner {...(BANNERS[active?.code ?? "all"] ?? BANNERS.all)} />
 
-      <nav aria-label="Categories" className="-mx-4 overflow-x-auto px-4">
-        <ul className="m-0 flex w-max list-none gap-2 p-0">
+      <nav aria-label="Categories">
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           <li>
             <Link
               href="/workouts"

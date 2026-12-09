@@ -34,8 +34,8 @@ export default async function StretchesPage({ searchParams }: PageProps<"/stretc
 
       <PageBanner name="stretches" focus="50% 15%" alt="A man doing a standing quad stretch in his garage gym" />
 
-      <nav aria-label="Focus areas" className="-mx-4 overflow-x-auto px-4">
-        <ul className="m-0 flex w-max list-none gap-2 p-0">
+      <nav aria-label="Focus areas">
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           <li><Link href="/stretches" aria-current={!active ? "page" : undefined} className={chip(!active)}>All</Link></li>
           {STRETCH_FOCUS_FILTERS.map(([code, label]) => (
             <li key={code}>
