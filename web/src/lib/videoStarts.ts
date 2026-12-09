@@ -4,6 +4,7 @@
 // Videos that start on the move right away aren't listed.
 
 const STARTS: Record<string, number> = {
+  "fGKMchSmj7c": 3, // kb-clean-press (new short demo)
   "RU88iqRVunk": 4, // russian-kettlebell-swings (new short demo)
   "r7Of03DkVMA": 3, // supine-hamstring-stretch (new short demo)
   "ayQoxw8sRTk": 4, // downward-dog (new short demo)
