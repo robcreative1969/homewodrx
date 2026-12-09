@@ -4,6 +4,12 @@
 // Videos that start on the move right away aren't listed.
 
 const STARTS: Record<string, number> = {
+  "RU88iqRVunk": 4, // russian-kettlebell-swings (new short demo)
+  "r7Of03DkVMA": 3, // supine-hamstring-stretch (new short demo)
+  "ayQoxw8sRTk": 4, // downward-dog (new short demo)
+  "SkQhKf74nZk": 7, // thread-the-needle (new short demo)
+  "B0lIgT5PHc8": 10, // ski-erg (new short demo)
+  "Rg8L0_ZDick": 4, // happy-baby (new short demo)
   "9R-3UT1Vd9o": 42, // 1-mile-run, 100m-sprint, 200m-run
   "ZN0J6qKCIrI": 45, // 1000m-row, 500m-row, row-for-calories
   "qeqofno2lSM": 52, // ab-wheel-rollout
