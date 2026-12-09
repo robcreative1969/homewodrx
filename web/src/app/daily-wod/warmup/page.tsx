@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { WorkoutMode } from "@/components/WorkoutMode";
+import { getDaily20, isDateString, todayEastern } from "@/lib/daily";
+import { movementLinker } from "@/lib/workouts";
+import { loadMovementPool } from "@/lib/movementPool";
+import { dailyWarmup, WARMUP_SECONDS } from "@/lib/warmup";
+import { shortDate } from "@/lib/log";
+
+export const metadata: Metadata = {
+  title: "The Daily 20: warm-up",
+  robots: { index: false, follow: false },
+};
+
+/** Five minutes matched to the day's workout, then the Daily 20 timer (Rob, Dec 8 2026). */
+export default async function DailyWarmupPage({ searchParams }: PageProps<"/daily-wod/warmup">) {
+  const { date: asked } = await searchParams;
+  const today = todayEastern();
+  const date = isDateString(asked) && asked <= today ? asked : today;
+  const [wod, linkFor, pool] = await Promise.all([getDaily20(date), movementLinker(), loadMovementPool()]);
+  if (!wod) notFound();
+  const groups = new Map(pool.map((m) => [m.slug, m.move?.group]));
+  const moves = dailyWarmup(wod, linkFor, (slug) => groups.get(slug));
+  const isToday = date === today;
+  return (
+    <WorkoutMode
+      session={{
+        name: "Warm-up",
+        subtitle: `${Math.round((moves.length * WARMUP_SECONDS) / 60)} min · then the Daily 20${isToday ? "" : ` for ${shortDate(date)}`}`,
+        mode: "stations",
+        minutes: null,
+        rounds: 1,
+        stationSeconds: WARMUP_SECONDS,
+        restSeconds: 0,
+        rows: moves.map((m) => ({ name: m.name, reps: [""], scale: m.note })),
+        backHref: isToday ? "/daily-wod" : `/daily-wod/${date}`,
+        warmupThen: isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`,
+      }}
+    />
+  );
+}

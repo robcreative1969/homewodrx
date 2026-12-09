@@ -33,6 +33,8 @@ export type Session = {
   restSeconds?: number;
   /** What "Mark as done" on the Finished screen saves against. The plain timer has none. */
   log?: LogTarget;
+  /** A warm-up: when it ends (or is skipped), workout mode opens the workout at this address. */
+  warmupThen?: string;
 };
 
 export function modeFromFormat(format: string | null | undefined): SessionMode {

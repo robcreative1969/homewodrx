@@ -12,6 +12,8 @@ import { gearSwapsFor, MOVES, type GearSwap } from "@/lib/gearSwaps";
 import { currentChallenge } from "@/lib/challenges";
 import { BodyMap } from "@/components/BodyMap";
 import { routineMuscles, workoutMuscles } from "@/lib/muscles";
+import { dailyWarmup, WARMUP_SECONDS } from "@/lib/warmup";
+import { loadMovementPool } from "@/lib/movementPool";
 
 /** Link to one day: today lives at /daily-wod, every past day at its own address. */
 export function dayHref(date: string, today: string) {
@@ -22,7 +24,7 @@ export function dayHref(date: string, today: string) {
 export async function DailyView({ date }: { date: string }) {
   const today = todayEastern();
   const isToday = date === today;
-  const [wod, stretch, linkFor] = await Promise.all([getDaily20(date), getDaily10(date), movementLinker()]);
+  const [wod, stretch, linkFor, pool] = await Promise.all([getDaily20(date), getDaily10(date), movementLinker(), loadMovementPool()]);
   const muscleMap = wod ? await workoutMuscles(wod.rows.map((r) => r.slug ?? linkFor(r.movement))) : null;
   const stretchMap = stretch ? await routineMuscles(stretch.rows.map((x) => x.slug)) : null;
   // A no-gear swap next to each movement that needs gear, so everyone can do the same workout.
@@ -33,6 +35,9 @@ export async function DailyView({ date }: { date: string }) {
     return name && linkFor(name) === s.slug ? `/movements/${s.slug}` : null;
   };
   const goHref = isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`;
+  const warmupHref = isToday ? "/daily-wod/warmup" : `/daily-wod/warmup?date=${date}`;
+  const groups = new Map(pool.map((m) => [m.slug, m.move?.group]));
+  const warmup = wod ? dailyWarmup(wod, linkFor, (slug) => groups.get(slug)) : [];
   // Point to the monthly challenge while it's running, and in the week before it starts.
   const challenge = currentChallenge(today);
   const showChallenge = today <= challenge.last && shiftDate(today, 7) >= challenge.first;
@@ -115,6 +120,31 @@ export async function DailyView({ date }: { date: string }) {
         </Card>
       ) : null}
 
+      {warmup.length ? (
+        <Card title="Warm-up" labelledBy="warm-up" aside={<span className="font-mono text-[13px] text-ink-2">{Math.round((warmup.length * WARMUP_SECONDS) / 60)} min · no gear</span>}>
+          <p className="m-0 text-[15px]">
+            {warmup.length} moves, {WARMUP_SECONDS} seconds each, matched to {isToday ? "today's" : "this"} workout. Tap Warm up first and the timer runs it, then opens the Daily 20.
+          </p>
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-accent-text [&::-webkit-details-marker]:hidden">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform group-open:rotate-90"><path d="m9 18 6-6-6-6" /></svg>
+              See the moves
+            </summary>
+            <ol className="m-0 flex list-none flex-col p-0">
+              {warmup.map((m, i) => (
+                <li key={`${m.name}-${i}`} className="flex gap-3 border-t border-divider py-2.5">
+                  <span className="w-5 shrink-0 font-mono font-bold text-accent-text">{i + 1}</span>
+                  <span className="flex flex-1 flex-col">
+                    {m.href ? <Link href={m.href} className="font-bold text-ink">{m.name}</Link> : <span className="font-bold">{m.name}</span>}
+                    <span className="text-sm text-ink-2">{m.note}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </Card>
+      ) : null}
+
       {muscleMap ? <BodyMap map={muscleMap} title="Muscles worked today" /> : null}
 
       {showChallenge ? (
@@ -156,6 +186,11 @@ export async function DailyView({ date }: { date: string }) {
 
       {wod ? (
         <BottomBar>
+          {warmup.length ? (
+            <Link href={warmupHref} className="flex h-14 shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-ink bg-surface px-4 text-[15px] leading-tight font-bold text-ink no-underline">
+              Warm up first
+            </Link>
+          ) : null}
           <Link href={goHref} className={primaryAction}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="13" r="8" />

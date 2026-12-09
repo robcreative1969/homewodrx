@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { playBeep } from "@/lib/beep";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { repsForRound, type Session } from "@/lib/session";
@@ -51,6 +52,8 @@ function clock(totalSeconds: number) {
 /** Full-screen, dark timer that walks through a workout (STYLE-GUIDE.md §5). */
 export function WorkoutMode({ session }: { session: Session }) {
   const { mode, rows } = session;
+  const router = useRouter();
+  const warmup = session.warmupThen;
   // Stations: a set time at each station, rest between rounds (Fight Gone Bad style).
   const stationSecs = session.stationSeconds ?? 60;
   const stationRest = session.restSeconds ?? 0;
@@ -114,6 +117,11 @@ export function WorkoutMode({ session }: { session: Session }) {
   );
 
   const finish = () => stop(elapsed);
+
+  // A warm-up hands over to the workout when it ends: the workout's own screen, waiting for Start.
+  useEffect(() => {
+    if (status === "done" && warmup) router.replace(warmup);
+  }, [status, warmup, router]);
 
   // 3-2-1 before the clock starts. State changes happen in the timer callback.
   useEffect(() => {
@@ -358,9 +366,9 @@ export function WorkoutMode({ session }: { session: Session }) {
       current = rows[st];
       upNext = rows[st + 1] ?? (roundIdx < stationRounds - 1 ? rows[0] : undefined);
       // One station is a plain interval timer (/timer/interval): talk about work, not stations.
-      clockLabel = rows.length === 1 ? `Work · round ${roundIdx + 1} of ${stationRounds}` : `Station ${st + 1} of ${rows.length} · round ${roundIdx + 1} of ${stationRounds}`;
+      clockLabel = warmup ? `Warm-up · ${st + 1} of ${rows.length}` : rows.length === 1 ? `Work · round ${roundIdx + 1} of ${stationRounds}` : `Station ${st + 1} of ${rows.length} · round ${roundIdx + 1} of ${stationRounds}`;
       clockValue = clock(stationSecs - (within - st * stationSecs));
-      if (!rows[st + 1]) phaseNote = roundIdx < stationRounds - 1 ? (stationRest ? `Then rest ${clock(stationRest)}` : null) : rows.length === 1 ? "Last round" : "Last station";
+      if (!rows[st + 1]) phaseNote = warmup ? "Then the workout" : roundIdx < stationRounds - 1 ? (stationRest ? `Then rest ${clock(stationRest)}` : null) : rows.length === 1 ? "Last round" : "Last station";
     } else {
       // Resting: no "Now" card, just what's first when the next round starts.
       current = undefined;
@@ -429,7 +437,12 @@ export function WorkoutMode({ session }: { session: Session }) {
           </div>
         </div>
 
-        {status === "done" ? (
+        {status === "done" && warmup ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center" aria-live="polite">
+            <span className="text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase">Warm-up done</span>
+            <span className="text-2xl font-extrabold">Opening the workout…</span>
+          </div>
+        ) : status === "done" ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <span className="text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase">Finished</span>
             {mode === "amrap" ? (
@@ -555,7 +568,8 @@ export function WorkoutMode({ session }: { session: Session }) {
                   {mode === "tabata" && "20 seconds of work, 10 seconds of rest, 8 rounds per movement."}
                   {mode === "stations" && rows.length === 1 &&
                     `${stationSecs} seconds of work${stationRest && stationRounds > 1 ? `, ${stationRest} seconds of rest` : ""}, ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. A beep marks every change.`}
-                  {mode === "stations" && rows.length > 1 &&
+                  {warmup && `${rows.length} moves, ${stationSecs} seconds each, back to back. The screen moves on by itself. When it ends, the workout timer opens and waits for you.`}
+                  {mode === "stations" && rows.length > 1 && !warmup &&
                     `${stationSecs === 60 ? "1 minute" : `${stationSecs} seconds`} at each station for max reps, then the next on the beep.${stationRest && stationRounds > 1 ? ` Rest ${stationRest % 60 === 0 ? `${stationRest / 60} minute${stationRest === 60 ? "" : "s"}` : `${stationRest} seconds`} between rounds.` : ""} ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. The screen moves on by itself.`}
                   {mode === "fortime" && "Tap Next as you finish each movement. The clock stops after the last one."}
                   {mode === "circuit" &&
@@ -618,7 +632,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   disabled={status === "countdown"}
                   className="h-14 touch-manipulation rounded-2xl border border-line bg-transparent font-semibold text-ink transition-transform active:scale-[0.97] disabled:opacity-50 big:h-20 big:text-xl short:h-12"
                 >
-                  Finish
+                  {warmup ? "Skip to workout" : "Finish"}
                 </button>
               </div>
               {manualSteps ? (

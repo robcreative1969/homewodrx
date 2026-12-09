@@ -88,6 +88,10 @@ const QUESTIONS: QA[] = [
     a: "Each day of the week has its own level, focus and format, so a week mixes easier and harder days and different kinds of work. The movements are chosen for that date. Once a week, one weekend day is a Stations workout. A new one starts at midnight US Eastern time.",
   },
   {
+    q: "Is there a warm-up?",
+    a: "Yes. Every Daily 20 has a 5-minute warm-up matched to that day's workout: 10 moves, 30 seconds each, no gear. It ends with an easy round of the workout's first movement. Tap Warm up first and the timer runs it, then opens the Daily 20 and waits for you to tap Start.",
+  },
+  {
     q: "What is The Daily 10?",
     a: "A stretch routine of about 10 minutes that pairs with The Daily 20. It changes every day and each day targets a different area, so over a week you cover your whole body. Do it after The Daily 20, or on its own on a rest day.",
   },
