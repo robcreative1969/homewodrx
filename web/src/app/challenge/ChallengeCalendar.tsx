@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarGrid } from "@/components/CalendarGrid";
 import { primaryButton, secondaryButton } from "@/components/account/ui";
-import { entrySummary, entryTitle, shortDate, type LogEntry } from "@/lib/log";
+import { entryHref, entrySummary, entryTitle, shortDate, type LogEntry } from "@/lib/log";
 
 /**
  * The Challenge month. Tapping a day shows it right here, under the calendar: what was
@@ -46,13 +46,13 @@ export function ChallengeCalendar({
         {signedIn ? "Filled days have a workout logged. " : ""}Tap a day to see it here.
       </p>
       {selected ? (
-        <DayDetails key={selected} day={selected} today={today} entries={entries} wod={wods[selected]} signedIn={signedIn} />
+        <DayDetails key={selected} day={selected} dayDone={doneSet.has(selected)} today={today} entries={entries} wod={wods[selected]} signedIn={signedIn} />
       ) : null}
     </>
   );
 }
 
-function DayDetails({ day, today, entries, wod, signedIn }: { day: string; today: string; entries: LogEntry[]; wod?: string; signedIn: boolean }) {
+function DayDetails({ day, dayDone, today, entries, wod, signedIn }: { day: string; dayDone: boolean; today: string; entries: LogEntry[]; wod?: string; signedIn: boolean }) {
   // A Daily 20 done later for this day counts for this day, so it shows here too.
   const logged = entries.filter((e) => e.date === day || (e.source === "daily20" && e.daily20_date === day));
   const daily20Done = logged.some((e) => e.source === "daily20" && e.daily20_date === day);
@@ -68,7 +68,11 @@ function DayDetails({ day, today, entries, wod, signedIn }: { day: string; today
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {logged.map((e) => (
               <li key={e.id} className="flex flex-col">
-                <span className="font-semibold">{entryTitle(e)}</span>
+                {entryHref(e) ? (
+                  <Link href={entryHref(e)!} className="font-semibold text-ink">{entryTitle(e)}</Link>
+                ) : (
+                  <span className="font-semibold">{entryTitle(e)}</span>
+                )}
                 <span className="font-mono text-sm text-ink-2">
                   {entrySummary(e)}
                   {e.date !== day ? ` · done ${shortDate(e.date)}` : ""}
@@ -88,12 +92,13 @@ function DayDetails({ day, today, entries, wod, signedIn }: { day: string; today
             {daily20Done ? " · done" : ""}
           </span>
           {daily20Done ? (
-            <Link href={href} className="text-sm font-semibold text-accent-text">See the workout</Link>
+            <Link href={href} className="text-sm font-semibold text-accent-text">See the full workout</Link>
           ) : (
             <>
-              {!isToday ? <span className="text-sm text-ink-2">Missed it? Do it now and it still counts.</span> : null}
+              {/* "Missed it?" only when nothing at all was logged that day (Rob, Dec 8). */}
+              {!isToday && !dayDone ? <span className="text-sm text-ink-2">Missed it? Do it now and it still counts.</span> : null}
               <Link href={href} className={isToday ? primaryButton : secondaryButton}>
-                {isToday ? "Do today's Daily 20" : "Do this Daily 20"}
+                {isToday ? "See today's Daily 20" : "See this Daily 20"}
               </Link>
             </>
           )}
