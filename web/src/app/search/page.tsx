@@ -15,7 +15,23 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-type Hit = { href: string; title: string; detail: string };
+type Hit = { href: string; title: string; detail: string; score?: number };
+
+/**
+ * Short names the site uses, both ways: a search for "kettlebell" finds "KB Halo" and a
+ * search for "KB" finds "Kettlebell Swings" (Rob, Dec 8 2026).
+ */
+const SYNONYMS: Record<string, string[]> = {
+  kb: ["kettlebell"],
+  kettlebell: ["kb"],
+  db: ["dumbbell"],
+  dumbbell: ["db"],
+  bb: ["barbell"],
+  barbell: ["bb"],
+  hspu: ["handstand push"],
+  t2b: ["toes to bar"],
+  du: ["double under"],
+};
 
 /** A word and its simple stems, so "rower" finds "rowing" and "swings" finds "swing". */
 function stems(t: string) {
@@ -34,9 +50,21 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim().slice(0, 80) : "";
   const terms = normalize(query).split(" ").filter(Boolean);
+  /** Each term's spellings: its stems and its short-name twins (kb ↔ kettlebell). */
+  const variants = terms.map((t) => [...stems(t), ...(SYNONYMS[t] ?? SYNONYMS[stems(t).at(-1)!] ?? []).flatMap(stems)]);
+  const has = (text: string, v: string) =>
+    // Short words ("kb", "db") only as whole words, so "kb" doesn't match inside another word.
+    v.length <= 3 ? ` ${text} `.includes(` ${v} `) || text.split(" ").some((w) => w.startsWith(v) && w.length <= v.length + 1) : text.includes(v);
   const matches = (...fields: (string | null | undefined)[]) => {
     const text = normalize(fields.filter(Boolean).join(" "));
-    return terms.length > 0 && terms.every((t) => stems(t).some((v) => text.includes(v)));
+    return terms.length > 0 && variants.every((vs) => vs.some((v) => has(text, v)));
+  };
+  /** 3: the title is what was typed; 2: the title has every word; 1: a match elsewhere (a workout's movements, the muscles). */
+  const typed = normalize(query);
+  const scoreOf = (title: string) => {
+    const t = normalize(title);
+    if (t === typed || stems(typed).includes(t) || stems(t).includes(typed)) return 3;
+    return matches(title) ? 2 : 1;
   };
 
   const [workouts, movements, stretches, routines, machines, posts] = await Promise.all([
@@ -68,7 +96,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {
         label: "Movements",
         hits: movements
-          .filter((m) => matches(m.name, m.muscles))
+          .filter((m) => matches(m.name, m.muscles, m.equipment_category))
           .map((m) => ({ href: `/movements/${m.slug}`, title: m.name, detail: bodyAreaLabel(m.body_area) })),
       },
       {
@@ -98,7 +126,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           .filter((p) => matches(p.title, p.excerpt, ...p.tags))
           .map((p) => ({ href: `/blog/${p.slug}`, title: p.title, detail: p.categoryLabel })),
       },
-    ].filter((g) => g.hits.length);
+    ]
+      .filter((g) => g.hits.length)
+      .map((g) => {
+        // Best matches first within each group, then groups ordered by their best match, so
+        // "kettlebell swings" shows the movement before 29 workouts that include it.
+        const hits = g.hits.map((h) => ({ ...h, score: scoreOf(h.title) })).sort((a, b) => b.score - a.score);
+        return { ...g, hits, best: hits[0].score };
+      })
+      .sort((a, b) => b.best - a.best);
   }
   const total = groups.reduce((n, g) => n + g.hits.length, 0);
 
@@ -130,16 +166,17 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <h2 id={`r-${g.label}`} className="m-0 text-lg font-bold">
             {g.label} <span className="font-mono text-sm text-ink-2">{g.hits.length}</span>
           </h2>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {g.hits.slice(0, 20).map((h) => (
-              <li key={h.href}>
-                <Link href={h.href} className="flex items-baseline justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-ink no-underline">
-                  <span className="font-bold">{h.title}</span>
-                  <span className="shrink-0 text-xs font-semibold text-ink-3">{h.detail}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <HitList hits={g.hits.slice(0, SHOWN)} />
+          {/* Long groups show the first few; the rest open in place. */}
+          {g.hits.length > SHOWN ? (
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-accent-text [&::-webkit-details-marker]:hidden">
+                <span className="group-open:hidden">Show all {g.hits.length}</span>
+                <span className="hidden group-open:inline">Show fewer</span>
+              </summary>
+              <HitList hits={g.hits.slice(SHOWN, 80)} />
+            </details>
+          ) : null}
         </section>
       ))}
 
@@ -149,6 +186,23 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {!terms.length || total === 0 ? <SearchStart counts={counts} /> : null}
     </div>
+  );
+}
+
+const SHOWN = 6;
+
+function HitList({ hits }: { hits: Hit[] }) {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {hits.map((h) => (
+        <li key={h.href}>
+          <Link href={h.href} className="flex items-baseline justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-ink no-underline">
+            <span className="font-bold">{h.title}</span>
+            <span className="shrink-0 text-xs font-semibold text-ink-3">{h.detail}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
