@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { listPosts } from "@/lib/blog";
+import { postImage } from "@/lib/blogImages";
 import { listGear } from "@/lib/shop";
 import { categoryLabel } from "@/lib/labels";
 import { listMachines } from "@/lib/machines";
 import { bodyAreaLabel, listMovements } from "@/lib/movements";
 import { listRoutines, listStretches } from "@/lib/stretches";
 import { listWorkouts } from "@/lib/workouts";
+import { equipmentLabel } from "@/lib/builderOptions";
+import { youtubeId, youtubeThumbnail } from "@/lib/youtube";
+import { WorkoutCard } from "@/components/WorkoutCard";
 import { LogSearch } from "@/components/SiteMetrics";
 
 export const metadata: Metadata = {
@@ -15,7 +19,47 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-type Hit = { href: string; title: string; detail: string; score?: number };
+// Search results (Rob, Dec 8 2026: the old page was one long list in a fixed order, so
+// "kettlebell swings" showed 29 workouts before the movement itself). Now:
+// - the best match on top, as a big card with what it is and where to go next;
+// - tabs to see one kind of result at a time;
+// - each kind as a grid of cards, best matches first, kinds ordered by their best match.
+
+type Kind = "movements" | "workouts" | "stretches" | "machines" | "gear" | "blog";
+type WorkoutItem = Awaited<ReturnType<typeof listWorkouts>>[number];
+type Hit = {
+  href: string;
+  title: string;
+  /** The small line under the title: body area and gear, a category, a focus. */
+  detail: string;
+  img?: string;
+  /** Longer text for the top card. */
+  blurb?: string;
+  workout?: WorkoutItem;
+  score: number;
+};
+
+const KINDS: { kind: Kind; label: string }[] = [
+  { kind: "movements", label: "Movements" },
+  { kind: "workouts", label: "Workouts" },
+  { kind: "stretches", label: "Stretches" },
+  { kind: "machines", label: "Machines" },
+  { kind: "gear", label: "Gear" },
+  { kind: "blog", label: "Blog" },
+];
+
+/** A word and its simple stems, so "rower" finds "rowing" and "swings" finds "swing". */
+function stems(t: string) {
+  const out = [t];
+  for (const end of ["ers", "er", "ing", "es", "s"]) {
+    if (t.length > end.length + 2 && t.endsWith(end)) out.push(t.slice(0, -end.length));
+  }
+  return out;
+}
+
+function normalize(s: string) {
+  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
+}
 
 /**
  * Short names the site uses, both ways: a search for "kettlebell" finds "KB Halo" and a
@@ -33,27 +77,20 @@ const SYNONYMS: Record<string, string[]> = {
   du: ["double under"],
 };
 
-/** A word and its simple stems, so "rower" finds "rowing" and "swings" finds "swing". */
-function stems(t: string) {
-  const out = [t];
-  for (const end of ["ers", "er", "ing", "es", "s"]) {
-    if (t.length > end.length + 2 && t.endsWith(end)) out.push(t.slice(0, -end.length));
-  }
-  return out;
-}
-
-function normalize(s: string) {
-  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
-}
+const thumb = (url: string | null | undefined) => {
+  const id = youtubeId(url);
+  return id ? youtubeThumbnail(id) : undefined;
+};
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
-  const { q } = await searchParams;
+  const { q, type } = await searchParams;
   const query = typeof q === "string" ? q.trim().slice(0, 80) : "";
+  const only = KINDS.find((k) => k.kind === type)?.kind ?? null;
   const terms = normalize(query).split(" ").filter(Boolean);
   /** Each term's spellings: its stems and its short-name twins (kb ↔ kettlebell). */
   const variants = terms.map((t) => [...stems(t), ...(SYNONYMS[t] ?? SYNONYMS[stems(t).at(-1)!] ?? []).flatMap(stems)]);
   const has = (text: string, v: string) =>
-    // Short words ("kb", "db") only as whole words, so "kb" doesn't match inside another word.
+    // Short words ("kb", "db") only as whole words, so "kb" doesn't match inside "kickback".
     v.length <= 3 ? ` ${text} `.includes(` ${v} `) || text.split(" ").some((w) => w.startsWith(v) && w.length <= v.length + 1) : text.includes(v);
   const matches = (...fields: (string | null | undefined)[]) => {
     const text = normalize(fields.filter(Boolean).join(" "));
@@ -84,62 +121,68 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     posts: posts.length,
     gear: listGear().reduce((n, sec) => n + sec.items.length, 0),
   };
-  let groups: { label: string; hits: Hit[] }[] = [];
+
+  let groups: { kind: Kind; label: string; hits: Hit[]; best: number }[] = [];
   if (terms.length) {
-    groups = [
-      {
-        label: "Workouts",
-        hits: workouts
-          .filter((w) => matches(w.name, w.scheme, ...(w.movements ?? []).map((m) => m.name)))
-          .map((w) => ({ href: `/workouts/${w.slug}`, title: w.name, detail: categoryLabel(w.category) })),
-      },
-      {
-        label: "Movements",
-        hits: movements
-          .filter((m) => matches(m.name, m.muscles, m.equipment_category))
-          .map((m) => ({ href: `/movements/${m.slug}`, title: m.name, detail: bodyAreaLabel(m.body_area) })),
-      },
-      {
-        label: "Machines",
-        hits: machines
-          .filter((m) => matches(m.name, ...(m.muscle_groups ?? [])))
-          .map((m) => ({ href: `/machines/${m.slug}`, title: m.name, detail: "Machine" })),
-      },
-      {
-        label: "Stretches",
-        hits: [
-          ...stretches.filter((s) => matches(s.name)).map((s) => ({ href: `/stretches/${s.slug}`, title: s.name, detail: "Stretch" })),
-          ...routines.filter((r) => matches(r.name, r.tagline)).map((r) => ({ href: `/stretch-routines/${r.slug}`, title: r.name, detail: "Stretch routine" })),
-        ],
-      },
-      {
-        label: "Gear",
-        hits: listGear().flatMap((sec) =>
-          sec.items
-            .filter((it) => matches(it.name, it.description, sec.title))
-            .map((it) => ({ href: `/shop#${sec.id}`, title: it.name, detail: `Gear · ${sec.title}` })),
-        ),
-      },
-      {
-        label: "Blog",
-        hits: posts
-          .filter((p) => matches(p.title, p.excerpt, ...p.tags))
-          .map((p) => ({ href: `/blog/${p.slug}`, title: p.title, detail: p.categoryLabel })),
-      },
-    ]
+    const raw: Record<Kind, Omit<Hit, "score">[]> = {
+      movements: movements
+        .filter((m) => matches(m.name, m.muscles, m.equipment_category))
+        .map((m) => ({
+          href: `/movements/${m.slug}`,
+          title: m.name,
+          detail: [bodyAreaLabel(m.body_area), m.equipment_category && m.equipment_category !== "bodyweight" ? equipmentLabel(m.equipment_category) : "No gear"].join(" · "),
+          img: thumb(m.youtube_url),
+          blurb: m.muscles ? `Works: ${m.muscles}` : undefined,
+        })),
+      workouts: workouts
+        .filter((w) => matches(w.name, w.scheme, ...(w.movements ?? []).map((m) => m.name)))
+        .map((w) => ({ href: `/workouts/${w.slug}`, title: w.name, detail: categoryLabel(w.category), workout: w })),
+      stretches: [
+        ...stretches.filter((s) => matches(s.name)).map((s) => ({
+          href: `/stretches/${s.slug}`,
+          title: s.name,
+          detail: s.sides ? "Stretch · each side" : "Stretch",
+          img: thumb(s.youtube_url),
+        })),
+        ...routines.filter((r) => matches(r.name, r.tagline)).map((r) => ({
+          href: `/stretch-routines/${r.slug}`,
+          title: r.name,
+          detail: "Stretch routine",
+          blurb: r.tagline ?? undefined,
+        })),
+      ],
+      machines: machines
+        .filter((m) => matches(m.name, ...(m.muscle_groups ?? [])))
+        .map((m) => ({ href: `/machines/${m.slug}`, title: m.name, detail: "Machine" })),
+      gear: listGear().flatMap((sec) =>
+        sec.items
+          .filter((it) => matches(it.name, it.description, sec.title))
+          .map((it) => ({ href: `/shop#${sec.id}`, title: it.name, detail: `Gear · ${sec.title}`, blurb: it.description })),
+      ),
+      blog: posts
+        .filter((p) => matches(p.title, p.excerpt, ...p.tags))
+        .map((p) => ({ href: `/blog/${p.slug}`, title: p.title, detail: p.categoryLabel, img: postImage(p.slug)?.src, blurb: p.excerpt })),
+    };
+    groups = KINDS.map(({ kind, label }) => {
+      // Best matches first within each kind.
+      const hits = raw[kind].map((h) => ({ ...h, score: scoreOf(h.title) })).sort((a, b) => b.score - a.score);
+      return { kind, label, hits, best: hits[0]?.score ?? 0 };
+    })
       .filter((g) => g.hits.length)
-      .map((g) => {
-        // Best matches first within each group, then groups ordered by their best match, so
-        // "kettlebell swings" shows the movement before 29 workouts that include it.
-        const hits = g.hits.map((h) => ({ ...h, score: scoreOf(h.title) })).sort((a, b) => b.score - a.score);
-        return { ...g, hits, best: hits[0].score };
-      })
+      // Kinds ordered by their best match; ties keep the order above (movements first).
       .sort((a, b) => b.best - a.best);
   }
   const total = groups.reduce((n, g) => n + g.hits.length, 0);
+  // The top card: only a clear winner. Its title is what was typed ("kettlebell swings"), or
+  // it is the one result whose title has every word. A broad search ("KB") gets none.
+  const strong = groups.flatMap((g) => g.hits.filter((h) => h.score >= 2));
+  const topGroup = !only && groups[0] && (groups[0].best === 3 || (groups[0].best === 2 && strong.length === 1)) ? groups[0] : null;
+  const top = topGroup?.hits[0] ?? null;
+  const shownGroups = only ? groups.filter((g) => g.kind === only) : groups;
+  const href = (kind: Kind | null) => `/search?q=${encodeURIComponent(query)}${kind ? `&type=${kind}` : ""}`;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
+    <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-5 pb-8">
       <h1 className="m-0 text-[32px] font-extrabold tracking-tight">Search</h1>
       <form action="/search" role="search" className="flex gap-2">
         <label htmlFor="q" className="sr-only">Search workouts, movements, stretches, gear and the blog</label>
@@ -155,33 +198,71 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       </form>
 
       {terms.length ? <LogSearch query={query} results={total} /> : null}
-      {terms.length ? (
-        <p className="m-0 text-ink-2">
-          <span className="font-mono font-bold text-ink">{total}</span> {total === 1 ? "result" : "results"} for &ldquo;{query}&rdquo;
-        </p>
+
+      {terms.length && total ? (
+        // One kind at a time, or all of them. Scrolls sideways on a phone.
+        <nav aria-label="Kinds of results" className="-mx-4 overflow-x-auto px-4">
+          <ul className="m-0 flex w-max list-none gap-2 p-0">
+            {[{ kind: null, label: "All", n: total }, ...groups.map((g) => ({ kind: g.kind, label: g.label, n: g.hits.length }))].map((t) => {
+              const on = only === t.kind;
+              return (
+                <li key={t.label}>
+                  <Link
+                    href={href(t.kind)}
+                    aria-current={on ? "page" : undefined}
+                    className={`flex h-10 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-semibold whitespace-nowrap no-underline ${on ? "border-ink bg-ink text-surface" : "border-chip-line bg-surface text-ink"}`}
+                  >
+                    {t.label}
+                    <span className={`font-mono text-[13px] ${on ? "text-surface/70" : "text-ink-3"}`}>{t.n}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       ) : null}
 
-      {groups.map((g) => (
-        <section key={g.label} aria-labelledby={`r-${g.label}`} className="flex flex-col gap-2">
-          <h2 id={`r-${g.label}`} className="m-0 text-lg font-bold">
-            {g.label} <span className="font-mono text-sm text-ink-2">{g.hits.length}</span>
-          </h2>
-          <HitList hits={g.hits.slice(0, SHOWN)} />
-          {/* Long groups show the first few; the rest open in place. */}
-          {g.hits.length > SHOWN ? (
-            <details className="group">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-accent-text [&::-webkit-details-marker]:hidden">
-                <span className="group-open:hidden">Show all {g.hits.length}</span>
-                <span className="hidden group-open:inline">Show fewer</span>
-              </summary>
-              <HitList hits={g.hits.slice(SHOWN, 80)} />
-            </details>
-          ) : null}
-        </section>
-      ))}
+      {top && topGroup ? (
+        <TopMatch
+          hit={top}
+          kind={topGroup.kind}
+          also={
+            // A movement on top: the workouts that use it are one tap away.
+            topGroup.kind === "movements" && groups.some((g) => g.kind === "workouts")
+              ? { href: href("workouts"), label: `Workouts with it (${groups.find((g) => g.kind === "workouts")!.hits.length})` }
+              : undefined
+          }
+        />
+      ) : null}
+
+      {shownGroups.map((g) => {
+        // The top card isn't repeated in its own group.
+        const hits = g === topGroup ? g.hits.slice(1) : g.hits;
+        if (!hits.length) return null;
+        const limit = only ? 120 : SHOWN;
+        return (
+          <section key={g.kind} aria-labelledby={`r-${g.kind}`} className="flex flex-col gap-2.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id={`r-${g.kind}`} className="m-0 text-lg font-bold">
+                {g === topGroup && !only ? `More ${g.label.toLowerCase()}` : g.label} <span className="font-mono text-sm font-normal text-ink-2">{hits.length}</span>
+              </h2>
+              {!only && hits.length > SHOWN ? (
+                <Link href={href(g.kind)} className="text-[15px] font-semibold text-accent-text">See all {hits.length}</Link>
+              ) : null}
+            </div>
+            <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+              {hits.slice(0, limit).map((h) => (
+                <li key={h.href} className="flex [&>a]:w-full">
+                  {h.workout ? <WorkoutCard w={h.workout} showCategory /> : <HitCard hit={h} />}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
 
       {terms.length && total === 0 ? (
-        <p className="m-0 text-ink-2">Nothing matched. Try a shorter word, or one of these:</p>
+        <p className="m-0 text-ink-2">Nothing matched &ldquo;{query}&rdquo;. Try a shorter word, or one of these:</p>
       ) : null}
 
       {!terms.length || total === 0 ? <SearchStart counts={counts} /> : null}
@@ -191,18 +272,62 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
 const SHOWN = 6;
 
-function HitList({ hits }: { hits: Hit[] }) {
+const NEXT_STEP: Record<Kind, string> = {
+  movements: "How to do it",
+  workouts: "Open the workout",
+  stretches: "How to do it",
+  machines: "How to use it",
+  gear: "See the gear",
+  blog: "Read the post",
+};
+
+/** The best match, big: picture, what it is, and the obvious next step. */
+function TopMatch({ hit, kind, also }: { hit: Hit; kind: Kind; also?: { href: string; label: string } }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
-      {hits.map((h) => (
-        <li key={h.href}>
-          <Link href={h.href} className="flex items-baseline justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-ink no-underline">
-            <span className="font-bold">{h.title}</span>
-            <span className="shrink-0 text-xs font-semibold text-ink-3">{h.detail}</span>
+    <section aria-label="Best match" className="overflow-hidden rounded-2xl border border-line bg-surface sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      {hit.img ? (
+        <span className="relative block aspect-video w-full bg-surface-muted sm:aspect-auto sm:h-full sm:min-h-48">
+          <Image src={hit.img} alt="" fill sizes="(min-width: 640px) 400px, 100vw" className="object-cover" priority />
+        </span>
+      ) : null}
+      <div className={`flex flex-col gap-2 p-[18px] ${hit.img ? "" : "sm:col-span-2"}`}>
+        <span className="text-[13px] font-semibold tracking-[1.5px] text-accent-text uppercase">Best match</span>
+        <h2 className="m-0 text-[26px] leading-tight font-extrabold tracking-tight">{hit.title}</h2>
+        <span className="text-sm font-semibold text-ink-2">{hit.detail}</span>
+        {hit.workout ? (
+          <span className="text-[15px] text-ink-2">{(hit.workout.movements ?? []).map((m) => m.name).join(", ")}</span>
+        ) : hit.blurb ? (
+          <span className="line-clamp-3 text-[15px] text-ink-2">{hit.blurb}</span>
+        ) : null}
+        <div className="mt-1 flex flex-wrap gap-2">
+          <Link href={hit.href} className="flex h-12 flex-1 items-center justify-center rounded-xl bg-accent px-5 font-bold text-accent-ink no-underline sm:flex-none">
+            {NEXT_STEP[kind]}
           </Link>
-        </li>
-      ))}
-    </ul>
+          {also ? (
+            <Link href={also.href} className="flex h-12 flex-1 items-center justify-center rounded-xl border-[1.5px] border-chip-line px-5 font-bold text-ink no-underline sm:flex-none">
+              {also.label}
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** One result: a thumbnail when there is one, the name, and what it is. */
+function HitCard({ hit }: { hit: Hit }) {
+  return (
+    <Link href={hit.href} className="flex min-h-[72px] w-full items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 pr-4 text-ink no-underline">
+      {hit.img ? (
+        <span className="relative block h-14 w-24 shrink-0 overflow-hidden rounded-xl bg-surface-muted">
+          <Image src={hit.img} alt="" fill sizes="96px" className="object-cover" />
+        </span>
+      ) : null}
+      <span className={`flex min-w-0 flex-col ${hit.img ? "" : "pl-1.5"}`}>
+        <span className="font-bold">{hit.title}</span>
+        <span className="text-[13px] text-ink-2">{hit.detail}</span>
+      </span>
+    </Link>
   );
 }
 

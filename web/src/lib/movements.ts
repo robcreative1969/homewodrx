@@ -86,10 +86,10 @@ function parseList<T>(value: unknown): T[] {
 export const listMovements = cache(async () => {
   const { data, error } = await publicClient()
     .from("movements")
-    .select("id,name,slug,category,body_area,equipment_category,muscles")
+    .select("id,name,slug,category,body_area,equipment_category,muscles,youtube_url")
     .order("name");
   if (error) throw new Error(`Could not load movements: ${error.message}`);
-  return (data ?? []) as Pick<Movement, "id" | "name" | "slug" | "category" | "body_area" | "equipment_category" | "muscles">[];
+  return (data ?? []) as Pick<Movement, "id" | "name" | "slug" | "category" | "body_area" | "equipment_category" | "muscles" | "youtube_url">[];
 });
 
 export const getMovement = cache(async (slug: string): Promise<Movement | null> => {

@@ -75,7 +75,7 @@ export const STRETCH_FOCUS_FILTERS = Object.entries(FOCUS).filter(([code]) => co
 export const listStretches = cache(async () => {
   const { data, error } = await publicClient()
     .from("stretches")
-    .select("id,name,slug,modality,focus,sides,hold_beginner,hold_intermediate,hold_advanced")
+    .select("id,name,slug,modality,focus,sides,hold_beginner,hold_intermediate,hold_advanced,youtube_url")
     .order("name");
   if (error) throw new Error(`Could not load stretches: ${error.message}`);
   return (data ?? []) as Stretch[];
