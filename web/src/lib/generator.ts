@@ -3,6 +3,8 @@
 // the same movements, options and seed always give the same workout, so a built workout
 // can live in a link.
 
+import { biggerReps } from "./emomPairs";
+
 export type Level = "beginner" | "intermediate" | "advanced";
 export type Format = "amrap" | "emom" | "fortime" | "circuit" | "tabata" | "stations";
 export type Focus = "full-body" | "upper-body" | "lower-body" | "core" | "push" | "pull" | "legs-glutes" | "cardio";
@@ -38,7 +40,7 @@ export type GeneratorOptions = {
    * workouts; 2 uses the Daily 20's in-workout balance: a mix of movement types, no
    * near-duplicates, staples first. The Daily 20 ignores it.
    */
-  version?: 1 | 2;
+  version?: 1 | 2 | 3;
 };
 
 export type GeneratedRow = { movement: string; slug: string; reps: string; tip: string };
@@ -519,21 +521,21 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   // The Daily 20 and v2 Builder links choose by focus from the code-side pattern file, which
   // covers every movement; the database tags miss many (calf raises have none, so an old
   // Builder link could put them in a Push workout). v1 links keep the tag pool as it was.
-  const byPattern = !!variety || opts.version === 2;
+  const byPattern = !!variety || (opts.version ?? 1) >= 2;
   const basePool = byPattern
     ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
     : buildPool(movements.filter((m) => !NOT_IN_V1.has(m.slug)), opts.equipment, opts.level, focus);
   if (basePool.length < 2) return null;
-  const balance: Variety | null = variety ?? (opts.version === 2 ? { recent: [] } : null);
+  const balance: Variety | null = variety ?? ((opts.version ?? 1) >= 2 ? { recent: [] } : null);
   // Full Body Builder workouts with cardio gear ticked (treadmill, running space, rower, air
   // bike, jump rope) use it once (Rob, Dec 2 2026): at half weight the engine group never
   // made a 4-5 movement Full Body day. Builder v2 only; the Daily 20 is left as it is.
   const gearRng = seededRng(Math.imul(seed ^ 0x3c6ef372, 0x2545f491) >>> 0);
-  const fullBodyBuilder = !variety && opts.version === 2 && focus.includes("full-body");
+  const fullBodyBuilder = !variety && (opts.version ?? 1) >= 2 && focus.includes("full-body");
   const isGearEngine = (m: Tagged) => m.move?.group === "engine" && m.eq !== "bodyweight";
   // Leg days with Running Space or Treadmill ticked get one sprint (Rob, Dec 2 2026: hill
   // sprints belong on leg day; the rower is as much upper body, so it stays out).
-  const legBuilder = !variety && opts.version === 2 && !focus.includes("full-body") && focus.some((f) => f === "lower-body" || f === "legs-glutes");
+  const legBuilder = !variety && (opts.version ?? 1) >= 2 && !focus.includes("full-body") && focus.some((f) => f === "lower-body" || f === "legs-glutes");
   const gearPool = legBuilder ? buildPool(movements, opts.equipment, opts.level, ["full-body"]) : [];
   const fitsFormat = (m: Tagged) =>
     runEquivalentMeters(m, opts.level) <= maxRunMeters(format, minutes) &&
@@ -585,15 +587,23 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   const usedEquipment = (picked: Tagged[]) => [...new Set(picked.map((m) => m.eq).filter((e) => e !== "bodyweight"))];
 
   if (format === "emom") {
+    // Builder links from v=3 on: bigger sets, so a minute isn't mostly rest (Rob, Dec 9 2026).
+    // The Daily 20 sizes its own EMOM sets (daily.ts), so it's left alone here.
+    const bigSets = !variety && (opts.version ?? 1) >= 3;
     const safe = pool.filter((m) => emomSafe(m, opts.level));
     const picked = balancedPick(safe.length >= 3 ? safe : pool, Math.min(4, Math.max(2, Math.floor(minutes / 4))), rng);
     return {
       title: `${minutes}-Minute EMOM`,
       format,
       formatLabel: FORMAT_LABEL[format],
-      description: `Every minute on the minute for ${minutes} minutes. Start the work at the top of each minute and rest for whatever is left. The movements take turns, one per minute.`,
+      description: bigSets
+        ? `Every minute on the minute for ${minutes} minutes, one movement a minute. The sets are big on purpose: aim to finish with 15 to 20 seconds to spare, then rest until the next minute.`
+        : `Every minute on the minute for ${minutes} minutes. Start the work at the top of each minute and rest for whatever is left. The movements take turns, one per minute.`,
       scoring: "Note whether you finish each minute's work before the next one starts. If you keep missing, cut the reps.",
-      rows: picked.map((m) => row(m, isEffort(m) ? repsFor(m, opts.level, rng) : `${repsFor(m, opts.level, rng)} reps`)),
+      rows: picked.map((m) => {
+        const r = row(m, isEffort(m) ? repsFor(m, opts.level, rng) : `${repsFor(m, opts.level, rng)} reps`);
+        return bigSets ? { ...r, reps: biggerReps(r).reps } : r;
+      }),
       minutes,
       equipment: usedEquipment(picked),
     };

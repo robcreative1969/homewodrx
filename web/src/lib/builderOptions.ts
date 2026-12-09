@@ -66,7 +66,7 @@ export function equipmentLabel(code: string) {
   return EQUIPMENT_LABELS[code] ?? code;
 }
 
-export type BuilderParams = GeneratorOptions & { seed: number | null; version: 1 | 2 };
+export type BuilderParams = GeneratorOptions & { seed: number | null; version: 1 | 2 | 3 };
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -94,7 +94,9 @@ export function parseBuilderParams(sp: Search): BuilderParams | null {
   const seed = Number.isInteger(seedRaw) && seedRaw > 0 ? seedRaw : null;
   const tab = first(sp.tab) === "rotating" ? "rotating" : "sequential";
   // Links made before v=2 keep the original picker (see GeneratorOptions.version).
-  const version = first(sp.v) === "2" ? 2 : 1;
+  // v=3 (Dec 9 2026): bigger EMOM sets. Everything else is the same as v=2.
+  const v = first(sp.v);
+  const version = v === "3" ? 3 : v === "2" ? 2 : 1;
   const st = Number(first(sp.st));
   const stationSeconds = (STATION_SECONDS as readonly number[]).includes(st) ? st : 60;
   return { equipment, focus, format, level, minutes, seed, tabataStructure: tab, stationSeconds, version };
@@ -112,7 +114,7 @@ export function builderQuery(p: BuilderParams, seed: number | null = p.seed) {
   if (p.format === "tabata" && p.tabataStructure === "rotating") q.set("tab", "rotating");
   if (p.format === "stations") q.set("st", String(p.stationSeconds ?? 60));
   if (seed) q.set("seed", String(seed));
-  if (seed && p.version === 2) q.set("v", "2");
+  if (seed && p.version >= 2) q.set("v", String(p.version));
   return q.toString().replace(/%2C/g, ",");
 }
 
