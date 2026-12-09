@@ -27,14 +27,21 @@ export async function saveOverride(_prev: DailyState, form: FormData): Promise<D
   if (!isDateString(date)) return { ok: false, message: "Pick a date." };
   const format = String(form.get("format") ?? "");
   if (!FORMATS.includes(format)) return { ok: false, message: "Pick a format." };
-  let rows: { movement?: string; reps?: string; tip?: string }[] = [];
+  let rows: { movement?: string; reps?: string; tip?: string; scale?: string; minute?: number }[] = [];
   try {
     rows = JSON.parse(String(form.get("rows") ?? "[]"));
   } catch {
     return { ok: false, message: "Couldn't read the movements. Reload and try again." };
   }
   rows = rows
-    .map((r) => ({ movement: String(r.movement ?? "").trim(), reps: String(r.reps ?? "").trim(), tip: String(r.tip ?? "").trim() }))
+    .map((r) => ({
+      movement: String(r.movement ?? "").trim(),
+      reps: String(r.reps ?? "").trim(),
+      tip: String(r.tip ?? "").trim(),
+      // Kept when a saved day already has them (EMOM pairs, scale lines); the form doesn't edit them.
+      scale: String(r.scale ?? "").trim(),
+      minute: Number.isInteger(r.minute) && Number(r.minute) > 0 ? Number(r.minute) : undefined,
+    }))
     .filter((r) => r.movement);
   if (!rows.length) return { ok: false, message: "Add at least one movement." };
   const minutes = Number(form.get("minutes"));
@@ -47,7 +54,7 @@ export async function saveOverride(_prev: DailyState, form: FormData): Promise<D
     format,
     description: String(form.get("description") ?? "").trim(),
     scoring: String(form.get("scoring") ?? "").trim(),
-    rows: rows.map((r) => ({ movement: r.movement, reps: r.reps, ...(r.tip ? { tip: r.tip } : {}) })),
+    rows: rows.map((r) => ({ movement: r.movement, reps: r.reps, ...(r.tip ? { tip: r.tip } : {}), ...(r.scale ? { scale: r.scale } : {}), ...(r.minute ? { minute: r.minute } : {}) })),
     // Same shape the old admin saved, so the old site and the daily email read it too.
     duration: Number.isFinite(minutes) && minutes > 0 ? minutes : 20,
     ...(format === "fortime" ? { timeCap: Number.isFinite(minutes) && minutes > 0 ? minutes : 20 } : {}),

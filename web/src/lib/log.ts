@@ -284,6 +284,26 @@ export function bestEntryIds(entries: LogEntry[]): Set<string> {
   return ids;
 }
 
+/**
+ * An EMOM's minutes: rows sharing a `minute` number go together (two movements a minute,
+ * Rob, Dec 9 2026); rows without one get a minute each, as before.
+ */
+export function emomGroups<T extends { minute?: number }>(rows: T[]): T[][] {
+  if (!rows.some((r) => r.minute)) return rows.map((r) => [r]);
+  const groups = new Map<number, T[]>();
+  rows.forEach((r, i) => {
+    const key = r.minute ?? 1000 + i;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  });
+  return [...groups.values()];
+}
+
+/** "Odd minutes" / "Even minutes" for two groups, else "Minute 1", "Minute 2"… */
+export function emomGroupLabel(i: number, count: number) {
+  if (count === 2) return i === 0 ? "Odd minutes" : "Even minutes";
+  return `Minute ${i + 1}`;
+}
+
 /** An EMOM's minutes, per movement, for logging reps minute by minute. */
 export type MinuteGrid = { name: string; target: number | null; minutes: number[]; unit?: "minute" | "round"; scoreBy?: "lowest"; range?: [number, number]; stationSeconds?: number }[];
 
@@ -311,7 +331,7 @@ export function stationsGrid(moves: { name: string }[], rounds: number | null | 
 /** The per-minute (EMOM) or per-round (Tabata) boxes for a workout's log, or null for one total. */
 export function repGrid(
   format: string | null | undefined,
-  moves: { name: string; reps: string | null | undefined }[],
+  moves: { name: string; reps: string | null | undefined; minute?: number }[],
   minutes: number | null,
   /** The workout's score line; "lowest round" there means classic Tabata scoring. */
   scoring?: string | null,
@@ -329,12 +349,15 @@ export function repGrid(
  * (minute 1 the first, minute 2 the second, …). Target is the plain number of reps,
  * or null when the line isn't one ("30 sec", "Max cal").
  */
-export function emomGrid(moves: { name: string; reps: string | null | undefined }[], minutes: number | null): MinuteGrid | null {
+export function emomGrid(moves: { name: string; reps: string | null | undefined; minute?: number }[], minutes: number | null): MinuteGrid | null {
   if (!minutes || minutes < 1 || minutes > 60 || !moves.length) return null;
-  return moves.map((m, i) => {
+  // Two movements in one minute share that minute's boxes (see emomGroups).
+  const groups = emomGroups(moves);
+  const groupOf = (m: (typeof moves)[number]) => groups.findIndex((g) => g.includes(m));
+  return moves.map((m) => {
     const text = (m.reps ?? "").replace(/^Minute \d+:\s*/i, "").replace(/\s*reps?$/i, "").trim();
     const mins: number[] = [];
-    for (let t = i + 1; t <= minutes; t += moves.length) mins.push(t);
+    for (let t = groupOf(m) + 1; t <= minutes; t += groups.length) mins.push(t);
     // A range ("3 to 8"): the boxes start at the low end.
     const range = text.match(/^(\d+)\s*to\s*(\d+)$/i);
     if (range) return { name: m.name, target: Number(range[1]), minutes: mins, range: [Number(range[1]), Number(range[2])] as [number, number] };

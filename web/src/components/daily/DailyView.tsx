@@ -4,7 +4,7 @@ import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
 import { LogPanel } from "@/components/log/LogPanel";
 import { SaveButton } from "@/components/saved/SaveButton";
-import { repGrid, scoreKindFor } from "@/lib/log";
+import { emomGroupLabel, emomGroups, repGrid, scoreKindFor } from "@/lib/log";
 import { levelLabel } from "@/lib/labels";
 import { bodyFocusLabel, formatLongDate, getDaily10, getDaily20, shiftDate, todayEastern } from "@/lib/daily";
 import { movementLinker } from "@/lib/workouts";
@@ -95,8 +95,14 @@ export async function DailyView({ date }: { date: string }) {
           <ul className="m-0 flex list-none flex-col p-0">
             {wod.rows.map((r, i) => {
               const swap = swaps[i];
+              // Two-movement EMOM minutes: a heading over each pair (Rob, Dec 9 2026).
+              const groups = wod.format === "emom" && r.minute ? emomGroups(wod.rows) : null;
+              const gi = groups ? groups.findIndex((g) => g[0] === r) : -1;
               return (
               <li key={r.movement} className="flex flex-col border-t border-divider py-3">
+                {groups && gi >= 0 ? (
+                  <span className="mb-1 text-xs font-bold tracking-wider text-accent-text uppercase">{emomGroupLabel(gi, groups.length)}</span>
+                ) : null}
                 <span className="flex items-baseline justify-between gap-3">
                   {linkFor(r.movement) ? (
                     <Link href={`/movements/${linkFor(r.movement)}`} className="text-lg font-bold text-ink">{r.movement}</Link>
@@ -179,7 +185,7 @@ export async function DailyView({ date }: { date: string }) {
 
       {wod ? <LogPanel
           target={{ source: "daily20", date: wod.date, title: "The Daily 20", score: scoreKindFor(wod.format) }}
-          grid={repGrid(wod.format, wod.rows.map((r) => ({ name: r.movement, reps: r.reps })), 20, wod.scoring, { rounds: wod.rounds, seconds: wod.stationSeconds })}
+          grid={repGrid(wod.format, wod.rows.map((r) => ({ name: r.movement, reps: r.reps, minute: r.minute })), 20, wod.scoring, { rounds: wod.rounds, seconds: wod.stationSeconds })}
         /> : null}
 
       {stretch ? (

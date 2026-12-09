@@ -2,6 +2,7 @@
 // benchmark workout or The Daily 20, then handed to the client component.
 
 import type { LogTarget } from "./log";
+export { emomGroups, emomGroupLabel } from "./log";
 
 export type SessionMode = "fortime" | "amrap" | "emom" | "tabata" | "circuit" | "stations";
 
@@ -16,6 +17,8 @@ export type SessionRow = {
   scale?: string;
   /** YouTube id of the movement's demo, played from the Ready screen. */
   videoId?: string;
+  /** EMOM: rows with the same number are done together in one minute (see emomGroups). */
+  minute?: number;
 };
 
 export type Session = {

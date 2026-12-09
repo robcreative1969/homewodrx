@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { playBeep } from "@/lib/beep";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { repsForRound, type Session } from "@/lib/session";
+import { emomGroupLabel, emomGroups, repsForRound, type Session } from "@/lib/session";
 import { LogPanel } from "@/components/log/LogPanel";
 import { Weight } from "@/components/weights/Weight";
 import { repGrid } from "@/lib/log";
@@ -344,6 +344,9 @@ export function WorkoutMode({ session }: { session: Session }) {
   let clockLabel = "Elapsed";
   let clockValue = clock(elapsed);
   let phaseNote: string | null = null;
+  // EMOM minutes with two movements: everything due this minute, and the next minute's names.
+  let nowGroup: (typeof rows)[number][] | null = null;
+  let upNextName: string | undefined;
   const resting = restEnds !== null && status !== "done";
   if (resting) {
     // No "Now" card while resting; what's first when the next round starts.
@@ -357,8 +360,13 @@ export function WorkoutMode({ session }: { session: Session }) {
     clockValue = clock(capSeconds - elapsed);
   } else if (mode === "emom") {
     const minute = Math.floor(elapsed / 60);
-    current = rows[minute % rows.length];
-    upNext = rows[(minute + 1) % rows.length];
+    const groups = emomGroups(rows);
+    const g = groups[minute % groups.length];
+    const n = groups[(minute + 1) % groups.length];
+    current = g[0];
+    upNext = n[0];
+    if (g.length > 1) nowGroup = g;
+    if (n.length > 1) upNextName = n.map((r) => r.name).join(" + ");
     clockLabel = `Minute ${Math.min(minute + 1, session.minutes ?? minute + 1)} of ${session.minutes ?? "?"}`;
     clockValue = clock(60 - (elapsed % 60));
   } else if (mode === "stations") {
@@ -395,6 +403,7 @@ export function WorkoutMode({ session }: { session: Session }) {
     phaseNote = `Time cap ${clock(capSeconds)}`;
   }
 
+  const readyGroups = mode === "emom" ? emomGroups(rows) : [];
   const repsNow = current ? repsForRound(current, round) : "";
   const roundsDone = round - 1;
   const repsIntoRound = rows.slice(0, index).reduce((sum, r) => sum + (Number(repsForRound(r, round)) || 0), 0);
@@ -460,7 +469,7 @@ export function WorkoutMode({ session }: { session: Session }) {
               <div className={`w-full text-left ${mode === "emom" || mode === "tabata" || mode === "stations" ? "max-w-sm sm:max-w-3xl" : "max-w-sm"}`}>
                 <LogPanel
                   target={session.log}
-                  grid={repGrid(mode, rows.map((r) => ({ name: r.name, reps: r.reps.join("-") })), session.minutes, session.scoring, { rounds, seconds: session.stationSeconds })}
+                  grid={repGrid(mode, rows.map((r) => ({ name: r.name, reps: r.reps.join("-"), minute: r.minute })), session.minutes, session.scoring, { rounds, seconds: session.stationSeconds })}
                   heading="Log this workout"
                   next={session.backHref}
                   prefill={
@@ -517,7 +526,25 @@ export function WorkoutMode({ session }: { session: Session }) {
 
             {/* Big screens: the movement and what's next side by side, so it all fits a laptop. */}
             <div className="flex flex-col gap-5 big:grid big:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] big:gap-4 short:contents">
-            {current && status !== "ready" ? (
+            {nowGroup && status !== "ready" ? (
+              <div className="flex flex-col gap-3 rounded-[20px] bg-surface px-5 py-5 big:gap-4 big:px-8 big:py-6 short:col-start-1 short:row-start-2 short:gap-1.5 short:self-start short:py-3">
+                <span className="text-[13px] font-semibold tracking-[2px] text-accent-text uppercase big:text-lg">Now · both, back to back</span>
+                {nowGroup.map((r) => {
+                  const reps = repsForRound(r, round);
+                  return (
+                    <div key={r.name} className="flex flex-col gap-0.5">
+                      <span className="text-[26px] leading-tight font-extrabold big:text-[min(4vw,6vh)] short:text-[22px]">
+                        {reps ? <span className="mr-2.5 font-mono">{reps.replace(/\s*reps$/, "")}</span> : null}
+                        {r.name}
+                      </span>
+                      {r.load ? <span className="font-mono text-[15px] text-ink-2 big:text-2xl"><Weight text={r.load} hint={r.name} /></span> : null}
+                      {r.scale ? <span className="text-sm text-ink-2 big:text-xl">{r.scale}</span> : null}
+                      {r.swap ? <span className="text-sm text-ink-2 big:text-xl">{r.swap}</span> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : current && status !== "ready" ? (
               // Keyed on the step so the card flashes each time Next or Back lands.
               <div key={step} className="step-flash flex flex-col gap-1.5 rounded-[20px] bg-surface px-5 py-5 big:gap-2 big:px-8 big:py-6 short:col-start-1 short:row-start-2 short:gap-1 short:self-start short:py-3">
                 <span className="text-[13px] font-semibold tracking-[2px] text-accent-text uppercase big:text-lg">Now</span>
@@ -543,7 +570,7 @@ export function WorkoutMode({ session }: { session: Session }) {
             {status !== "ready" && upNext && rows.length > 1 && mode !== "tabata" ? (
               <div className="flex items-center justify-between rounded-2xl border border-line px-4 py-3.5 big:flex-col big:items-start big:justify-center big:gap-2 big:px-6 short:col-start-2 short:row-start-1 short:self-start short:py-2.5">
                 <span className="text-sm text-ink-3 big:text-xl">Up next</span>
-                <span className="font-bold big:text-3xl">{upNext.name}</span>
+                <span className="font-bold big:text-3xl">{upNextName ?? upNext.name}</span>
               </div>
             ) : null}
             </div>
@@ -566,6 +593,11 @@ export function WorkoutMode({ session }: { session: Session }) {
                         </button>
                       ) : null}
                       <span className="flex flex-col">
+                        {mode === "emom" && r.minute && readyGroups.findIndex((g) => g[0] === r) >= 0 ? (
+                          <span className="text-xs font-bold tracking-wider text-ink-2 uppercase big:text-base">
+                            {emomGroupLabel(readyGroups.findIndex((g) => g[0] === r), readyGroups.length)}
+                          </span>
+                        ) : null}
                         <span className="text-xl font-bold big:text-4xl">
                           <span className="mr-2.5 font-mono text-accent-text">{r.reps.join("-")}</span>
                           {r.name}
@@ -580,7 +612,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                 {demo ? <DemoDialog id={demo.id} name={demo.name} onClose={() => setDemo(null)} /> : null}
                 <p className="m-0 text-center text-sm text-ink-2 big:text-lg">
                   {mode === "amrap" && `As many rounds as possible in ${session.minutes} minutes. Tap Next as you finish each movement.`}
-                  {mode === "emom" && `Every minute on the minute for ${session.minutes} minutes. The screen moves on by itself.`}
+                  {mode === "emom" && (readyGroups.some((g) => g.length > 1) ? `Every minute on the minute for ${session.minutes} minutes. Do both movements in that minute back to back, then rest. The screen moves on by itself.` : `Every minute on the minute for ${session.minutes} minutes. The screen moves on by itself.`)}
                   {mode === "tabata" && "20 seconds of work, 10 seconds of rest, 8 rounds per movement."}
                   {mode === "stations" && rows.length === 1 &&
                     `${stationSecs} seconds of work${stationRest && stationRounds > 1 ? `, ${stationRest} seconds of rest` : ""}, ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. A beep marks every change.`}

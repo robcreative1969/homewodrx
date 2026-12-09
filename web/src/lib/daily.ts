@@ -5,6 +5,7 @@ import { DEFAULT_DAILY_CONFIG, VARIETY_START, LOOKBACK_DAYS, daySettings, dayOfW
 import { equipmentLabel } from "@/lib/builderOptions";
 import { loadMovementPool } from "@/lib/movementPool";
 import { publicClient } from "@/lib/supabase/public";
+import { EMOM_PAIRS_START, PAIRED_EMOM, emomPairs } from "@/lib/emomPairs";
 
 // The Daily 20 and The Daily 10: one workout and one stretch routine per day, the same
 // for everyone. Ported from the old site's js/daily-wod.js and js/daily-stretch.js with
@@ -58,7 +59,15 @@ function seededShuffle<T>(arr: T[], rng: () => number) {
 // VARIETY_START on, each day also steers clear of the last few days' movements
 // (dailyPlan.ts).
 
-export type DailyRow = { movement: string; slug?: string; reps: string; tip?: string; scale?: string };
+export type DailyRow = {
+  movement: string;
+  slug?: string;
+  reps: string;
+  tip?: string;
+  scale?: string;
+  /** EMOM: rows with the same number are done together in one minute. */
+  minute?: number;
+};
 
 /**
  * American swings go overhead, which is hard to learn and needs ceiling room at home, so
@@ -178,14 +187,20 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
   const [pool, manual] = await Promise.all([loadMovementPool(), date >= VARIETY_START ? loadManualDays() : {}]);
   const workout = plannedDaily20(date, pool, config, manual);
   if (!workout) return null;
+  let rows = workout.rows.map((r) => withSwingScale(withPullRange({ movement: r.movement, slug: r.slug, reps: r.reps, tip: r.tip }, workout.format, date)));
+  const paired = workout.format === "emom" && date >= EMOM_PAIRS_START && rows.length === 4;
+  if (paired) {
+    const groups = new Map(pool.map((m) => [m.slug, m.move?.group]));
+    rows = emomPairs(rows, (slug) => (slug ? groups.get(slug) : undefined));
+  }
   return {
     date,
     title: "The Daily 20",
     format: workout.format,
     formatLabel: workout.formatLabel,
-    description: workout.description,
-    scoring: workout.scoring,
-    rows: workout.rows.map((r) => withSwingScale(withPullRange({ movement: r.movement, slug: r.slug, reps: r.reps, tip: r.tip }, workout.format, date))),
+    description: paired ? PAIRED_EMOM.description : workout.description,
+    scoring: paired ? PAIRED_EMOM.scoring : workout.scoring,
+    rows,
     rounds: workout.rounds,
     timeCap: workout.format === "fortime" ? 20 : undefined,
     stationSeconds: workout.stationSeconds,
