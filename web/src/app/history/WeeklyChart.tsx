@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Card } from "@/components/Card";
-import type { WeekActivity } from "@/lib/log";
+import { addDays, entryHref, entrySummary, entryTitle, shortDate, type LogEntry, type WeekActivity } from "@/lib/log";
 
 // Weekly activity: one bar per week, days trained (0–7), workouts and other activities
 // stacked. Free: it shows how often you train. Improvement over time (PR progress, trends)
@@ -28,8 +29,13 @@ function describe(w: WeekActivity, isThisWeek: boolean) {
 const MAX = 7;
 const H = 140; // px for 7 days
 
-export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivity[]; onPickWeek: (monday: string) => void }) {
+/**
+ * Tapping a bar shows that week right under the chart, day by day (Rob, Dec 8: jumping down
+ * to one day in Your log didn't match what was tapped).
+ */
+export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[]; byDay: Map<string, LogEntry[]> }) {
   const [active, setActive] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   // Start at the first week with anything logged, so nobody sees empty weeks from before
   // they joined. Bars keep their 12-week width and fill in from the left as weeks pass.
   const first = allWeeks.findIndex((w) => w.workoutDays + w.activityDays > 0);
@@ -45,7 +51,10 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
   const avg = span ? totals.reduce((a, b) => a + b, 0) / span : 0;
   const hasActivities = weeks.some((w) => w.activityDays > 0);
   const last = weeks.length - 1;
-  const shown = active ?? last;
+  const selected = picked ?? last;
+  const shown = active ?? selected;
+  const selectedWeek = weeks[selected];
+  const weekDays = Array.from({ length: 7 }, (_, d) => addDays(selectedWeek.week, d)).filter((d) => byDay.has(d));
 
   return (
     <Card
@@ -74,21 +83,23 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
             const workoutH = (w.workoutDays / MAX) * H;
             const activityH = (w.activityDays / MAX) * H;
             const on = shown === i;
+            const isSelected = selected === i && picked !== null;
             return (
               <button
                 key={w.week}
                 type="button"
                 disabled={!(w.workoutDays + w.activityDays)}
-                aria-label={w.workoutDays + w.activityDays ? `${describe(w, i === last)}. Show this week in your log` : describe(w, i === last)}
+                aria-label={w.workoutDays + w.activityDays ? `${describe(w, i === last)}. Show this week` : describe(w, i === last)}
+                aria-pressed={w.workoutDays + w.activityDays ? selected === i : undefined}
                 className="flex h-full w-full flex-col justify-end rounded-t-[4px] border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-default"
                 onPointerEnter={() => setActive(i)}
                 onPointerLeave={() => setActive(null)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
-                onClick={() => onPickWeek(w.week)}
+                onClick={() => setPicked(i)}
               >
                 {/* Explicit widths: Safari shrinks empty blocks inside a <button> to nothing otherwise. */}
-                <div className={`flex w-full flex-col gap-[2px] transition-opacity ${active !== null && !on ? "opacity-45" : ""}`}>
+                <div className={`flex w-full flex-col gap-[2px] transition-opacity ${(active !== null || picked !== null) && !on ? "opacity-45" : ""} ${isSelected ? "outline-2 outline-offset-2 outline-ink" : ""} rounded-t-[4px]`}>
                   {w.activityDays ? <div className="w-full rounded-t-[4px] bg-chart-2" style={{ height: activityH - 1 }} /> : null}
                   {w.workoutDays ? (
                     <div className={`w-full bg-accent ${w.activityDays ? "" : "rounded-t-[4px]"}`} style={{ height: workoutH - (w.activityDays ? 1 : 0) }} />
@@ -118,7 +129,28 @@ export function WeeklyChart({ weeks: allWeeks, onPickWeek }: { weeks: WeekActivi
         ) : null}
       </div>
 
-      <p className="m-0 text-sm text-ink-2">Tap a bar to see that week in your log.</p>
+      {/* The picked week (this week to start), day by day. */}
+      <div aria-live="polite" className="flex flex-col gap-2 border-t border-divider pt-3">
+        <h3 className="m-0 text-[15px] font-bold">{selected === last ? "This week" : `Week of ${weekLabel(selectedWeek.week)}`}</h3>
+        {weekDays.length ? (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {weekDays.map((d) => (
+              <li key={d} className="flex flex-col gap-0.5">
+                <span className="text-sm font-semibold text-ink-2">{shortDate(d)}</span>
+                {byDay.get(d)!.map((e) => (
+                  <span key={e.id} className="flex flex-wrap items-baseline gap-x-2">
+                    {entryHref(e) ? <Link href={entryHref(e)!} className="font-semibold text-ink">{entryTitle(e)}</Link> : <span className="font-semibold">{entryTitle(e)}</span>}
+                    <span className="font-mono text-sm text-ink-2">{entrySummary(e)}</span>
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-[15px] text-ink-2">Nothing logged yet this week.</p>
+        )}
+        <p className="m-0 text-sm text-ink-2">Tap a bar to see another week.</p>
+      </div>
 
       <table className="sr-only">
         <caption>Days trained each week, {weeks.length === slots ? `last ${slots} weeks` : "since you started"}</caption>

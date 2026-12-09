@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Card } from "@/components/Card";
 import { secondaryButton } from "@/components/account/ui";
@@ -57,8 +57,6 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   const [logging, setLogging] = useState<string | false>(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editing, setEditing] = useState<LogEntry | null>(null);
-  // The week picked on the chart: its newest day is scrolled to and briefly highlighted in Your log.
-  const [picked, setPicked] = useState<{ day: string } | null>(null);
   // The day picked on the calendar: shown right under it, so the page doesn't jump (Rob, Dec 8).
   const [selected, setSelected] = useState(today);
 
@@ -85,30 +83,6 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
     const parts = [workout ? n(workout, "workout") : "", activity ? n(activity, "activity").replace("activitys", "activities") : ""].filter(Boolean);
     return { label, summary: `${n(workout + activity, "day")} (${parts.join(", ")})` };
   }
-
-  /** Load older days if that one isn't shown yet, then jump to it in Your log. */
-  function pick(day: string) {
-    const i = days.indexOf(day);
-    if (i >= shown) setShown(Math.ceil((i + 1) / PAGE) * PAGE);
-    setPicked({ day }); // a new object, so tapping the same day again re-runs the jump
-  }
-
-  /** Chart tap: jump to the newest logged day in that week (Monday to Sunday). */
-  function pickWeek(monday: string) {
-    const sunday = addDays(monday, 6);
-    const day = days.find((d) => d >= monday && d <= sunday);
-    if (day) pick(day);
-  }
-
-  useEffect(() => {
-    if (!picked) return;
-    const el = document.getElementById(`day-${picked.day}`);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    el?.focus({ preventScroll: true });
-    const t = window.setTimeout(() => setPicked(null), 1800);
-    return () => window.clearTimeout(t);
-  }, [picked]);
 
   // The month grid starts on a Monday, with blanks before the 1st.
   const first = `${month}-01`;
@@ -247,7 +221,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
       </Card>
       </div>
       <div className="order-4">
-        <WeeklyChart weeks={weeks} onPickWeek={pickWeek} />
+        <WeeklyChart weeks={weeks} byDay={byDay} />
       </div>
       </div>
 
@@ -304,11 +278,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
               </h3>
             ) : null}
             <div
-              id={`day-${day}`}
-              tabIndex={-1}
-              className={`flex scroll-mt-20 flex-col rounded-2xl border bg-surface px-[18px] py-2 outline-none transition-[border-color,box-shadow] duration-500 ${
-                picked?.day === day ? "border-accent ring-[3px] ring-accent" : "border-line"
-              }`}
+              className="flex flex-col rounded-2xl border border-line bg-surface px-[18px] py-2"
             >
               <h4 className="m-0 py-2 text-sm font-semibold text-ink-2">{dayName(day)}</h4>
               <ul className="m-0 flex list-none flex-col p-0">
