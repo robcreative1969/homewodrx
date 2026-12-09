@@ -245,7 +245,7 @@ export const WORKOUT_EXTRAS: Record<string, WorkoutExtras> = {
     swapsIntro: "No barbell or running route today? These keep all 5 rounds.",
     swaps: [
       { from: "400 m Run", to: "500 m Row", slug: "500m-row", note: "each round" },
-      { from: "Overhead Squats", to: "Dumbbell Goblet Squats", slug: "dumbbell-goblet-squat", note: "one dumbbell or kettlebell at your chest" },
+      { from: "Overhead Squats", to: "Dumbbell Goblet Squats", slug: "db-goblet-squat", note: "one dumbbell or kettlebell at your chest" },
     ],
     pacing: [
       { goal: "Under 15:00", plan: "Runs about 1:40. Overhead squats unbroken, around 3 minutes a round." },
@@ -475,7 +475,7 @@ export const WORKOUT_EXTRAS: Record<string, WorkoutExtras> = {
     swaps: [
       { from: "Deadlifts", to: "Dumbbell Deadlifts", slug: "db-deadlift", note: "two 50 lb / 35 lb dumbbells" },
       { from: "Hang Power Cleans", to: "Dumbbell Cleans", slug: "db-clean", note: "two 50 lb / 35 lb dumbbells" },
-      { from: "Push Jerks", to: "Dumbbell Push Press", slug: "dumbbell-push-press", note: "two 50 lb / 35 lb dumbbells" },
+      { from: "Push Jerks", to: "Dumbbell Push Press", slug: "db-push-press", note: "two 50 lb / 35 lb dumbbells" },
     ],
     pacing: [
       { goal: "Under 15:00", plan: "About 3 minutes a round. Every lift unbroken, or jerks 3-3." },
@@ -499,7 +499,7 @@ export const WORKOUT_EXTRAS: Record<string, WorkoutExtras> = {
       { from: "Wall Balls", to: "Dumbbell Thrusters", slug: "db-thrusters", note: "one dumbbell at your chest" },
       { from: "Sumo Deadlift High Pulls", to: "Kettlebell Sumo Deadlift High Pulls", slug: "kb-sumo-deadlift-high-pull" },
       { from: "Box Jumps", to: "Tuck Jumps", slug: "tuck-jumps", note: "no box" },
-      { from: "Push Press", to: "Dumbbell Push Press", slug: "dumbbell-push-press" },
+      { from: "Push Press", to: "Dumbbell Push Press", slug: "db-push-press" },
       { from: "Row for Calories", to: "Burpees", slug: "burpees", note: "no rower" },
     ],
     pacing: [

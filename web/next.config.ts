@@ -22,6 +22,10 @@ const RETIRED: { source: string; destination: string }[] = [
   { source: "/movements/db-lateral-raise", destination: "/movements/db-lateral-raises" },
   { source: "/movements/db-dumbbell-thrusters", destination: "/movements/db-thrusters" },
   { source: "/movements/dumbbell-thruster", destination: "/movements/db-thrusters" },
+  // Duplicates of DB movements, removed Dec 8 2026 (Rob): the DB page is the one to keep.
+  { source: "/movements/dumbbell-goblet-squat", destination: "/movements/db-goblet-squat" },
+  { source: "/movements/dumbbell-push-press", destination: "/movements/db-push-press" },
+  { source: "/movements/dumbbell-romanian-deadlift", destination: "/movements/db-romanian-deadlift" },
   // Q9: brand names became the general name at the switch (2026-11-21).
   { source: "/movements/assault-bike", destination: "/movements/air-bike" },
   { source: "/movements/assault-bike-calories", destination: "/movements/air-bike-calories" },
