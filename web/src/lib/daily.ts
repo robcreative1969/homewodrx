@@ -60,6 +60,15 @@ function seededShuffle<T>(arr: T[], rng: () => number) {
 
 export type DailyRow = { movement: string; slug?: string; reps: string; tip?: string; scale?: string };
 
+/**
+ * American swings go overhead, which is hard to learn and needs ceiling room at home, so
+ * every Daily 20 with them offers the Russian swing as the scale (Rob, Dec 8 2026).
+ */
+function withSwingScale(row: DailyRow): DailyRow {
+  if (row.scale || !(row.slug === "kettlebell-swings" || /^(american )?(kb|kettlebell) swings?$/i.test(row.movement.trim()))) return row;
+  return { ...row, scale: "New to swings or low ceiling? Russian KB Swings, to eye level." };
+}
+
 /** From this day, EMOM pull-ups and chin-ups get a rep range instead of one number (Rob, Dec 2 2026). */
 export const PULL_RANGE_START = "2026-12-03";
 const PULL_RANGE = [3, 8] as const;
@@ -152,7 +161,7 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
       formatLabel: FORMAT_LABEL[format] ?? String(format),
       description: w.description ?? "",
       scoring: w.scoring ?? "",
-      rows: w.rows ?? [],
+      rows: (w.rows ?? []).map(withSwingScale),
       rounds: w.rounds,
       timeCap: w.timeCap,
       // Stations days need their timing too, or the timer falls back to 60 s and no rest.
@@ -176,7 +185,7 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
     formatLabel: workout.formatLabel,
     description: workout.description,
     scoring: workout.scoring,
-    rows: workout.rows.map((r) => withPullRange({ movement: r.movement, slug: r.slug, reps: r.reps, tip: r.tip }, workout.format, date)),
+    rows: workout.rows.map((r) => withSwingScale(withPullRange({ movement: r.movement, slug: r.slug, reps: r.reps, tip: r.tip }, workout.format, date))),
     rounds: workout.rounds,
     timeCap: workout.format === "fortime" ? 20 : undefined,
     stationSeconds: workout.stationSeconds,

@@ -68,6 +68,7 @@ const tableRows = (gear: string) => sayLinked(gear, TABLE_ROWS, "table-rows");
 export const GEAR_SWAPS: Record<string, GearSwap> = {
   // Kettlebell
   "kettlebell-swings": to(KB, "glute-bridges"),
+  "russian-kettlebell-swings": to(KB, "glute-bridges"),
   "kb-deadlift": to(KB, "romanian-deadlift-bodyweight"),
   "kb-single-leg-deadlift": say(KB, "Single-leg Romanian deadlifts, no weight"),
   "kb-sumo-deadlift-high-pull": to(KB, "sumo-squats"),

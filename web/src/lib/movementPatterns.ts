@@ -103,6 +103,8 @@ export const MOVEMENT_PATTERNS: Record<string, { pattern: Pattern; family: strin
   "db-romanian-deadlift": P("hinge", "deadlift"),
   "kb-single-leg-deadlift": P("hinge", "deadlift"),
   "kettlebell-swings": P("hinge", "swing"),
+  // Same family as the American swing, so a day never has both (Rob, Dec 8 2026).
+  "russian-kettlebell-swings": P("hinge", "swing"),
   "kb-sumo-deadlift-high-pull": P("hinge", "high-pull"),
   "barbell-good-morning": P("hinge", "good-morning"),
   "nordic-hamstring-curls": P("hinge", "nordic-curl"),

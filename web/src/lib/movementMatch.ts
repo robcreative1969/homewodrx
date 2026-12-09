@@ -43,6 +43,8 @@ const ALIASES: Record<string, string> = {
   "squat clean and jerk": "clean and jerk",
   "ground to overhead": "clean and jerk",
   pistol: "pistol squat",
+  // "Kettlebell Swings" in a workout means the American (overhead) swing, the CrossFit standard.
+  "kettlebell swing": "american kettlebell swing",
   "single leg squat": "pistol squat",
   swim: "swimming",
   "ring muscle up": "muscle up",
