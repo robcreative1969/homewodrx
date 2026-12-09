@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PostThumb } from "@/components/PostThumb";
 import { EmailSignup } from "@/components/EmailSignup";
-import { formatDate, listPosts } from "@/lib/blog";
+import { redirect } from "next/navigation";
+import { BLOG_CATEGORIES, MERGED_CATEGORIES, formatDate, listPosts } from "@/lib/blog";
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -12,8 +13,11 @@ export const metadata: Metadata = {
 
 export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   const { category } = await searchParams;
+  // Old category links (?category=mobility) go to the category it joined.
+  if (typeof category === "string" && MERGED_CATEGORIES[category]) redirect(`/blog?category=${MERGED_CATEGORIES[category]}`);
   const all = await listPosts();
-  const categories = [...new Map(all.map((p) => [p.category, p.categoryLabel])).entries()];
+  // The five categories in their own order, each only once it has a post.
+  const categories = BLOG_CATEGORIES.filter((c) => all.some((p) => p.category === c.value)).map((c) => [c.value, c.label] as const);
   const active = typeof category === "string" && categories.some(([c]) => c === category) ? category : null;
   const posts = active ? all.filter((p) => p.category === active) : all;
   const chip = (on: boolean) =>

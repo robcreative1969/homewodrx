@@ -70,9 +70,32 @@ async function rows(client: SupabaseClient): Promise<BlogPost[] | null> {
   return ((data ?? []) as BlogRow[]).map(fromRow);
 }
 
+/**
+ * The blog's five categories, biggest first, which is also the order that fits two rows of
+ * buttons on a phone (Rob, Dec 8 2026: eight
+ * categories, four with one or two posts, filled four rows of buttons on a phone).
+ */
+export const BLOG_CATEGORIES = [
+  { value: "training", label: "Training" },
+  { value: "equipment", label: "Equipment" },
+  { value: "mindset", label: "Mindset" },
+  { value: "recovery", label: "Recovery & Mobility" },
+  { value: "wod-guides", label: "WOD Guides" },
+] as const;
+
+/** Old categories and where they went. Old ?category= links forward with this too. */
+export const MERGED_CATEGORIES: Record<string, string> = { programming: "training", mobility: "recovery", health: "recovery" };
+
+/** A post's category as one of the five, whatever it was saved as. */
+function withCategory(p: BlogPost): BlogPost {
+  const value = MERGED_CATEGORIES[p.category] ?? p.category;
+  const known = BLOG_CATEGORIES.find((c) => c.value === value);
+  return known ? { ...p, category: known.value, categoryLabel: known.label } : p;
+}
+
 function merge(files: BlogPost[], db: BlogPost[]) {
-  const bySlug = new Map(files.map((p) => [p.slug, p]));
-  for (const p of db) bySlug.set(p.slug, p);
+  const bySlug = new Map(files.map((p) => [p.slug, withCategory(p)]));
+  for (const p of db) bySlug.set(p.slug, withCategory(p));
   return [...bySlug.values()].sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 }
 
@@ -107,9 +130,10 @@ export async function adminListPosts(client: SupabaseClient): Promise<{ posts: B
 
 /** The categories posts use, for the admin's category picker. */
 export function blogCategories(posts: BlogPost[]) {
-  const seen = new Map<string, string>();
-  for (const p of posts) if (!seen.has(p.category)) seen.set(p.category, p.categoryLabel);
-  return [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  // The five, plus any other a post already uses (so an odd one still saves).
+  const out: { value: string; label: string }[] = BLOG_CATEGORIES.map((c) => ({ ...c }));
+  for (const p of posts) if (!out.some((c) => c.value === p.category)) out.push({ value: p.category, label: p.categoryLabel });
+  return out;
 }
 
 export function formatDate(iso: string) {
