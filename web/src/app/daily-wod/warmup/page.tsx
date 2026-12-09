@@ -34,7 +34,7 @@ export default async function DailyWarmupPage({ searchParams }: PageProps<"/dail
         stationSeconds: WARMUP_SECONDS,
         restSeconds: 0,
         // The how-to line shows under each move on the timer too.
-        rows: moves.map((m) => ({ name: m.name, reps: [""], scale: m.note, swap: m.tip })),
+        rows: moves.map((m) => ({ name: m.name, reps: [""], scale: m.note, swap: m.tip, videoId: m.videoId })),
         backHref: isToday ? "/daily-wod" : `/daily-wod/${date}`,
         warmupThen: isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`,
       }}

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { WorkoutMode } from "@/components/WorkoutMode";
 import { sessionFromBenchmark } from "@/lib/sessions";
 import { getWorkout } from "@/lib/workouts";
+import { withDemoVideos } from "@/lib/demoVideos";
 
 export const revalidate = 3600;
 
@@ -16,5 +17,5 @@ export default async function WorkoutGoPage({ params }: PageProps<"/workouts/[sl
   const { slug } = await params;
   const w = await getWorkout(slug);
   if (!w) notFound();
-  return <WorkoutMode session={sessionFromBenchmark(w)} />;
+  return <WorkoutMode session={await withDemoVideos(sessionFromBenchmark(w))} />;
 }

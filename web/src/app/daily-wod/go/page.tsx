@@ -5,6 +5,7 @@ import { getDaily20, isDateString, todayEastern } from "@/lib/daily";
 import { sessionFromDaily20 } from "@/lib/sessions";
 import { gearSwapsFor } from "@/lib/gearSwaps";
 import { movementLinker } from "@/lib/workouts";
+import { withDemoVideos } from "@/lib/demoVideos";
 
 export const metadata: Metadata = {
   title: "The Daily 20: workout mode",
@@ -18,5 +19,5 @@ export default async function DailyGoPage({ searchParams }: PageProps<"/daily-wo
   const [wod, linkFor] = await Promise.all([getDaily20(date), movementLinker()]);
   if (!wod) notFound();
   const swaps = gearSwapsFor(wod.rows.map((r) => r.slug ?? linkFor(r.movement)));
-  return <WorkoutMode session={sessionFromDaily20(wod, date === today, swaps)} />;
+  return <WorkoutMode session={await withDemoVideos(sessionFromDaily20(wod, date === today, swaps))} />;
 }

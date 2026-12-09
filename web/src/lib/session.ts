@@ -14,6 +14,8 @@ export type SessionRow = {
   swap?: string;
   /** What to do below the low end of a rep range ("Can't get 3? Jumping chin-ups for the rest."). */
   scale?: string;
+  /** YouTube id of the movement's demo, played from the Ready screen. */
+  videoId?: string;
 };
 
 export type Session = {

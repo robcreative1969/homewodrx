@@ -8,6 +8,7 @@ import { repsForRound, type Session } from "@/lib/session";
 import { LogPanel } from "@/components/log/LogPanel";
 import { Weight } from "@/components/weights/Weight";
 import { repGrid } from "@/lib/log";
+import { youtubeEmbed } from "@/lib/youtube";
 
 type Status = "ready" | "countdown" | "running" | "paused" | "done";
 
@@ -78,6 +79,8 @@ export function WorkoutMode({ session }: { session: Session }) {
   const [round, setRound] = useState(1);
   const [sound, setSound] = useState(true);
   const [finalSeconds, setFinalSeconds] = useState<number | null>(null);
+  // A movement's demo video, opened from the Ready screen for a last look (Rob, Dec 8 2026).
+  const [demo, setDemo] = useState<{ id: string; name: string } | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
   const lastBeep = useRef<number>(-1);
@@ -549,7 +552,18 @@ export function WorkoutMode({ session }: { session: Session }) {
               <div className="flex flex-col gap-3 short:col-start-2 short:row-span-2 short:row-start-1">
                 <ol className="m-0 flex list-none flex-col gap-1 p-0 big:grid big:grid-cols-2 big:gap-2">
                   {rows.map((r, i) => (
-                    <li key={`${r.name}-${i}`} className={`flex flex-col rounded-2xl px-4 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 big:px-8 big:py-4 ${i === 0 ? "bg-surface" : "big:bg-surface/40"}`}>
+                    <li key={`${r.name}-${i}`} className={`relative flex flex-col rounded-2xl px-4 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 big:px-8 big:py-4 ${r.videoId ? "pr-24 big:pr-32" : ""} ${i === 0 ? "bg-surface" : "big:bg-surface/40"}`}>
+                      {r.videoId ? (
+                        <button
+                          type="button"
+                          onClick={() => setDemo({ id: r.videoId!, name: r.name })}
+                          aria-label={`Watch the ${r.name} demo`}
+                          className="absolute top-2.5 right-3 flex h-9 items-center gap-1.5 rounded-full border border-line bg-ground px-3 text-sm font-semibold text-ink big:top-4 big:right-5 big:h-11 big:px-4 big:text-base"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
+                          Demo
+                        </button>
+                      ) : null}
                       <span className="flex flex-col">
                         <span className="text-xl font-bold big:text-4xl">
                           <span className="mr-2.5 font-mono text-accent-text">{r.reps.join("-")}</span>
@@ -562,6 +576,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                     </li>
                   ))}
                 </ol>
+                {demo ? <DemoDialog id={demo.id} name={demo.name} onClose={() => setDemo(null)} /> : null}
                 <p className="m-0 text-center text-sm text-ink-2 big:text-lg">
                   {mode === "amrap" && `As many rounds as possible in ${session.minutes} minutes. Tap Next as you finish each movement.`}
                   {mode === "emom" && `Every minute on the minute for ${session.minutes} minutes. The screen moves on by itself.`}
@@ -646,5 +661,49 @@ export function WorkoutMode({ session }: { session: Session }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** A movement's demo video over the Ready screen. Closing it (×, Esc or the backdrop) changes nothing else. */
+function DemoDialog({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    return () => d?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={`${name} demo`}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close();
+      }}
+      className="m-auto w-[min(56rem,calc(100%-2rem))] rounded-2xl bg-surface p-0 text-ink backdrop:bg-black/75"
+    >
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <span className="text-lg font-bold">{name}</span>
+        <button
+          type="button"
+          onClick={() => ref.current?.close()}
+          aria-label="Close the demo"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ground text-ink"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div className="aspect-video w-full bg-black">
+        <iframe
+          src={youtubeEmbed(id)}
+          title={`${name} demo video`}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          className="h-full w-full border-0"
+        />
+      </div>
+    </dialog>
   );
 }

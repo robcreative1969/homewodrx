@@ -5,6 +5,7 @@ import { builderQuery, parseBuilderParams } from "@/lib/builderOptions";
 import { generateWorkout } from "@/lib/generator";
 import { loadMovementPool } from "@/lib/movementPool";
 import { sessionFromGenerated } from "@/lib/sessions";
+import { withDemoVideos } from "@/lib/demoVideos";
 
 export const metadata: Metadata = {
   title: "WOD Builder: workout mode",
@@ -16,5 +17,5 @@ export default async function BuilderGoPage({ searchParams }: PageProps<"/wodbui
   if (!params?.seed) notFound();
   const workout = generateWorkout(await loadMovementPool(), params, params.seed);
   if (!workout) notFound();
-  return <WorkoutMode session={sessionFromGenerated(workout, `/wodbuilder?${builderQuery(params)}`, builderQuery(params))} />;
+  return <WorkoutMode session={await withDemoVideos(sessionFromGenerated(workout, `/wodbuilder?${builderQuery(params)}`, builderQuery(params)))} />;
 }
