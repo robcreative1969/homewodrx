@@ -40,6 +40,8 @@ export type Session = {
   log?: LogTarget;
   /** A warm-up: when it ends (or is skipped), workout mode opens the workout at this address. */
   warmupThen?: string;
+  /** Where "Warm up first" on the Ready screen goes: a warm-up matched to this workout. */
+  warmupHref?: string;
 };
 
 export function modeFromFormat(format: string | null | undefined): SessionMode {

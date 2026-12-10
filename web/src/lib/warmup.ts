@@ -144,6 +144,11 @@ export function warmupFor(workout: { slug: string | null; name: string; group?: 
   return moves;
 }
 
+/** True for the movement groups the warm-up has moves for. */
+export function isWarmupGroup(g: string | undefined): g is Group {
+  return Boolean(g && g in MOBILITY);
+}
+
 /** The Daily 20's warm-up. `linkFor` finds a movement's slug when a hand-made day lacks one. */
 export function dailyWarmup(
   wod: { date: string; rows: { movement: string; slug?: string }[]; equipment: string[] },
@@ -156,7 +161,7 @@ export function dailyWarmup(
     wod.rows.map((r) => {
       const slug = r.slug ?? linkFor(r.movement);
       const g = slug ? groupOf(slug) : undefined;
-      return { slug, name: r.movement.replace(/^Minute \d+:\s*/, ""), group: g && g in MOBILITY ? (g as Group) : undefined };
+      return { slug, name: r.movement.replace(/^Minute \d+:\s*/, ""), group: isWarmupGroup(g) ? g : undefined };
     }),
     hasGear,
     Number(wod.date.slice(8)),

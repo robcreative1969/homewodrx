@@ -637,12 +637,21 @@ export function WorkoutMode({ session }: { session: Session }) {
 
             {status === "ready" ? (
               // Stays in reach on a small phone even when the list runs long.
-              <div className="sticky bottom-0 mt-auto bg-ground pt-2 short:static short:col-start-1 short:row-start-2 short:self-end">
+              <div className="sticky bottom-0 mt-auto flex gap-2.5 bg-ground pt-2 short:static short:col-start-1 short:row-start-2 short:self-end">
+                {/* Every workout can start with its matched warm-up (Rob, Dec 9 2026). */}
+                {session.warmupHref ? (
+                  <Link
+                    href={session.warmupHref}
+                    className="flex h-16 shrink-0 touch-manipulation items-center justify-center rounded-2xl border-[1.5px] border-ink px-5 text-lg font-bold text-ink no-underline big:h-20 big:text-2xl"
+                  >
+                    Warm up first
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   onClick={start}
                   autoFocus
-                  className="h-16 w-full touch-manipulation rounded-2xl bg-accent text-xl font-bold text-accent-ink transition-transform active:scale-[0.97] big:h-20 big:text-2xl"
+                  className="h-16 w-full min-w-0 flex-1 touch-manipulation rounded-2xl bg-accent text-xl font-bold text-accent-ink transition-transform active:scale-[0.97] big:h-20 big:text-2xl"
                 >
                   Start
                 </button>

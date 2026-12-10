@@ -89,7 +89,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "Is there a warm-up?",
-    a: "Yes. Every Daily 20 has a 5-minute warm-up matched to that day's workout: 10 moves, 30 seconds each, no gear. It ends with an easy round of the workout's first movement. Tap Warm up first and the timer runs it, then opens the Daily 20 and waits for you to tap Start.",
+    a: "Yes. Every Daily 20 has a 5-minute warm-up matched to that day's workout: 10 moves, 30 seconds each, no gear. It ends with an easy round of the workout's first movement. Tap Warm up first and the timer runs it, then opens the Daily 20 and waits for you to tap Start. Other workouts have one too: in the WOD Builder, the workout library or your saved workouts, tap Warm up first on the timer's Start screen.",
   },
   {
     q: "What is The Daily 10?",
