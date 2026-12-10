@@ -19,11 +19,11 @@ function plural(n: number, word: string) {
 }
 
 function describe(w: WeekActivity, isThisWeek: boolean) {
-  const total = w.workoutDays + w.activityDays;
   const when = isThisWeek ? "This week" : `Week of ${weekLabel(w.week)}`;
-  if (!total) return `${when}: no days logged`;
-  const parts = [w.workoutDays ? plural(w.workoutDays, "workout day") : "", w.activityDays ? plural(w.activityDays, "activity day") : ""].filter(Boolean);
-  return `${when}: ${plural(total, "day")} (${parts.join(", ")})`;
+  if (!w.days) return `${when}: no days logged`;
+  // Same words as the weekly line in Your log.
+  const parts = [w.workouts ? plural(w.workouts, "workout") : "", w.activities ? plural(w.activities, "activity").replace("activitys", "activities") : ""].filter(Boolean);
+  return `${when}: ${plural(w.days, "day")} (${parts.join(", ")})`;
 }
 
 const MAX = 7;
@@ -38,12 +38,12 @@ export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[];
   const [picked, setPicked] = useState<number | null>(null);
   // Start at the first week with anything logged, so nobody sees empty weeks from before
   // they joined. Bars keep their 12-week width and fill in from the left as weeks pass.
-  const first = allWeeks.findIndex((w) => w.workoutDays + w.activityDays > 0);
+  const first = allWeeks.findIndex((w) => w.days > 0);
   const weeks = allWeeks.slice(first < 0 ? allWeeks.length - 1 : first);
   const slots = allWeeks.length;
   // A fixed grid of 12 week columns; only the weeks since you started are filled, from the left.
   const grid = { gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` };
-  const totals = weeks.map((w) => w.workoutDays + w.activityDays);
+  const totals = weeks.map((w) => w.days);
   // Average only the weeks since the first one with anything logged, so weeks before
   // someone joined don't drag it down (3 days in your first week reads 3.0, not 0.3).
   const started = totals.findIndex((t) => t > 0);
@@ -88,9 +88,9 @@ export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[];
               <button
                 key={w.week}
                 type="button"
-                disabled={!(w.workoutDays + w.activityDays)}
-                aria-label={w.workoutDays + w.activityDays ? `${describe(w, i === last)}. Show this week` : describe(w, i === last)}
-                aria-pressed={w.workoutDays + w.activityDays ? selected === i : undefined}
+                disabled={!w.days}
+                aria-label={w.days ? `${describe(w, i === last)}. Show this week` : describe(w, i === last)}
+                aria-pressed={w.days ? selected === i : undefined}
                 className="flex h-full w-full flex-col justify-end rounded-t-[4px] border-0 bg-transparent p-0 enabled:cursor-pointer disabled:cursor-default"
                 onPointerEnter={() => setActive(i)}
                 onPointerLeave={() => setActive(null)}
@@ -157,16 +157,18 @@ export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[];
         <thead>
           <tr>
             <th scope="col">Week</th>
-            <th scope="col">Workout days</th>
-            <th scope="col">Activity days</th>
+            <th scope="col">Days trained</th>
+            <th scope="col">Workouts</th>
+            <th scope="col">Activities</th>
           </tr>
         </thead>
         <tbody>
           {weeks.map((w, i) => (
             <tr key={w.week}>
               <th scope="row">{i === last ? "This week" : `Week of ${weekLabel(w.week)}`}</th>
-              <td>{w.workoutDays}</td>
-              <td>{w.activityDays}</td>
+              <td>{w.days}</td>
+              <td>{w.workouts}</td>
+              <td>{w.activities}</td>
             </tr>
           ))}
         </tbody>

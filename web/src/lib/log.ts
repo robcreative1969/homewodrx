@@ -219,30 +219,42 @@ export function consistency(entries: LogEntry[], today = localDay()): Consistenc
 export type WeekActivity = {
   /** Monday of the week. */
   week: string;
-  /** Days with at least one workout logged. */
+  /** Days with anything logged. */
+  days: number;
+  /** Workouts and activities logged that week, every entry counted. */
+  workouts: number;
+  activities: number;
+  /** The bar's two parts in days (they add up to `days`); a mixed day is split between them. */
   workoutDays: number;
-  /** Days with only runs, rides and other activities logged. */
   activityDays: number;
 };
 
 /** Days trained in each of the last `count` weeks, oldest first, ending with this week. */
 export function weeklyActivity(entries: LogEntry[], today = localDay(), count = 12): WeekActivity[] {
-  const kind = new Map<string, "workout" | "activity">();
+  // Each day trained fills one day of the bar. A day with both a workout and an activity
+  // splits it by how many of each were logged, so the activity still shows (Rob, Dec 9:
+  // a Peloton class on a Daily 20 day never showed blue).
+  const perDay = new Map<string, { w: number; a: number }>();
   for (const e of entries) {
-    if (e.source !== "activity") kind.set(e.date, "workout");
-    else if (!kind.has(e.date)) kind.set(e.date, "activity");
+    const c = perDay.get(e.date) ?? { w: 0, a: 0 };
+    if (e.source === "activity") c.a++;
+    else c.w++;
+    perDay.set(e.date, c);
   }
   const thisWeek = weekStart(today);
   return Array.from({ length: count }, (_, i) => {
     const week = addDays(thisWeek, -7 * (count - 1 - i));
-    let workoutDays = 0;
-    let activityDays = 0;
+    let days = 0, workouts = 0, activities = 0, workoutDays = 0, activityDays = 0;
     for (let d = 0; d < 7; d++) {
-      const k = kind.get(addDays(week, d));
-      if (k === "workout") workoutDays++;
-      else if (k === "activity") activityDays++;
+      const c = perDay.get(addDays(week, d));
+      if (!c) continue;
+      days++;
+      workouts += c.w;
+      activities += c.a;
+      workoutDays += c.w / (c.w + c.a);
+      activityDays += c.a / (c.w + c.a);
     }
-    return { week, workoutDays, activityDays };
+    return { week, days, workouts, activities, workoutDays, activityDays };
   });
 }
 
