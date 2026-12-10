@@ -402,6 +402,13 @@ export function WorkoutMode({ session }: { session: Session }) {
   } else if (capSeconds) {
     phaseNote = `Time cap ${clock(capSeconds)}`;
   }
+  // For Time and circuits end after the last round: nothing comes after its last movement
+  // (Rob, Dec 9: the Dec 8 timer showed KB swings as next on the final set of jump squats).
+  const finalMove = !resting && rounds !== null && round >= rounds && index === rows.length - 1 && (mode === "fortime" || mode === "circuit");
+  if (finalMove) {
+    upNext = undefined;
+    phaseNote = phaseNote ? `Last movement · ${phaseNote}` : "Last movement";
+  }
 
   const readyGroups = mode === "emom" ? emomGroups(rows) : [];
   const repsNow = current ? repsForRound(current, round) : "";
@@ -657,10 +664,10 @@ export function WorkoutMode({ session }: { session: Session }) {
                     type="button"
                     onClick={next}
                     disabled={status !== "running"}
-                    title="Next movement (Space or →)"
+                    title={finalMove ? "Finish the workout (Space or →)" : "Next movement (Space or →)"}
                     className="h-16 touch-manipulation rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl short:h-14"
                   >
-                    {resting ? "Skip rest" : "Next movement"}
+                    {resting ? "Skip rest" : finalMove ? "Done" : "Next movement"}
                   </button>
                 </div>
               ) : null}
