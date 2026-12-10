@@ -13,7 +13,10 @@ const CONSENT_REGIONS = [
   "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH",
 ];
 
-const init = `if(location.pathname.indexOf('/admin')===0)window['ga-disable-${GA_ID}']=true;
+// Rob's own visits aren't sent either (Rob, Dec 9: GA still saw them): a browser that has
+// opened the admin carries the owner flag SiteMetrics sets, and GA stays off there too.
+const init = `var own=false;try{own=localStorage.getItem('hwrx-owner')==='1'}catch(e){}
+if(own||location.pathname.indexOf('/admin')===0)window['ga-disable-${GA_ID}']=true;
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;
 var ads={ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'};
 gtag('consent','default',Object.assign({analytics_storage:'granted'},ads));
