@@ -1,7 +1,8 @@
 -- Daily 20s for Dec 22–28 (Rob, Dec 9 2026: "get on it"). Rob pastes this into Supabase himself.
 -- Saved as hand-made days so they can't change. Coach fixes: Dec 22 new leg ladder (no lunges the day after
 -- curtsy lunges), Dec 23 first big-sets EMOM with push-up sets trimmed, Dec 25 rows instead of pull-aparts,
--- one-sided moves say how they count, Dec 28 is the Double KB Complex (HomeWODRx Original).
+-- one-sided moves say how they count, Dec 24 shorter cardio rounds, Dec 25 all
+-- dumbbells, Dec 26 four leg stations x 4 rounds, Dec 28 is the Double KB Complex (HomeWODRx Original).
 
 insert into daily_wods (wod_date, workout_data, is_manual) values ('2026-12-22', $json${
  "title": "The Daily 20",
@@ -94,12 +95,6 @@ insert into daily_wods (wod_date, workout_data, is_manual) values ('2026-12-24',
  "scoring": "Your score is your rounds plus extra reps, for example 8 rounds + 12 reps.",
  "rows": [
   {
-   "movement": "Inchworms",
-   "slug": "inchworms",
-   "reps": "10",
-   "tip": "Walk hands out to plank, walk back"
-  },
-  {
    "movement": "Double-Unders",
    "slug": "double-unders",
    "reps": "40",
@@ -108,14 +103,22 @@ insert into daily_wods (wod_date, workout_data, is_manual) values ('2026-12-24',
   {
    "movement": "Burpees",
    "slug": "burpees",
-   "reps": "20",
+   "reps": "12",
    "tip": "Step out if needed — keep moving"
+  },
+  {
+   "movement": "Mountain Climbers",
+   "slug": "mountain-climbers",
+   "reps": "20",
+   "tip": "Hips level, drive knees in fast",
+   "scale": "Each knee counts as one rep, so 20 is 10 per side."
   },
   {
    "movement": "High Knees",
    "slug": "high-knees",
-   "reps": "50",
-   "tip": "Drive knees to hip height, pump arms"
+   "reps": "40",
+   "tip": "Drive knees to hip height, pump arms",
+   "scale": "Each knee counts as one rep."
   }
  ],
  "difficulty": "advanced",
@@ -136,10 +139,10 @@ insert into daily_wods (wod_date, workout_data, is_manual) values ('2026-12-25',
  "scoring": "Your score is your finish time.",
  "rows": [
   {
-   "movement": "Banded Deadlift",
-   "slug": "banded-deadlift",
+   "movement": "DB Deadlift",
+   "slug": "db-deadlift",
    "reps": "30-20-10",
-   "tip": "Stand on band, maintain neutral spine"
+   "tip": "Push floor away — DBs stay close to legs"
   },
   {
    "movement": "DB Floor Press",
@@ -159,7 +162,6 @@ insert into daily_wods (wod_date, workout_data, is_manual) values ('2026-12-25',
  "difficulty": "advanced",
  "bodyFocus": "full-body",
  "equipment": [
-  "Bands",
   "Dumbbells"
  ],
  "isManual": true,
@@ -171,7 +173,7 @@ insert into daily_wods (wod_date, workout_data, is_manual) values ('2026-12-26',
  "title": "The Daily 20",
  "format": "stations",
  "formatLabel": "Stations",
- "description": "1 minute at each station for as many reps as you can, then straight to the next. Rest 1 minute after the last station. 3 rounds.",
+ "description": "1 minute at each station for as many reps as you can, then straight to the next. Rest 1 minute after the last station. 4 rounds.",
  "scoring": "Your score is your total reps across every station and round.",
  "rows": [
   {
@@ -194,19 +196,13 @@ insert into daily_wods (wod_date, workout_data, is_manual) values ('2026-12-26',
    "tip": "Elbows forward — hips below knees"
   },
   {
-   "movement": "Air Squats",
-   "slug": "air-squats",
-   "reps": "Max reps",
-   "tip": "Heels down, knees track toes"
-  },
-  {
    "movement": "Broad Jumps",
    "slug": "broad-jumps",
    "reps": "Max reps",
    "tip": "Max distance each rep, stick the landing"
   }
  ],
- "rounds": 3,
+ "rounds": 4,
  "difficulty": "intermediate",
  "bodyFocus": "legs-glutes",
  "equipment": [
