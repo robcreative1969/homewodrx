@@ -63,9 +63,9 @@ const BACK: Shape[] = [
 ];
 
 const MAIN = "var(--accent)";
-const ALSO = "color-mix(in srgb, var(--accent) 40%, var(--chip-line))";
+const ALSO = "color-mix(in srgb, var(--accent) 40%, var(--body-off))";
 // Muscles a stretch also strengthens: a dark grey, clearly not a stretch colour.
-const STRONG = "color-mix(in srgb, var(--ink) 55%, var(--chip-line))";
+const STRONG = "color-mix(in srgb, var(--ink) 55%, var(--body-off))";
 
 function Figure({ shapes, label, fill }: { shapes: Shape[]; label: string; fill: (g: MuscleGroup | null) => string }) {
   const all = shapes.flatMap((s) => (s.mirror ? [s, { ...s, pts: mirror(s.pts), mirror: false }] : [s]));
@@ -88,7 +88,7 @@ export function BodyMap({ map, title, stretch = false }: { map: MuscleMap; title
   const main = new Set<string>(map.main);
   const secondary = new Set<string>(map.secondary);
   const strong = new Set<string>(map.strengthens ?? []);
-  const fill = (g: MuscleGroup | null) => (g && main.has(g) ? MAIN : g && secondary.has(g) ? ALSO : g && strong.has(g) ? STRONG : "var(--chip-line)");
+  const fill = (g: MuscleGroup | null) => (g && main.has(g) ? MAIN : g && secondary.has(g) ? ALSO : g && strong.has(g) ? STRONG : "var(--body-off)");
   const words = (list: string[]) => list.map(muscleLabel).join(", ");
   const summary = `${verb}: ${words(map.main)}${map.secondary.length ? `. Also: ${words(map.secondary)}` : ""}${map.strengthens?.length ? `. Also strengthens: ${words(map.strengthens)}` : ""}.`;
 
