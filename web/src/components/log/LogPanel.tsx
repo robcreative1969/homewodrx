@@ -84,8 +84,11 @@ export function LogPanel({
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [open, setOpen] = useState(Boolean(prefill));
-  const [min, setMin] = useState(prefill?.seconds != null ? String(Math.floor(prefill.seconds / 60)) : "");
-  const [sec, setSec] = useState(prefill?.seconds != null ? String(Math.round(prefill.seconds) % 60).padStart(2, "0") : "");
+  // Whole seconds, rounded down like the timer's clock, so the logged time matches the
+  // time on screen (Rob, Dec 9: the timer showed 7:06 and the log said 7:07).
+  const prefillSecs = prefill?.seconds != null ? Math.floor(prefill.seconds) : null;
+  const [min, setMin] = useState(prefillSecs != null ? String(Math.floor(prefillSecs / 60)) : "");
+  const [sec, setSec] = useState(prefillSecs != null ? String(prefillSecs % 60).padStart(2, "0") : "");
   const [rounds, setRounds] = useState(prefill?.rounds != null ? String(prefill.rounds) : "");
   const [reps, setReps] = useState(prefill?.reps ? String(prefill.reps) : "");
   const [rx, setRx] = useState(true);
@@ -151,8 +154,9 @@ export function LogPanel({
         const kept = readPending(target);
         if (kept) {
           if (kept.seconds != null) {
-            setMin(String(Math.floor(kept.seconds / 60)));
-            setSec(String(Math.round(kept.seconds) % 60).padStart(2, "0"));
+            const k = Math.floor(kept.seconds);
+            setMin(String(Math.floor(k / 60)));
+            setSec(String(k % 60).padStart(2, "0"));
           }
           if (kept.rounds != null) setRounds(String(kept.rounds));
           if (kept.reps) setReps(String(kept.reps));
