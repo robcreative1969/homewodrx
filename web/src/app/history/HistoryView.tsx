@@ -71,17 +71,23 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   function weekHeading(monday: string) {
     const thisWeek = weekStart(today);
     const label = monday === thisWeek ? "This week" : monday === addDays(thisWeek, -7) ? "Last week" : `Week of ${shortDate(monday).replace(/^\w+, /, "")}`;
+    // Days trained, then every entry counted (Rob, Dec 9: a hike on a Daily 20 day went
+    // uncounted when each day was filed as either a workout day or an activity day).
+    let days = 0;
     let workout = 0;
     let activity = 0;
     for (let d = 0; d < 7; d++) {
       const es = byDay.get(addDays(monday, d));
       if (!es) continue;
-      if (es.some((e) => e.source !== "activity")) workout++;
-      else activity++;
+      days++;
+      for (const e of es) {
+        if (e.source === "activity") activity++;
+        else workout++;
+      }
     }
     const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
     const parts = [workout ? n(workout, "workout") : "", activity ? n(activity, "activity").replace("activitys", "activities") : ""].filter(Boolean);
-    return { label, summary: `${n(workout + activity, "day")} (${parts.join(", ")})` };
+    return { label, summary: `${n(days, "day")} (${parts.join(", ")})` };
   }
 
   // The month grid starts on a Monday, with blanks before the 1st.
