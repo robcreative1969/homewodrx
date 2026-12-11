@@ -24,8 +24,8 @@ from json_populate_recordset(null::benchmark_workouts, $json$
     "scoring_type": "reps",
     "description": "Ten minutes, one kettlebell, two movements. On odd minutes you do 12 Russian swings, and on even minutes 10 goblet squats, then rest until the next minute starts.\n\nIt's the place to start if you're new to kettlebells. The swing teaches you to drive with your hips, and the goblet squat builds a deep, upright squat. Beginners do deadlifts in place of swings while they learn the hinge.",
     "movements": [
-      {"name": "Russian KB Swings", "reps": "12", "tip": "Hinge, then snap your hips forward. The bell floats to chest height; your arms just guide it.", "rx_men": "24 kg (53 lb)", "rx_women": "16 kg (35 lb)"},
-      {"name": "KB Goblet Squats", "reps": "10", "tip": "Hold the bell by the horns at your chest, elbows in, and sit straight down between your heels.", "rx_men": "24 kg (53 lb)", "rx_women": "16 kg (35 lb)"}
+      {"name": "Russian KB Swings", "reps": "12", "tip": "Hinge, then snap your hips forward. The bell floats to chest height; your arms just guide it.", "rx_men": "16 kg (35 lb)", "rx_women": "12 kg (26 lb)"},
+      {"name": "KB Goblet Squats", "reps": "10", "tip": "Hold the bell by the horns at your chest, elbows in, and sit straight down between your heels.", "rx_men": "16 kg (35 lb)", "rx_women": "12 kg (26 lb)"}
     ],
     "scoring_notes": "No score. Finish each minute with at least 15 seconds of rest. If you can't, drop 2 reps.",
     "scaling_notes": "Beginner: do 8 KB deadlifts on odd minutes while you learn the hinge, and 8 goblet squats on even minutes. Use 8 to 12 kg (18 to 26 lb) for women and 12 to 16 kg (26 to 35 lb) for men. Harder: do 15 American KB swings if your ceiling is high enough, or 18 Russian swings if it isn't, and 12 goblet squats. Use 16 kg (35 lb) for women and 20 to 24 kg (44 to 53 lb) for men.",
@@ -257,7 +257,7 @@ from json_populate_recordset(null::benchmark_workouts, $json$
       {"name": "Rest", "reps": "1 min"}
     ],
     "scoring_notes": "No score. Aim for slow, controlled get-ups, with each round's work done inside about 3 minutes.",
-    "scaling_notes": "Beginner: do 2 Turkish get-ups with no bell, or with a shoe balanced on your fist, then 10 Russian swings (or 10 KB deadlifts while you learn the swing) and 8 goblet squats. Harder: do 4 get-ups (2 each side), 20 KB single-arm swings (10 each arm) and 12 goblet squats. A lighter bell for get-ups is fine: 8 kg (18 lb) for women and 12 to 16 kg (26 to 35 lb) for men.",
+    "scaling_notes": "Beginner: do 2 Turkish get-ups with no bell, or with a shoe balanced on your fist, then 10 Russian swings (or 10 KB deadlifts while you learn the swing) and 8 goblet squats. Harder: keep 2 get-ups but use a heavier bell, then 20 KB single-arm swings (10 each arm) and 12 goblet squats. A lighter bell for get-ups is fine: 8 kg (18 lb) for women and 12 to 16 kg (26 to 35 lb) for men.",
     "coaching_tips": [
       "Eyes on the bell the whole get-up.",
       "Never rush a get-up to save time. Finish it in the next minute if you need to.",
