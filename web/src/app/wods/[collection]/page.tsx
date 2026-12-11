@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/Card";
 import { PageBanner } from "@/components/PageBanner";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { WorkoutCard } from "@/components/WorkoutCard";
 import { COLLECTIONS, collection, collectionWorkouts, fill } from "@/lib/collections";
 import { listWorkouts } from "@/lib/workouts";
@@ -52,19 +53,52 @@ export default async function CollectionPage({ params }: PageProps<"/wods/[colle
         <p className="m-0 text-sm font-semibold"><Link href="/workouts" className="text-ink-2 no-underline hover:underline">Workouts</Link></p>
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{c.name}</h1>
         <p className="m-0 text-ink-2">
-          <span className="font-mono font-bold text-ink">{workouts.length}</span> workouts. {c.intro}
+          {/* No count until there are workouts (a new collection can go live before its SQL runs). */}
+          {workouts.length ? <><span className="font-mono font-bold text-ink">{workouts.length}</span> workouts. </> : null}
+          {c.intro}
         </p>
+        {c.seeAlso ? (
+          <p className="m-0 text-[15px] text-ink-2">
+            {c.seeAlso.before}
+            <Link href={c.seeAlso.href} className="font-semibold text-ink">{c.seeAlso.link}</Link>
+            {c.seeAlso.after}
+          </p>
+        ) : null}
       </div>
 
       <PageBanner {...c.banner} />
 
-      <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
-        {workouts.map((w) => (
-          <li key={w.slug}>
-            <WorkoutCard w={w} showCategory />
-          </li>
-        ))}
-      </ul>
+      {workouts.length ? (
+        <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {workouts.map((w) => (
+            <li key={w.slug}>
+              <WorkoutCard w={w} showCategory />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {c.videos?.length ? (
+        <section aria-labelledby="follow-along" className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-1 px-1">
+            <h2 id="follow-along" className="m-0 text-lg font-bold">Follow along with a coach</h2>
+            <p className="m-0 text-[15px] text-ink-2">These videos are made by other coaches and play from YouTube.</p>
+          </div>
+          <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
+            {c.videos.map((v) => (
+              <li key={v.youtubeId} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-2.5">
+                <VideoPlayer videoId={v.youtubeId} title={`${v.title} by ${v.creator}`} />
+                <div className="flex flex-col gap-0.5 px-1 pb-1">
+                  <span className="font-bold leading-snug">{v.title}</span>
+                  <span className="text-[13px] text-ink-2">
+                    {v.creator} · {v.level} · <span className="font-mono">{v.minutes} min</span>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <Card title="Want something new?" labelledBy="own">

@@ -5,7 +5,17 @@ import type { BenchmarkWorkout } from "@/lib/workouts";
 // known first, then A to Z. Hero WODs are left out on purpose: they have their own page
 // at /workouts?category=hero.
 
-type Item = Pick<BenchmarkWorkout, "slug" | "name" | "equipment" | "format" | "movements">;
+type Item = Pick<BenchmarkWorkout, "slug" | "name" | "equipment" | "format" | "movements" | "subcategory">;
+
+/** A follow-along video by another coach, played from YouTube (click to load). */
+export type CollectionVideo = {
+  title: string;
+  creator: string;
+  level: string;
+  /** Length in minutes. */
+  minutes: number;
+  youtubeId: string;
+};
 
 export type Collection = {
   slug: string;
@@ -29,6 +39,10 @@ export type Collection = {
   builder: { label: string; href: string; what: string };
   timerHref?: string;
   faqs: { question: string; answer: string }[];
+  /** One line under the intro pointing to a related collection: before, linked words, after. */
+  seeAlso?: { before: string; link: string; href: string; after?: string };
+  /** "Follow along with a coach": shown below the workout list. */
+  videos?: CollectionVideo[];
 };
 
 const has = (w: Item, ...codes: string[]) => (w.equipment ?? []).some((e) => codes.includes(e));
@@ -67,6 +81,36 @@ export const COLLECTIONS: Collection[] = [
     faqs: [
       { question: "What weight kettlebell should I use?", answer: "The usual Rx weights are 24 kg (53 lb) for men and 16 kg (35 lb) for women. Pick a bell you can swing for every rep with a flat back, and go lighter if your form slips." },
       { question: "Can I use a dumbbell instead?", answer: "Yes. Hold a dumbbell by one end for swings and goblet squats. Cleans and snatches work with a dumbbell too." },
+    ],
+    seeAlso: { before: "Only have one kettlebell? ", link: "Try the One Kettlebell workouts", href: "/wods/one-kettlebell" },
+  },
+  {
+    slug: "one-kettlebell",
+    name: "One Kettlebell Workouts",
+    short: "One Kettlebell",
+    // No {n}: the page goes live before its workouts are in the database.
+    title: "One Kettlebell Workouts: Free Single-Bell Workouts at Home",
+    description: "Free one kettlebell workouts for home: 10 to 30 minutes, one bell plus bodyweight. Each has a beginner and a harder version, coaching cues and a timer.",
+    intro: "Workouts for people with one kettlebell at home. Every one needs just that bell plus your bodyweight, and each has a beginner and a harder version. Pick from 10- to 30-minute options, each with coaching cues and a timer.",
+    banner: { name: "kettlebell-wods", alt: "A row of five kettlebells on rubber flooring in a garage gym", focus: "50% 72%" },
+    matches: (w) => w.subcategory === "one-kettlebell",
+    featured: ["bell-ten"],
+    builder: { label: "Get a new kettlebell workout", href: "/wodbuilder?eq=kettlebell&t=20&v=2", what: "kettlebell workout" },
+    faqs: [
+      { question: "What weight kettlebell should I start with?", answer: "Most women start with 8 to 12 kg (18 to 26 lb) and most men with 12 to 16 kg (26 to 35 lb). If you're buying one bell, pick one you can swing for 15 reps with a flat back and press overhead a few times. Each workout lists lighter and heavier options." },
+      { question: "How are these different from Kettlebell WODs?", answer: "Kettlebell WODs collects every workout in the library that uses a kettlebell, and many of those also need a barbell, pull-up bar or a heavier bell. These were written for one bell and bodyweight only, with a beginner and a harder version of each." },
+      { question: "Do I need a lot of space?", answer: "A patch of floor about the size of a yoga mat, plus room to swing. For the carries, walk laps or march in place." },
+    ],
+    seeAlso: { before: "Looking for classics like Helen and Eva? See ", link: "Kettlebell WODs", href: "/wods/kettlebell", after: "." },
+    videos: [
+      { title: "15-Minute Beginner Kettlebell Workout", creator: "Lebe Stark", level: "Beginner", minutes: 15, youtubeId: "dC4lMOH36CY" },
+      { title: "20-Min Beginner Kettlebell Workout: One Kettlebell, All Standing", creator: "nourishmovelove", level: "Beginner", minutes: 23, youtubeId: "NerV0Xqagks" },
+      { title: "15 Min Full Body Kettlebell Workout at Home", creator: "Caroline Girvan", level: "Beginner to intermediate", minutes: 17, youtubeId: "VCcar3MA07w" },
+      { title: "15 Min Single Kettlebell Workout, Full Body", creator: "Oli McCann", level: "Intermediate", minutes: 15, youtubeId: "4stAcpR4pFs" },
+      { title: "20 Min Single Kettlebell Workout, Full Body", creator: "Samuel Jordan", level: "Intermediate", minutes: 21, youtubeId: "ptdB52ggDvo" },
+      { title: "One Kettlebell. 20 Minutes. EMOM.", creator: "Samuel Jordan", level: "Intermediate", minutes: 22, youtubeId: "nWKH-gpSHYc" },
+      { title: "12 Minute Kettlebell EMOM, Follow Along", creator: "JTM_FIT", level: "Intermediate to advanced", minutes: 13, youtubeId: "oOz091YwqIs" },
+      { title: "30 Mins Kettlebell Full Body, One Kettlebell Only", creator: "Alex Crockford", level: "Intermediate", minutes: 28, youtubeId: "YeIu6CX5AOo" },
     ],
   },
   {
