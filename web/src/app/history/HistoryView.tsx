@@ -96,8 +96,11 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
   const lead = (new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).getDay() + 6) % 7;
   const cells: (string | null)[] = Array.from({ length: lead }, () => null);
   for (let d = first; d.startsWith(month); d = addDays(d, 1)) cells.push(d);
-  // Nothing to see before the month of the first thing logged.
-  const firstMonth = (days.at(-1) ?? today).slice(0, 7);
+  // Go back up to a year (further if something older is logged), so past days can be
+  // filled in; forward stops at this month.
+  const yearBack = shiftMonth(today.slice(0, 7), -12);
+  const oldest = (days.at(-1) ?? today).slice(0, 7);
+  const firstMonth = oldest < yearBack ? oldest : yearBack;
 
   function row(e: LogEntry) {
     const href = entryHref(e);
