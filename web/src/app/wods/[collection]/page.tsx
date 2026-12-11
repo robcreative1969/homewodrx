@@ -11,6 +11,8 @@ import { listWorkouts } from "@/lib/workouts";
 // A collection page: the library's workouts for one kind of search ("kettlebell WODs").
 
 export const dynamicParams = false;
+// Refresh hourly so workouts added by SQL show up without a redeploy (like the workout pages).
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return COLLECTIONS.map((c) => ({ collection: c.slug }));
