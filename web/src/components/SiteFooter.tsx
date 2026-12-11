@@ -28,6 +28,11 @@ export function SiteFooter() {
           ))}
           <CookieChoicesButton className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-footer-ink" />
         </nav>
+        {/* Rob, Dec 10 2026: the site names CrossFit workouts, so say plainly we're independent. */}
+        <p className="m-0 text-xs opacity-75">
+          HomeWODRx is independent and not affiliated with or endorsed by CrossFit, LLC. CrossFit is a
+          registered trademark of CrossFit, LLC.
+        </p>
       </div>
     </footer>
   );
