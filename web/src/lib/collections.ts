@@ -9,12 +9,16 @@ type Item = Pick<BenchmarkWorkout, "slug" | "name" | "equipment" | "format" | "m
 
 /** A follow-along video by another coach, played from YouTube (click to load). */
 export type CollectionVideo = {
+  /** Page address: /wods/<collection>/videos/<slug>. */
+  slug: string;
   title: string;
   creator: string;
   level: string;
   /** Length in minutes. */
   minutes: number;
   youtubeId: string;
+  /** "What you'll do": 2 or 3 sentences in our own words for the video's page. */
+  about?: string;
 };
 
 export type Collection = {
@@ -103,14 +107,14 @@ export const COLLECTIONS: Collection[] = [
     ],
     seeAlso: { before: "Looking for classics like Helen and Eva? See ", link: "Kettlebell WODs", href: "/wods/kettlebell", after: "." },
     videos: [
-      { title: "15-Minute Beginner Kettlebell Workout", creator: "Lebe Stark", level: "Beginner", minutes: 15, youtubeId: "dC4lMOH36CY" },
-      { title: "20-Min Beginner Kettlebell Workout: One Kettlebell, All Standing", creator: "nourishmovelove", level: "Beginner", minutes: 23, youtubeId: "NerV0Xqagks" },
-      { title: "15 Min Full Body Kettlebell Workout at Home", creator: "Caroline Girvan", level: "Beginner to intermediate", minutes: 17, youtubeId: "VCcar3MA07w" },
-      { title: "15 Min Single Kettlebell Workout, Full Body", creator: "Oli McCann", level: "Intermediate", minutes: 15, youtubeId: "4stAcpR4pFs" },
-      { title: "20 Min Single Kettlebell Workout, Full Body", creator: "Samuel Jordan", level: "Intermediate", minutes: 21, youtubeId: "ptdB52ggDvo" },
-      { title: "One Kettlebell. 20 Minutes. EMOM.", creator: "Samuel Jordan", level: "Intermediate", minutes: 22, youtubeId: "nWKH-gpSHYc" },
-      { title: "12 Minute Kettlebell EMOM, Follow Along", creator: "JTM_FIT", level: "Intermediate to advanced", minutes: 13, youtubeId: "oOz091YwqIs" },
-      { title: "30 Mins Kettlebell Full Body, One Kettlebell Only", creator: "Alex Crockford", level: "Intermediate", minutes: 28, youtubeId: "YeIu6CX5AOo" },
+      { slug: "lebe-stark-15-min-beginner", title: "15-Minute Beginner Kettlebell Workout", creator: "Lebe Stark", level: "Beginner", minutes: 15, youtubeId: "dC4lMOH36CY", about: "A guided first session built around swings and goblet squats. An on-screen EMOM clock counts each minute, and every move is labeled with captions, so you always know what comes next." },
+      { slug: "nourishmovelove-23-min-all-standing", title: "20-Min Beginner Kettlebell Workout: One Kettlebell, All Standing", creator: "nourishmovelove", level: "Beginner", minutes: 23, youtubeId: "NerV0Xqagks", about: "Every move is done standing, with no floor work. A work and rest timer and a progress bar keep you on pace, a dumbbell option is shown alongside the kettlebell, and the hinge gets a clear cue before you swing." },
+      { slug: "caroline-girvan-17-min-full-body", title: "15 Min Full Body Kettlebell Workout at Home", creator: "Caroline Girvan", level: "Beginner to intermediate", minutes: 17, youtubeId: "VCcar3MA07w", about: "Work 30 seconds, rest 30 seconds, with a big timer and a title card for each move. After a short intro it plays to music only. Keep a chair nearby for the rows." },
+      { slug: "oli-mccann-15-min-single-kettlebell", title: "15 Min Single Kettlebell Workout, Full Body", creator: "Oli McCann", level: "Intermediate", minutes: 15, youtubeId: "4stAcpR4pFs", about: "Work 30 seconds, rest 15, starting right away. A big timer shows the time left and a preview of the next move, set to music only." },
+      { slug: "samuel-jordan-21-min-full-body", title: "20 Min Single Kettlebell Workout, Full Body", creator: "Samuel Jordan", level: "Intermediate", minutes: 21, youtubeId: "ptdB52ggDvo", about: "Filmed outdoors, with NOW and NEXT labels, a timer and a progress bar on screen and steady spoken coaching throughout. If the ballistic row feels tricky, plain rows are offered in its place." },
+      { slug: "samuel-jordan-22-min-emom", title: "One Kettlebell. 20 Minutes. EMOM.", creator: "Samuel Jordan", level: "Intermediate", minutes: 22, youtubeId: "nWKH-gpSHYc", about: "Each round's moves stay on screen with a minute clock and a round counter. It includes a high pull into a press and push-ups on the bell's handle. Keep the bell steady for those, or do your push-ups on the floor." },
+      { slug: "jtm-fit-13-min-emom", title: "12 Minute Kettlebell EMOM, Follow Along", creator: "JTM_FIT", level: "Intermediate to advanced", minutes: 13, youtubeId: "oOz091YwqIs", about: "A short, hard EMOM: 5 swings, 5 high pulls and 5 thrusters every minute with a heavier bell, timed by a running clock. It suits people who already swing comfortably." },
+      { slug: "alex-crockford-28-min-full-body", title: "30 Mins Kettlebell Full Body, One Kettlebell Only", creator: "Alex Crockford", level: "Intermediate", minutes: 28, youtubeId: "YeIu6CX5AOo", about: "A true 30-minute strength session with its own warm-up and cool-down. Steady coaching talks you through each move, and a bar shows the total time as you go." },
     ],
   },
   {
@@ -238,6 +242,18 @@ export const COLLECTIONS: Collection[] = [
 
 export function collection(slug: string) {
   return COLLECTIONS.find((c) => c.slug === slug);
+}
+
+/** A follow-along video and its collection, for /wods/<collection>/videos/<video>. */
+export function collectionVideo(collectionSlug: string, videoSlug: string) {
+  const c = collection(collectionSlug);
+  const v = c?.videos?.find((x) => x.slug === videoSlug);
+  return c && v ? { c, v } : null;
+}
+
+/** Every collection video's page path, for static params and the sitemap. */
+export function collectionVideoPaths() {
+  return COLLECTIONS.flatMap((c) => (c.videos ?? []).map((v) => ({ collection: c.slug, video: v.slug })));
 }
 
 /** The collection's workouts: featured first, in order, then the rest A to Z. */

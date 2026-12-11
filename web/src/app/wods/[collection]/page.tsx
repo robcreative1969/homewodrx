@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/Card";
 import { PageBanner } from "@/components/PageBanner";
-import { VideoPlayer } from "@/components/VideoPlayer";
+import { FollowAlongCard } from "@/components/FollowAlongCard";
 import { WorkoutCard } from "@/components/WorkoutCard";
 import { COLLECTIONS, collection, collectionWorkouts, fill } from "@/lib/collections";
 import { listWorkouts } from "@/lib/workouts";
@@ -88,14 +88,8 @@ export default async function CollectionPage({ params }: PageProps<"/wods/[colle
           </div>
           <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
             {c.videos.map((v) => (
-              <li key={v.youtubeId} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-2.5">
-                <VideoPlayer videoId={v.youtubeId} title={`${v.title} by ${v.creator}`} />
-                <div className="flex flex-col gap-0.5 px-1 pb-1">
-                  <span className="font-bold leading-snug">{v.title}</span>
-                  <span className="text-[13px] text-ink-2">
-                    {v.creator} · {v.level} · <span className="font-mono">{v.minutes} min</span>
-                  </span>
-                </div>
+              <li key={v.slug}>
+                <FollowAlongCard collectionSlug={c.slug} v={v} />
               </li>
             ))}
           </ul>
