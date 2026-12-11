@@ -256,6 +256,9 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
         labelledBy="calendar"
         aside={
           <span className="flex gap-1.5">
+            {month !== today.slice(0, 7) || selected !== today ? (
+              <button type="button" onClick={() => { setMonth(today.slice(0, 7)); setSelected(today); }} className="flex h-11 items-center justify-center rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink">Today</button>
+            ) : null}
             <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} disabled={month <= firstMonth} aria-label="Previous month" className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink disabled:opacity-40">‹</button>
             <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= today.slice(0, 7)} aria-label="Next month" className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink disabled:opacity-40">›</button>
           </span>
