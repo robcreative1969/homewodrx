@@ -1,18 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { youtubeEmbed, youtubeThumbnail } from "@/lib/youtube";
-
-type FullscreenTarget = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
 
 /**
  * Click-to-play YouTube video. Until the visitor taps, only a thumbnail served from our
  * own domain is shown; the privacy-enhanced YouTube player loads after the tap.
  *
  * With `fullscreenButton`, a "Full screen" button sits under the player: it starts the video
- * and fills the screen with it. iPhone Safari can't make a page element full screen, so there
- * the video just starts and a short note points to the player's own full-screen control.
+ * and fills the window with it, with our own close button (and Esc). It doesn't use the
+ * browser's full-screen mode, so YouTube's own full-screen control keeps working in and out,
+ * and it works the same on iPhone.
  */
 export function VideoPlayer({
   videoId,
@@ -32,11 +31,19 @@ export function VideoPlayer({
   fullscreenButton?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
-  const [hint, setHint] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const shape = rounded ? "rounded-xl" : "";
-  // Only applies while the wrapper below is full screen: fill it, square corners.
-  const fill = fullscreenButton ? " [:fullscreen>&]:h-full [:fullscreen>&]:aspect-auto [:fullscreen>&]:rounded-none" : "";
+  const [big, setBig] = useState(false);
+  const shape = rounded && !big ? "rounded-xl" : "";
+  const fill = big ? " max-h-[100dvh] max-w-[calc(100dvh*16/9)]" : "";
+
+  // While the video fills the window: Esc closes it and the page behind doesn't scroll.
+  useEffect(() => {
+    if (!big) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setBig(false); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; };
+  }, [big]);
 
   const player = playing ? (
     <div className={`relative aspect-video w-full overflow-hidden bg-black ${shape}${fill}`}>
@@ -75,31 +82,32 @@ export function VideoPlayer({
 
   if (!fullscreenButton) return player;
 
-  function goFullscreen() {
-    setPlaying(true);
-    const el = box.current as FullscreenTarget | null;
-    // Must run inside the tap itself, or the browser refuses.
-    const request = el?.requestFullscreen?.bind(el) ?? el?.webkitRequestFullscreen?.bind(el);
-    if (!request) {
-      setHint(true); // iPhone Safari
-      return;
-    }
-    try {
-      Promise.resolve(request()).catch(() => setHint(true));
-    } catch {
-      setHint(true);
-    }
-  }
-
   return (
     <div className="flex flex-col gap-2">
-      <div ref={box} className="w-full [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:bg-black">
+      <div
+        className={big ? "fixed inset-0 z-[1000] flex items-center justify-center bg-black" : "w-full"}
+        role={big ? "dialog" : undefined}
+        aria-modal={big ? true : undefined}
+        aria-label={big ? title : undefined}
+      >
         {player}
+        {big ? (
+          <button
+            type="button"
+            onClick={() => setBig(false)}
+            aria-label="Exit full screen"
+            className="absolute top-3 right-3 flex h-12 w-12 items-center justify-center rounded-full bg-black/70 text-white"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 sm:px-0">
         <button
           type="button"
-          onClick={goFullscreen}
+          onClick={() => { setPlaying(true); setBig(true); }}
           className="flex h-12 items-center gap-2 rounded-xl border-[1.5px] border-chip-line bg-surface px-4 font-bold text-ink"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -107,11 +115,6 @@ export function VideoPlayer({
           </svg>
           Full screen
         </button>
-        {hint ? (
-          <p role="status" className="m-0 text-sm text-ink-2">
-            Once the video starts, tap the full-screen icon in the player&apos;s corner.
-          </p>
-        ) : null}
       </div>
     </div>
   );
