@@ -3,6 +3,7 @@ import { STATION_SECONDS, type Focus, type Format, type GeneratorOptions, type L
 // The WOD Builder's choices. A built workout lives in its link:
 // /wodbuilder?eq=kettlebell,pullupbar&focus=full-body&fmt=amrap&lvl=intermediate&t=20&seed=123456&v=2
 // (v=2: the current picker; links without v keep the original one, see GeneratorOptions.version)
+// Gear collections add gear=kettlebell (v=4 on): at least half the movements use that gear.
 
 export const EQUIPMENT = [
   { code: "pullupbar", label: "Pull-Up Bar" },
@@ -66,7 +67,7 @@ export function equipmentLabel(code: string) {
   return EQUIPMENT_LABELS[code] ?? code;
 }
 
-export type BuilderParams = GeneratorOptions & { seed: number | null; version: 1 | 2 | 3 };
+export type BuilderParams = GeneratorOptions & { seed: number | null; version: 1 | 2 | 3 | 4 };
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -96,10 +97,15 @@ export function parseBuilderParams(sp: Search): BuilderParams | null {
   // Links made before v=2 keep the original picker (see GeneratorOptions.version).
   // v=3 (Dec 9 2026): bigger EMOM sets. Everything else is the same as v=2.
   const v = first(sp.v);
-  const version = v === "3" ? 3 : v === "2" ? 2 : 1;
+  // v=4 (Dec 11 2026): every chosen piece of gear is used, and gear=… makes it the point.
+  const version = v === "4" ? 4 : v === "3" ? 3 : v === "2" ? 2 : 1;
+  // A gear collection's link: that gear is ticked too, so the chip shows it.
+  const g = first(sp.gear);
+  const gear = g && known.has(g) ? g : undefined;
+  if (gear && !equipment.includes(gear)) equipment.push(gear);
   const st = Number(first(sp.st));
   const stationSeconds = (STATION_SECONDS as readonly number[]).includes(st) ? st : 60;
-  return { equipment, focus, format, level, minutes, seed, tabataStructure: tab, stationSeconds, version };
+  return { equipment, focus, format, level, minutes, seed, tabataStructure: tab, stationSeconds, version, ...(gear ? { gear } : {}) };
 }
 
 /** The query string for a set of choices (without leading "?"). */
@@ -107,6 +113,7 @@ export function builderQuery(p: BuilderParams, seed: number | null = p.seed) {
   const q = new URLSearchParams();
   const eq = p.equipment.filter((e) => e !== "bodyweight");
   if (eq.length) q.set("eq", eq.join(","));
+  if (p.gear) q.set("gear", p.gear);
   q.set("focus", p.focus.join(","));
   q.set("fmt", p.format);
   q.set("lvl", p.level);

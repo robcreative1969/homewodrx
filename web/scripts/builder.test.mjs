@@ -22,7 +22,7 @@ register(
       return next(s, c);
     }`),
 );
-const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe, NOT_IN_V1 } = await import("../src/lib/generator.ts");
+const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe, NOT_IN_V1, NEEDS_GEAR } = await import("../src/lib/generator.ts");
 const { GROUP_OF, patternOf } = await import("../src/lib/movementPatterns.ts");
 
 const env = { ...process.env };
@@ -216,4 +216,36 @@ test("v=2 summary", () => {
   if (process.env.VERBOSE) {
     for (const { opts, w } of v2.slice(0, 12)) if (w) console.log(`${opts.focus.join("+").padEnd(22)} ${w.format.padEnd(8)} ${w.rows.map((x) => x.slug).join(", ")}`);
   }
+});
+
+// v=4 (Dec 11 2026): a kettlebell workout always has a kettlebell in it, box moves need the
+// box, and gear=… (the collection pages' "Get a new … workout") makes half the moves that gear.
+test("v=4: chosen gear always used; gear=… gives at least half; no box moves without a box", () => {
+  const bad = [];
+  for (const gear of ["kettlebell", "dumbbells", "barbell", "medicineball", "jumprope"]) {
+    for (const format of ["any", "amrap", "emom", "fortime", "circuit", "tabata", "stations"]) {
+      for (const level of LEVELS) {
+        for (const minutes of [10, 20, 30]) {
+          for (let i = 1; i <= 15; i++) {
+            const seed = i * 104729 + minutes;
+            const opts = { equipment: ["bodyweight", gear], focus: ["full-body"], format, level, minutes, version: 4 };
+            for (const o of [opts, { ...opts, gear }]) {
+              const ms = moves(generateWorkout(pool, o, seed));
+              const used = ms.filter((m) => m.equipment === gear).length;
+              const tag = `${gear} ${format} ${level} ${minutes} seed ${seed}${o.gear ? " gear" : ""}`;
+              if (!used) bad.push(`no ${gear}: ${tag}`);
+              // Capped by the gear's families that fit the format: jump rope is one family, and
+              // a med ball Tabata has only slams and wall balls.
+              const w = generateWorkout(pool, o, seed);
+              const fits = sourcePool(o, w.format).filter((m) => m.equipment === gear && (!["tabata", "stations"].includes(w.format) || m.tabata));
+              const need = Math.min(Math.ceil(ms.length / 2), new Set(fits.map((m) => m.move.family)).size);
+              if (o.gear && used < need) bad.push(`${used}/${ms.length} ${gear}: ${tag}`);
+              for (const m of ms) if (NEEDS_GEAR[m.slug]) bad.push(`${m.slug} without a box: ${tag}`);
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual(bad.slice(0, 8), [], `${bad.length} problems`);
 });

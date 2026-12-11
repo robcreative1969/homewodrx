@@ -39,8 +39,16 @@ export type GeneratorOptions = {
    * without v) keeps the original picker, so shared links and History stay the same
    * workouts; 2 uses the Daily 20's in-workout balance: a mix of movement types, no
    * near-duplicates, staples first. The Daily 20 ignores it.
+   * 3 (Dec 9 2026): bigger EMOM sets.
+   * 4 (Dec 11 2026): every chosen piece of gear is used at least once (v2/v3 could build a
+   * kettlebell workout with no kettlebell), box moves need the Plyo Box, and `gear` works.
    */
-  version?: 1 | 2 | 3;
+  version?: 1 | 2 | 3 | 4;
+  /**
+   * v4 Builder links from a gear collection (link: gear=kettlebell): the gear is the point,
+   * so at least half the movements, rounded up, use it. Ignored before v4 and by the Daily 20.
+   */
+  gear?: string;
 };
 
 export type GeneratedRow = { movement: string; slug: string; reps: string; tip: string };
@@ -504,6 +512,68 @@ function withSquatPair(result: Tagged[], pool: Tagged[], focus: Focus[], variety
  */
 export const NOT_IN_V1 = new Set(["table-rows", "doorframe-rows", "prone-y-t-raises"]);
 
+/**
+ * Movements stored as bodyweight that need a piece of gear (Dec 11 2026: box step-overs
+ * turned up in kettlebell workouts with no box picked). v4 Builder links treat them as that
+ * gear; older links and the Daily 20 keep the list as it was, so their workouts stay the same.
+ */
+export const NEEDS_GEAR: Record<string, string> = { "box-step-overs": "box", "box-jump-step-down": "box" };
+
+/**
+ * v4: makes sure every chosen piece of gear is in the workout (as many as there are
+ * movements), and with `focusGear` that at least half the movements use it. Each swap takes
+ * out a bodyweight move (or a second move of some other gear) and puts in the gear move that
+ * fits best: not a near-duplicate, same movement group as the one it replaces, a pattern the
+ * workout doesn't have yet, a staple, and right for the format.
+ */
+function withChosenGear(picked: Tagged[], from: Tagged[], format: Format, plan: FocusPlan, focusGear: string | undefined, rng: () => number) {
+  const out = [...picked];
+  const patternOf = (m: Tagged) => m.move?.pattern ?? m.pattern ?? "other";
+  const familyOf = (m: Tagged) => m.move?.family ?? m.slug;
+  const eqCount = (eq: string) => out.filter((m) => m.eq === eq).length;
+  const need = focusGear ? Math.ceil(out.length / 2) : 0;
+
+  /** The best swap that puts a move of `eq` in, or null. `spare` says which slots may go. */
+  const bestSwap = (eq: string, spare: (m: Tagged, i: number) => boolean) => {
+    const options = from.filter((m) => m.eq === eq && !out.includes(m));
+    let best: { at: number; add: Tagged; score: number }[] = [];
+    let bestScore = Infinity;
+    out.forEach((gone, at) => {
+      if (!spare(gone, at)) return;
+      const rest = out.filter((_, i) => i !== at);
+      for (const add of options) {
+        let score = 0;
+        if (rest.some((m) => familyOf(m) === familyOf(add))) score += 100;
+        if (groupIn(add, plan) !== groupIn(gone, plan)) score += 4;
+        if (rest.some((m) => patternOf(m) === patternOf(add))) score += 3;
+        if (unusual(add)) score += rest.some(unusual) ? 20 : 1;
+        if (!dailyFits(add, format)) score += 6;
+        // A bodyweight move goes before a second move of other gear.
+        if (gone.eq !== "bodyweight") score += 2;
+        if (score < bestScore) { bestScore = score; best = []; }
+        if (score === bestScore) best.push({ at, add, score });
+      }
+    });
+    return best.length ? pickRandom(best, rng) : null;
+  };
+
+  // Every chosen piece of gear once, the focus gear first.
+  const gears = [...new Set(from.map((m) => m.eq).filter((e) => e !== "bodyweight"))].sort((a, b) => Number(b === focusGear) - Number(a === focusGear));
+  for (const eq of gears) {
+    if (eqCount(eq) > 0) continue;
+    // Take out bodyweight work, or a second move of some gear (never the focus gear's share).
+    const swap = bestSwap(eq, (m) => m.eq === "bodyweight" || (eqCount(m.eq) > 1 && (m.eq !== focusGear || eqCount(m.eq) > need)));
+    if (swap && swap.score < 100) out[swap.at] = swap.add;
+  }
+  // The focus gear up to half the movements, rounded up.
+  while (focusGear && eqCount(focusGear) < need) {
+    const swap = bestSwap(focusGear, (m) => m.eq !== focusGear && (m.eq === "bodyweight" || eqCount(m.eq) > 1));
+    if (!swap || swap.score >= 100) break;
+    out[swap.at] = swap.add;
+  }
+  return out;
+}
+
 const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: [21, 15, 9], advanced: [30, 20, 10] };
 
 /**
@@ -522,9 +592,13 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   // covers every movement; the database tags miss many (calf raises have none, so an old
   // Builder link could put them in a Push workout). v1 links keep the tag pool as it was.
   const byPattern = !!variety || (opts.version ?? 1) >= 2;
+  // Builder links from v=4 on: chosen gear always used, box moves need the box, `gear` focus.
+  const gearRules = !variety && (opts.version ?? 1) >= 4;
+  const library = gearRules ? movements.map((m) => (NEEDS_GEAR[m.slug] ? { ...m, equipment: NEEDS_GEAR[m.slug] } : m)) : movements;
+  const focusGear = gearRules && opts.gear ? (opts.gear === "dumbbell" ? "dumbbells" : opts.gear) : undefined;
   const basePool = byPattern
-    ? focusPool(buildPool(movements, opts.equipment, opts.level, ["full-body"]), focus)
-    : buildPool(movements.filter((m) => !NOT_IN_V1.has(m.slug)), opts.equipment, opts.level, focus);
+    ? focusPool(buildPool(library, opts.equipment, opts.level, ["full-body"]), focus)
+    : buildPool(library.filter((m) => !NOT_IN_V1.has(m.slug)), opts.equipment, opts.level, focus);
   if (basePool.length < 2) return null;
   const balance: Variety | null = variety ?? ((opts.version ?? 1) >= 2 ? { recent: [] } : null);
   // Full Body Builder workouts with cardio gear ticked (treadmill, running space, rower, air
@@ -536,7 +610,7 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   // Leg days with Running Space or Treadmill ticked get one sprint (Rob, Dec 2 2026: hill
   // sprints belong on leg day; the rower is as much upper body, so it stays out).
   const legBuilder = !variety && (opts.version ?? 1) >= 2 && !focus.includes("full-body") && focus.some((f) => f === "lower-body" || f === "legs-glutes");
-  const gearPool = legBuilder ? buildPool(movements, opts.equipment, opts.level, ["full-body"]) : [];
+  const gearPool = legBuilder ? buildPool(library, opts.equipment, opts.level, ["full-body"]) : [];
   const fitsFormat = (m: Tagged) =>
     runEquivalentMeters(m, opts.level) <= maxRunMeters(format, minutes) &&
     ((format !== "tabata" && format !== "stations") || (m.tabata && !isDistance(m))) &&
@@ -566,8 +640,13 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
     }
     return picked;
   };
-  const balancedPick = (from: Tagged[], count: number, r: () => number) =>
-    balance ? withCardioGear(variedPick(from, count, r, focus, balance, pairRng, spice), from) : oldBalancedPick(from, count, r);
+  // Its own random numbers, so the picks before it match v3's.
+  const chosenGearRng = seededRng(Math.imul(seed ^ 0x1b873593, 0xcc9e2d51) >>> 0);
+  const balancedPick = (from: Tagged[], count: number, r: () => number) => {
+    if (!balance) return oldBalancedPick(from, count, r);
+    const picked = withCardioGear(variedPick(from, count, r, focus, balance, pairRng, spice), from);
+    return gearRules ? withChosenGear(picked, from, format, planFor(focus), focusGear, chosenGearRng) : picked;
+  };
   const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
   const format = formats[Math.floor(rng() * formats.length)];
   const minutes = opts.minutes;

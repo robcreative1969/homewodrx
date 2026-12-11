@@ -60,7 +60,7 @@ export const COLLECTIONS: Collection[] = [
     matches: (w) => has(w, "barbell"),
     featured: ["fran", "grace", "isabel", "dt", "elizabeth", "diane", "linda", "nancy", "jackie", "amanda", "the-chief"],
     gear: ["Barbell"],
-    builder: { label: "Get a new barbell workout", href: "/wodbuilder?eq=barbell&t=20&v=2", what: "barbell workout" },
+    builder: { label: "Get a new barbell workout", href: "/wodbuilder?eq=barbell&gear=barbell&t=20&v=4", what: "barbell workout" },
     faqs: [
       { question: "What weight should I use?", answer: "Treat the Rx weight as a target, not a starting point. Pick a load you can move for every rep with good form, and go lighter the first time you do a workout." },
       { question: "Can I do these without a barbell?", answer: "Most lifts work with dumbbells or a kettlebell instead. The best-known workouts list gear swaps on their page." },
@@ -77,7 +77,7 @@ export const COLLECTIONS: Collection[] = [
     matches: (w) => has(w, "kettlebell"),
     featured: ["helen", "eva"],
     gear: ["Kettlebell"],
-    builder: { label: "Get a new kettlebell workout", href: "/wodbuilder?eq=kettlebell&t=20&v=2", what: "kettlebell workout" },
+    builder: { label: "Get a new kettlebell workout", href: "/wodbuilder?eq=kettlebell&gear=kettlebell&t=20&v=4", what: "kettlebell workout" },
     faqs: [
       { question: "What weight kettlebell should I use?", answer: "The usual Rx weights are 24 kg (53 lb) for men and 16 kg (35 lb) for women. Pick a bell you can swing for every rep with a flat back, and go lighter if your form slips." },
       { question: "Can I use a dumbbell instead?", answer: "Yes. Hold a dumbbell by one end for swings and goblet squats. Cleans and snatches work with a dumbbell too." },
@@ -95,7 +95,7 @@ export const COLLECTIONS: Collection[] = [
     banner: { name: "kettlebell-wods", alt: "A row of five kettlebells on rubber flooring in a garage gym", focus: "50% 72%" },
     matches: (w) => w.subcategory === "one-kettlebell",
     featured: ["bell-ten"],
-    builder: { label: "Get a new kettlebell workout", href: "/wodbuilder?eq=kettlebell&t=20&v=2", what: "kettlebell workout" },
+    builder: { label: "Get a new kettlebell workout", href: "/wodbuilder?eq=kettlebell&gear=kettlebell&t=20&v=4", what: "kettlebell workout" },
     faqs: [
       { question: "What weight kettlebell should I start with?", answer: "Most women start with 8 to 12 kg (18 to 26 lb) and most men with 12 to 16 kg (26 to 35 lb). If you're buying one bell, pick one you can swing for 15 reps with a flat back and press overhead a few times. Each workout lists lighter and heavier options." },
       { question: "How are these different from Kettlebell WODs?", answer: "Kettlebell WODs collects every workout in the library that uses a kettlebell, and many of those also need a barbell, pull-up bar or a heavier bell. These were written for one bell and bodyweight only, with a beginner and a harder version of each." },
@@ -124,7 +124,7 @@ export const COLLECTIONS: Collection[] = [
     matches: (w) => has(w, "dumbbells", "dumbbell"),
     featured: ["ellen"],
     gear: ["Dumbbells"],
-    builder: { label: "Get a new dumbbell workout", href: "/wodbuilder?eq=dumbbells&t=20&v=2", what: "dumbbell workout" },
+    builder: { label: "Get a new dumbbell workout", href: "/wodbuilder?eq=dumbbells&gear=dumbbells&t=20&v=4", what: "dumbbell workout" },
     faqs: [
       { question: "What weight dumbbells should I use?", answer: "Open workouts usually call for 50 lb (22.5 kg) for men and 35 lb (15 kg) for women. At home, a dumbbell you can press overhead for 10 good reps is a fine place to start." },
       { question: "One dumbbell or two?", answer: "Many of these use one, like alternating snatches. Each workout lists what every movement needs." },
@@ -142,7 +142,7 @@ export const COLLECTIONS: Collection[] = [
     matches: (w) => (w.equipment ?? []).every((e) => ["bodyweight", "running", "none"].includes(e)) && !moves(w, /muscle-up|swim/i),
     featured: ["death-by-burpees", "marguerita", "michael"],
     gear: ["None"],
-    builder: { label: "Get a new no-equipment workout", href: "/wodbuilder?t=20&v=2", what: "no-equipment workout" },
+    builder: { label: "Get a new no-equipment workout", href: "/wodbuilder?t=20&v=4", what: "no-equipment workout" },
     faqs: [
       { question: "Can bodyweight workouts get me fit?", answer: "Yes. They build conditioning and muscular endurance, especially when you push the pace. Add a kettlebell or dumbbells later to build more strength." },
       { question: "What if there's nowhere to run?", answer: "Swap each 400 m run for about 2 minutes of high knees or jumping jacks." },
@@ -159,7 +159,7 @@ export const COLLECTIONS: Collection[] = [
     matches: (w) => has(w, "jumpRope"),
     featured: ["annie", "filthy-fifty"],
     gear: ["Jump Rope"],
-    builder: { label: "Get a new jump rope workout", href: "/wodbuilder?eq=jumprope&t=20&v=2", what: "jump rope workout" },
+    builder: { label: "Get a new jump rope workout", href: "/wodbuilder?eq=jumprope&gear=jumprope&t=20&v=4", what: "jump rope workout" },
     faqs: [
       { question: "Can't do double-unders yet?", answer: "Do two or three single-unders for each double-under. Each workout's scaling notes say more." },
       { question: "What rope should I use?", answer: "A light speed rope with bearings in the handles. Stand on the middle: the handles should reach your armpits." },
@@ -176,7 +176,7 @@ export const COLLECTIONS: Collection[] = [
     matches: (w) => has(w, "rower", "rowErg"),
     featured: ["jackie", "fight-gone-bad"],
     gear: ["Rower"],
-    builder: { label: "Get a new rowing workout", href: "/wodbuilder?eq=rower&t=20&v=2", what: "rowing workout" },
+    builder: { label: "Get a new rowing workout", href: "/wodbuilder?eq=rower&gear=rower&t=20&v=4", what: "rowing workout" },
     faqs: [
       { question: "No rower?", answer: "Run instead: 400 m of running for each 500 m of rowing is a common swap. A bike or ski erg works too." },
       { question: "What damper setting should I use?", answer: "Most people row best between 4 and 6. A higher damper tires your legs faster without making you quicker." },
@@ -193,7 +193,7 @@ export const COLLECTIONS: Collection[] = [
     matches: (w) => has(w, "wallBall", "wallBallTarget"),
     featured: ["karen", "kelly", "fight-gone-bad"],
     gear: ["Wall Ball"],
-    builder: { label: "Get a new med ball workout", href: "/wodbuilder?eq=medicineball&t=20&v=2", what: "med ball workout" },
+    builder: { label: "Get a new med ball workout", href: "/wodbuilder?eq=medicineball&gear=medicineball&t=20&v=4", what: "med ball workout" },
     faqs: [
       { question: "What weight and target?", answer: "The standard is a 20 lb (9 kg) ball to a 10 ft target for men and a 14 lb (6 kg) ball to a 9 ft target for women." },
       { question: "No wall ball?", answer: "Do thrusters with a light dumbbell or kettlebell instead, rep for rep." },
@@ -209,7 +209,7 @@ export const COLLECTIONS: Collection[] = [
     banner: { name: "amrap-wods", alt: "A kettlebell, jump rope, dumbbells and a plyo box set out for a workout in a garage gym", focus: "50% 85%" },
     matches: (w) => /^amrap/i.test(w.format ?? ""),
     featured: ["cindy", "mary", "nicole", "the-chief"],
-    builder: { label: "Get a new AMRAP", href: "/wodbuilder?fmt=amrap&t=20&v=2", what: "AMRAP" },
+    builder: { label: "Get a new AMRAP", href: "/wodbuilder?fmt=amrap&t=20&v=4", what: "AMRAP" },
     timerHref: "/timer/amrap",
     faqs: [
       { question: "How do I score an AMRAP?", answer: "Count full rounds plus the reps into the round you were on when time ran out, like 12 rounds + 8 reps." },
@@ -228,7 +228,7 @@ export const COLLECTIONS: Collection[] = [
     matches: (w) => has(w, "running") || moves(w, /\brun\b/i),
     featured: ["helen", "kelly", "nancy", "michael", "murph", "eva"],
     gear: ["Running Space"],
-    builder: { label: "Get a new running workout", href: "/wodbuilder?eq=running&t=20&v=2", what: "running workout" },
+    builder: { label: "Get a new running workout", href: "/wodbuilder?eq=running&gear=running&t=20&v=4", what: "running workout" },
     faqs: [
       { question: "What if there's nowhere to run?", answer: "Row 500 m or ride about 1,000 m on a bike erg for each 400 m run." },
       { question: "How fast should I run?", answer: "Fast enough to breathe hard, but slow enough to start the next movement right away." },
