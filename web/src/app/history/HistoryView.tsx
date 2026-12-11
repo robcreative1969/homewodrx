@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Card } from "@/components/Card";
-import { secondaryButton } from "@/components/account/ui";
+import { primaryButton, secondaryButton } from "@/components/account/ui";
 import {
   addDays,
   bestEntryIds,
@@ -13,6 +13,7 @@ import {
   entryHref,
   entrySummary,
   entryTitle,
+  exerciseSummary,
   localDay,
   shortDate,
   weeklyActivity,
@@ -114,12 +115,23 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
               <span className="rounded-full bg-accent px-2 py-0.5 font-sans text-xs font-bold text-accent-ink">Best</span>
             ) : null}
           </span>
+          {e.source === "custom" && e.exercises?.length ? (
+            <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-sm">
+              {e.exercises.map((x, i) => (
+                <li key={i}>
+                  <span className="font-semibold">{x.name}</span>
+                  <span className="text-ink-2">: {exerciseSummary(x)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {e.notes ? <span className="text-sm text-ink-2">{e.notes}</span> : null}
         </span>
         <span className="flex shrink-0 items-center">
           <button
             type="button"
-            onClick={() => setEditing(e)}
+            // Your own workouts have their own page; everything else edits in the dialog.
+            onClick={() => (e.source === "custom" ? router.push(`/log-workout?id=${e.id}`) : setEditing(e))}
             className="flex h-11 items-center rounded-xl px-2 text-sm font-semibold text-ink-2"
             aria-label={`Edit ${entryTitle(e)} on ${shortDate(e.date)}`}
           >
@@ -158,7 +170,10 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
     // display: contents below lg, so the order-* classes set the one-column order.
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4">
       {/* The main thing people come here to do, so it comes first. */}
-      <div className="order-1 lg:order-first lg:col-span-2 lg:w-full lg:max-w-md">
+      <div className="order-1 flex flex-col gap-2 sm:flex-row lg:order-first lg:col-span-2 lg:w-full lg:max-w-xl">
+        <Link href="/log-workout" className={primaryButton}>
+          Log your own workout
+        </Link>
         <button type="button" onClick={() => setLogging(today)} className={secondaryButton}>
           Log an activity
         </button>
@@ -258,11 +273,16 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
           ) : (
             <p className="m-0 mt-1 text-[15px] text-ink-2">{selected === today ? "Nothing logged yet today." : "Nothing logged this day."}</p>
           )}
-          {/* Today has the Log an activity button at the top; past days get their own. */}
+          {/* Today has the log buttons at the top; past days get their own. */}
           {selected !== today ? (
-            <button type="button" onClick={() => setLogging(selected)} className="mt-2 flex min-h-11 items-center self-start text-sm font-semibold text-accent-text">
-              Log an activity for {shortDate(selected)}
-            </button>
+            <span className="mt-2 flex flex-wrap gap-x-4">
+              <Link href={`/log-workout?date=${selected}`} className="flex min-h-11 items-center text-sm font-semibold text-accent-text">
+                Log a workout for {shortDate(selected)}
+              </Link>
+              <button type="button" onClick={() => setLogging(selected)} className="flex min-h-11 items-center text-sm font-semibold text-accent-text">
+                Log an activity for {shortDate(selected)}
+              </button>
+            </span>
           ) : null}
         </div>
       </Card>
@@ -303,7 +323,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
       ) : (
         <Card>
           <p className="m-0 text-[15px] text-ink-2">
-            Nothing logged yet. Tap Mark as done on any workout, or log a run, walk or ride with the button at the top.
+            Nothing logged yet. Tap Mark as done on any workout, or use the buttons at the top to log your own workout or a run, walk or ride.
           </p>
           <Link href="/daily-wod" className={secondaryButton}>Go to The Daily 20</Link>
         </Card>

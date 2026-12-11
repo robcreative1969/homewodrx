@@ -23,7 +23,9 @@ export default async function HistoryPage() {
       .order("created_at", { ascending: false })
       .limit(2000);
   // builder_query arrives with the step 3 migration; until it runs, read without it.
-  let { data, error } = await read(`${LOG_COLUMNS},builder_query`);
+  // exercises (your own workouts) arrives with the Dec 11 migration; until then, read without it.
+  let { data, error } = await read(`${LOG_COLUMNS},builder_query,exercises`);
+  if (error) ({ data, error } = await read(`${LOG_COLUMNS},builder_query`));
   if (error) ({ data, error } = await read(LOG_COLUMNS));
   const entries = (data as LogEntry[] | null) ?? [];
   await addScoreKinds(entries);
@@ -45,7 +47,7 @@ export default async function HistoryPage() {
  * same fields the log did.
  */
 async function addScoreKinds(entries: LogEntry[]) {
-  const unscored = entries.filter((e) => e.source !== "activity" && e.score_seconds == null && e.score_rounds == null && e.score_reps == null);
+  const unscored = entries.filter((e) => e.source !== "activity" && e.source !== "custom" && e.score_seconds == null && e.score_rounds == null && e.score_reps == null);
   await Promise.all(
     unscored.map(async (e) => {
       e.score_kind = await scoreKindOf(e).catch(() => null);

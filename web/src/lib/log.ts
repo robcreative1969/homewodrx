@@ -13,7 +13,7 @@ export type LogTarget =
 /** A row from public.results, as the log screens read it. */
 export type LogEntry = {
   id: string;
-  source: "library" | "daily20" | "builder" | "activity";
+  source: "library" | "daily20" | "builder" | "activity" | "custom";
   title: string | null;
   benchmark_slug: string | null;
   daily20_date: string | null;
@@ -32,12 +32,68 @@ export type LogEntry = {
   notes: string | null;
   date: string;
   created_at: string;
+  /** Your own workout only: the movements and their sets (Dec 11 migration). */
+  exercises?: Exercise[] | null;
   /** Not a column: for a workout saved with no score, how that workout is scored (History adds it). */
   score_kind?: ScoreKind | null;
 };
 
 export const LOG_COLUMNS =
   "id,source,title,benchmark_slug,daily20_date,activity_type,activity_name,distance_value,distance_unit,duration_seconds,score_display,score_seconds,score_rounds,score_reps,is_rx,notes,date,created_at";
+
+// Your own workout ---------------------------------------------------------------------
+// Pick movements and log sets, reps and weight (Rob, Dec 11 2026). Free: it records today's
+// workout. Anything comparing across time (last time, PRs, charts) is premium, later.
+
+/** One set. A timed movement (a plank) saves seconds instead of reps. */
+export type ExerciseSet = { reps?: number | null; weight?: number | null; seconds?: number | null };
+/** A movement in your own workout. slug is null for one typed by hand. */
+export type Exercise = { slug: string | null; name: string; unit: "lb" | "kg"; timed?: boolean; sets: ExerciseSet[] };
+
+export const MAX_EXERCISES = 30;
+export const MAX_SETS = 20;
+
+function num(n: number) {
+  return String(Math.round(n * 10) / 10);
+}
+
+/** One set in words: "8 × 135 lb", "10 reps", "0:45", "0:45 × 20 lb". */
+export function setText(s: ExerciseSet, ex: Pick<Exercise, "unit" | "timed">) {
+  const w = s.weight ? `${num(s.weight)} ${ex.unit}` : "";
+  if (ex.timed) {
+    const t = s.seconds ? formatDuration(s.seconds) : "";
+    return [t, w].filter(Boolean).join(" × ");
+  }
+  if (s.reps && w) return `${s.reps} × ${w}`;
+  if (s.reps) return `${s.reps} reps`;
+  return w;
+}
+
+/**
+ * A movement's sets in one line, with repeats folded: "3 sets: 8 × 135 lb",
+ * "8 × 135 lb, 6 × 145 lb", "2 sets: 10 reps". Sets left empty don't count.
+ */
+export function exerciseSummary(ex: Exercise) {
+  const texts = ex.sets.map((s) => setText(s, ex)).filter(Boolean);
+  if (!texts.length) return "Done";
+  if (texts.every((t) => t === texts[0])) return texts.length === 1 ? texts[0] : `${texts.length} sets: ${texts[0]}`;
+  // Fold runs of the same set: "8 × 135 lb ×2" reads badly, so say "2 sets of".
+  const runs: { t: string; n: number }[] = [];
+  for (const t of texts) {
+    const last = runs.at(-1);
+    if (last && last.t === t) last.n++;
+    else runs.push({ t, n: 1 });
+  }
+  return runs.map((r) => (r.n > 1 ? `${r.n} sets of ${r.t}` : r.t)).join(", ");
+}
+
+/** "Goblet Squats + Push-Ups", or "Goblet Squats + 3 more", for an untitled workout. */
+export function exercisesTitle(list: Pick<Exercise, "name">[]) {
+  const names = list.map((e) => e.name.trim()).filter(Boolean);
+  if (!names.length) return "Your workout";
+  if (names.length <= 2) return names.join(" + ").slice(0, 120);
+  return `${names[0]} + ${names.length - 1} more`.slice(0, 120);
+}
 
 /** Workout mode → how its score is typed. */
 export function scoreKindFor(mode: string): ScoreKind {
@@ -97,6 +153,14 @@ export function entrySummary(e: LogEntry) {
     if (e.distance_value) bits.push(`${Number(e.distance_value)} ${e.distance_unit ?? "mi"}`);
     if (e.duration_seconds) bits.push(formatDuration(e.duration_seconds));
     return bits.join(" · ") || "Done";
+  }
+  if (e.source === "custom") {
+    const list = e.exercises ?? [];
+    const sets = list.reduce((n, x) => n + x.sets.filter((s) => setText(s, x)).length, 0);
+    const bits = [`${list.length} ${list.length === 1 ? "movement" : "movements"}`];
+    if (sets) bits.push(`${sets} ${sets === 1 ? "set" : "sets"}`);
+    if (e.duration_seconds) bits.push(formatDuration(e.duration_seconds));
+    return bits.join(" · ");
   }
   if (!e.score_display) return "Done";
   const [yes, no] = rxLabels(e.source);

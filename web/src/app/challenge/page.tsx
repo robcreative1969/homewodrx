@@ -139,7 +139,7 @@ export default async function ChallengePage() {
 
       <Card title="How it works" labelledBy="rules">
         <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
-          <li>Log any workout: the Daily 20, a named workout, a WOD Builder workout, or a run, ride or class from <Link href="/history" className="font-semibold text-accent-text">History</Link>.</li>
+          <li>Log any workout: the Daily 20, a named workout, a WOD Builder workout, your own workout, or a run, ride or class from <Link href="/history" className="font-semibold text-accent-text">History</Link>.</li>
           <li>Every workout counts, even two on the same day.</li>
           <li>Missed a day? Do that day&apos;s Daily 20 later and it counts too.</li>
           <li>Log everything by {formatLongDate(c.last)}.</li>
