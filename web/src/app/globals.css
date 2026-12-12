@@ -322,4 +322,14 @@ input[type="date"] {
 }
 input[type="date"]::-webkit-date-and-time-value {
   text-align: left;
+  margin: 0;
+  line-height: inherit;
+}
+/* Without the native look, iPhone puts the date at the top of the box (Rob, Dec 11).
+   Line height = box height minus the 1.5px borders centers it. */
+input[type="date"].h-12 {
+  line-height: calc(3rem - 3px);
+}
+input[type="date"].h-11 {
+  line-height: calc(2.75rem - 3px);
 }
