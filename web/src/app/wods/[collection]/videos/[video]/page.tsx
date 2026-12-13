@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/Card";
 import { FollowAlongCard } from "@/components/FollowAlongCard";
+import { LogPanel } from "@/components/log/LogPanel";
 import { ShareButton } from "@/components/ShareButton";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { collectionVideo, collectionVideoPaths } from "@/lib/collections";
+import { videoQuery } from "@/lib/log";
 import { OG_IMAGE } from "@/lib/site";
 import { youtubeThumbnail } from "@/lib/youtube";
 
@@ -85,6 +87,11 @@ export default async function CollectionVideoPage({ params }: PageProps<"/wods/[
       <div className="-mx-4 sm:mx-0">
         <VideoPlayer videoId={v.youtubeId} title={`${v.title} by ${v.creator}`} priority fullscreenButton />
       </div>
+
+      <LogPanel
+        target={{ source: "builder", title: v.title, score: "reps", query: videoQuery(c.slug, v.slug) }}
+        scoreless
+      />
 
       <Card title="What you'll do" labelledBy="about">
         {v.about ? <p className="m-0 text-[15px]">{v.about}</p> : null}

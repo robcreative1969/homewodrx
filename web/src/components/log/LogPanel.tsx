@@ -71,6 +71,7 @@ export function LogPanel({
   heading = "Log it",
   next,
   grid,
+  scoreless = false,
 }: {
   target: LogTarget;
   prefill?: Prefill;
@@ -79,6 +80,8 @@ export function LogPanel({
   next?: string;
   /** An EMOM's minutes: reps are typed minute by minute and added up. */
   grid?: MinuteGrid | null;
+  /** A follow-along video lists no movements, so no score boxes or Rx choice: just done, a note and the date. */
+  scoreless?: boolean;
 }) {
   const pathname = usePathname();
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
@@ -172,7 +175,7 @@ export function LogPanel({
 
   /** The score typed in, or null for "done" with no score. A string is a problem to show. */
   function readScore(): string | null | { display: string; seconds?: number; rounds?: number; reps?: number } {
-    if (!open) return null;
+    if (!open || scoreless) return null;
     if (target.score === "time") {
       if (!min.trim() && !sec.trim()) return null;
       const m = Number(min || 0);
@@ -267,7 +270,7 @@ export function LogPanel({
       <section aria-labelledby="log-it" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px] text-ink">
         <h2 id="log-it" className="m-0 text-lg font-bold">{heading}</h2>
         <p className="m-0 text-[15px] text-ink-2">
-          Create a free account to log this workout and see your best next time.
+          {scoreless ? "Create a free account to log this workout." : "Create a free account to log this workout and see your best next time."}
           {prefill ? " Your score stays filled in while you do." : ""}
         </p>
         <div className="flex gap-2">
@@ -312,7 +315,7 @@ export function LogPanel({
           ) : null}
           {open ? (
             <div className="flex flex-col gap-3">
-              {target.score === "time" ? (
+              {scoreless ? null : target.score === "time" ? (
                 <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
                   <legend className={`${label} mb-1.5`}>Your time</legend>
                   <div className="flex items-center gap-2">
@@ -391,7 +394,7 @@ export function LogPanel({
                 </label>
               )}
 
-              <div role="radiogroup" aria-label={`${rxLabels(target.source)[0]} or ${rxLabels(target.source)[1].toLowerCase()}`} className="flex gap-2">
+              {scoreless ? null : <div role="radiogroup" aria-label={`${rxLabels(target.source)[0]} or ${rxLabels(target.source)[1].toLowerCase()}`} className="flex gap-2">
                 {[true, false].map((v) => (
                   <button
                     key={String(v)}
@@ -404,8 +407,8 @@ export function LogPanel({
                     {rxLabels(target.source)[v ? 0 : 1]}
                   </button>
                 ))}
-              </div>
-              {target.source !== "library" ? (
+              </div>}
+              {!scoreless && target.source !== "library" ? (
                 <p className="m-0 text-sm text-ink-2">Modified means you used a no-gear swap, changed a movement or cut reps.</p>
               ) : null}
 
@@ -426,7 +429,7 @@ export function LogPanel({
           </button>
           {open ? null : (
             <button type="button" onClick={() => setOpen(true)} className={secondaryButton}>
-              Add your score
+              {scoreless ? "Add a note" : "Add your score"}
             </button>
           )}
         </>

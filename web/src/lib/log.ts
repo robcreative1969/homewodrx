@@ -7,8 +7,14 @@ export type ScoreKind = "time" | "rounds" | "reps";
 export type LogTarget =
   | { source: "library"; slug: string; title: string; score: ScoreKind }
   | { source: "daily20"; date: string; title: string; score: ScoreKind }
-  /** query is the builder link without "?", so History can link back to it. */
+  /**
+   * query is the builder link without "?", so History can link back to it. A follow-along
+   * video saves here too, with query "video=<collection>/<video>" (no new database column).
+   */
   | { source: "builder"; title: string; score: ScoreKind; query?: string };
+
+/** The builder_query a follow-along video is logged under. */
+export const videoQuery = (collection: string, video: string) => `video=${collection}/${video}`;
 
 /** A row from public.results, as the log screens read it. */
 export type LogEntry = {
@@ -184,6 +190,7 @@ export function entryTitle(e: LogEntry) {
 export function entryHref(e: LogEntry): string | null {
   if (e.source === "library" && e.benchmark_slug) return `/workouts/${e.benchmark_slug}`;
   if (e.source === "daily20" && e.daily20_date) return `/daily-wod/${e.daily20_date}`;
+  if (e.source === "builder" && e.builder_query?.startsWith("video=")) return `/wods/${e.builder_query.slice(6)}`.replace(/\/([^/]+)$/, "/videos/$1");
   if (e.source === "builder" && e.builder_query) return `/wodbuilder?${e.builder_query}`;
   return null;
 }
