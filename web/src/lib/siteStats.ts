@@ -144,18 +144,35 @@ function referrerLabel(host: string | null) {
 /** withBots: count automated traffic too, so Rob can see whether it is growing (Dec 7). */
 export async function loadSiteStats(supabase: SupabaseClient, days = 30, withBots = false): Promise<SiteStats> {
   const since = new Date(Date.now() - days * 86400000).toISOString();
-  const rows: Event[] = [];
-  // Pages of 1,000 (the API's limit per request).
-  for (let from = 0; ; from += 1000) {
+  // Pages of 1,000 (the API's limit per request). The first page, the row count and the first
+  // event ever load together, then every other page loads at once, so the admin dashboard waits
+  // for two trips to the database instead of one per 1,000 events (Rob, Dec 13 2026: admin lagged).
+  const pageAt = async (from: number) => {
     const { data, error } = await readEvents(supabase, (q) =>
       q.in("host", LIVE_HOSTS).gte("at", since).order("at", { ascending: true }).range(from, from + 999),
     );
     if (error) throw new Error(`Could not load site metrics: ${error.message}`);
-    const page = (data ?? []) as Event[];
-    rows.push(...page);
-    if (page.length < 1000) break;
+    return (data ?? []) as Event[];
+  };
+  const [page0, counted, { data: first }] = await Promise.all([
+    pageAt(0),
+    supabase.from("site_events").select("id", { count: "exact", head: true }).in("host", LIVE_HOSTS).gte("at", since),
+    supabase.from("site_events").select("at").in("host", LIVE_HOSTS).order("at").limit(1).maybeSingle(),
+  ]);
+  const rows: Event[] = [...page0];
+  if (page0.length === 1000) {
+    if (counted.count != null) {
+      const starts: number[] = [];
+      for (let from = 1000; from < counted.count; from += 1000) starts.push(from);
+      for (const page of await Promise.all(starts.map(pageAt))) rows.push(...page);
+    }
+    // No count, or events arrived while loading: carry on a page at a time until a short page.
+    for (let from = rows.length; rows.length % 1000 === 0; from += 1000) {
+      const page = await pageAt(from);
+      rows.push(...page);
+      if (page.length < 1000) break;
+    }
   }
-  const { data: first } = await supabase.from("site_events").select("at").in("host", LIVE_HOSTS).order("at").limit(1).maybeSingle();
 
   const bots = oneHitBots(rows);
   const todayKey = dayKey(new Date().toISOString());
