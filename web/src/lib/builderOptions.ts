@@ -15,6 +15,7 @@ export const EQUIPMENT = [
   { code: "box", label: "Plyo Box" },
   { code: "medicineball", label: "Med Ball" },
   { code: "rings", label: "Rings" },
+  { code: "trx", label: "TRX" },
   { code: "slamball", label: "Slam Ball" },
   { code: "running", label: "Running Space" },
   { code: "treadmill", label: "Treadmill" },

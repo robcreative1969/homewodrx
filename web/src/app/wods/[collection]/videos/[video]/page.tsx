@@ -22,8 +22,8 @@ export function generateStaticParams() {
 
 const pageUrl = (collection: string, video: string) => `https://homewodrx.com/wods/${collection}/videos/${video}`;
 
-function describe(v: { title: string; creator: string; level: string; minutes: number }, short: string) {
-  return `${v.title}: a ${v.minutes}-minute follow-along workout by ${v.creator} with ${short.toLowerCase()}. Level: ${v.level.toLowerCase()}. Play it here, full screen.`;
+function describe(v: { title: string; creator: string; level: string; minutes: number }, gear: string) {
+  return `${v.title}: a ${v.minutes}-minute follow-along workout by ${v.creator} with ${gear}. Level: ${v.level.toLowerCase()}. Play it here, full screen.`;
 }
 
 export async function generateMetadata({ params }: PageProps<"/wods/[collection]/videos/[video]">): Promise<Metadata> {
@@ -32,8 +32,8 @@ export async function generateMetadata({ params }: PageProps<"/wods/[collection]
   if (!found) return {};
   const { c, v } = found;
   const url = pageUrl(c.slug, v.slug);
-  const title = `${v.title} | Follow-Along Kettlebell Workout`;
-  const description = describe(v, c.short);
+  const title = `${v.title} | Follow-Along ${c.videoGear ?? c.short} Workout`;
+  const description = describe(v, c.videoWith ?? c.short.toLowerCase());
   return {
     title,
     description,
@@ -55,7 +55,7 @@ export default async function CollectionVideoPage({ params }: PageProps<"/wods/[
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: v.title,
-    description: v.about ?? describe(v, c.short),
+    description: v.about ?? describe(v, c.videoWith ?? c.short.toLowerCase()),
     thumbnailUrl: youtubeThumbnail(v.youtubeId),
     embedUrl: `https://www.youtube.com/embed/${v.youtubeId}`,
     url: pageUrl(c.slug, v.slug),

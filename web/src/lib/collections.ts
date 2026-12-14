@@ -47,6 +47,10 @@ export type Collection = {
   seeAlso?: { before: string; link: string; href: string; after?: string };
   /** "Follow along with a coach": shown below the workout list. */
   videos?: CollectionVideo[];
+  /** The gear word in each video page's title ("Follow-Along ___ Workout"); defaults to `short`. */
+  videoGear?: string;
+  /** Finishes "a follow-along workout by ___ with ___" in a video page's description; defaults to `short` in lower case. */
+  videoWith?: string;
 };
 
 const has = (w: Item, ...codes: string[]) => (w.equipment ?? []).some((e) => codes.includes(e));
@@ -106,6 +110,7 @@ export const COLLECTIONS: Collection[] = [
       { question: "Do I need a lot of space?", answer: "A patch of floor about the size of a yoga mat, plus room to swing. For the carries, walk laps or march in place." },
     ],
     seeAlso: { before: "Looking for classics like Helen and Eva? See ", link: "Kettlebell WODs", href: "/wods/kettlebell", after: "." },
+    videoGear: "Kettlebell",
     videos: [
       { slug: "lebe-stark-15-min-beginner", title: "15-Minute Beginner Kettlebell Workout", creator: "Lebe Stark", level: "Beginner", minutes: 15, youtubeId: "dC4lMOH36CY", about: "A guided first session built around swings and goblet squats. An on-screen EMOM clock counts each minute, and every move is labeled with captions, so you always know what comes next." },
       { slug: "nourishmovelove-23-min-all-standing", title: "20-Min Beginner Kettlebell Workout: One Kettlebell, All Standing", creator: "nourishmovelove", level: "Beginner", minutes: 23, youtubeId: "NerV0Xqagks", about: "Every move is done standing, with no floor work. A work and rest timer and a progress bar keep you on pace, a dumbbell option is shown alongside the kettlebell, and the hinge gets a clear cue before you swing." },
@@ -115,6 +120,38 @@ export const COLLECTIONS: Collection[] = [
       { slug: "samuel-jordan-22-min-emom", title: "One Kettlebell. 20 Minutes. EMOM.", creator: "Samuel Jordan", level: "Intermediate", minutes: 22, youtubeId: "nWKH-gpSHYc", about: "Each round's moves stay on screen with a minute clock and a round counter. It includes a high pull into a press and push-ups on the bell's handle. Keep the bell steady for those, or do your push-ups on the floor." },
       { slug: "jtm-fit-13-min-emom", title: "12 Minute Kettlebell EMOM, Follow Along", creator: "JTM_FIT", level: "Intermediate to advanced", minutes: 13, youtubeId: "oOz091YwqIs", about: "A short, hard EMOM: 5 swings, 5 high pulls and 5 thrusters every minute with a heavier bell, timed by a running clock. It suits people who already swing comfortably." },
       { slug: "alex-crockford-28-min-full-body", title: "30 Mins Kettlebell Full Body, One Kettlebell Only", creator: "Alex Crockford", level: "Intermediate", minutes: 28, youtubeId: "YeIu6CX5AOo", about: "A true 30-minute strength session with its own warm-up and cool-down. Steady coaching talks you through each move, and a bar shows the total time as you go." },
+    ],
+  },
+  {
+    slug: "trx",
+    name: "TRX Workouts",
+    short: "TRX",
+    // No {n}: the page can go live before its workouts are in the database.
+    title: "TRX Workouts: Free Suspension Trainer Workouts at Home",
+    description: "Free TRX workouts for home: 10 to 30 minutes with a suspension trainer and bodyweight. Each has a beginner and a harder version, coaching cues and a timer.",
+    intro: "Workouts for a TRX or any suspension trainer, hung from a door, a beam or a rack. Your body angle sets the difficulty, so every workout has a beginner and a harder version. Pick from 10- to 30-minute options, each with coaching cues and a timer.",
+    banner: { name: "trx-wods", alt: "A suspension trainer hanging from a squat rack in a home garage gym", focus: "30% 75%" },
+    matches: (w) => w.subcategory === "trx",
+    videoWith: "a TRX or any suspension trainer",
+    featured: ["strap-starter", "walk-it-in"],
+    gear: ["TRX"],
+    builder: { label: "Get a new TRX workout", href: "/wodbuilder?eq=trx&gear=trx&t=20&v=4", what: "TRX workout" },
+    faqs: [
+      { question: "Do I need a TRX brand trainer?", answer: "No. Any suspension trainer with two handles and foot cradles works. TRX is the best-known brand, which is why the workouts use the name." },
+      { question: "Where do I hang it at home?", answer: "Over a solid door with a door anchor (close the door so it opens away from you, and lock it if you can), or from a beam, a sturdy pull-up bar or the top of a rack. Test it with your full weight before you start." },
+      { question: "How do I make a move easier or harder?", answer: "Change your body angle. Walk your feet toward the anchor to make rows and curls harder, or away to make them easier. For chest press and triceps, step your feet back to make it harder. The straps stay the same; your lean does the work." },
+      { question: "What strap length should I use?", answer: "Mid-length (the handles at about hip height) for most moves. Fully lengthened for chest press and triceps, and short, with the foot cradles 20 to 30 cm (8 to 12 in) off the floor, for planks, tucks and hamstring curls. Each workout says which." },
+    ],
+    seeAlso: { before: "No straps today? Try ", link: "No-Equipment WODs", href: "/wods/no-equipment", after: "." },
+    videos: [
+      { slug: "marsha-hughes-20-min-beginner", title: "Beginner TRX Workout: Full Body with Warm-Up and Cool-Down", creator: "Marsha Hughes Workouts", level: "Beginner", minutes: 20, youtubeId: "47yv0JcBnXc", about: "A gentle first session, coached all the way through with a countdown timer and each move named on screen. Every move stays at an easy, upright angle, and the floor moves have a knee-down option." },
+      { slug: "exercise-for-health-25-min-beginner", title: "22 Minute TRX Workout for Beginners", creator: "Exercise For Health", level: "Beginner", minutes: 25, youtubeId: "6J1besHI9As", about: "A warm-up, then pairs of moves, with a work timer, a big rest countdown and labels on screen. The coach keeps showing how to walk your feet in or out to make each move easier or harder." },
+      { slug: "trx-25-min-full-body-flow", title: "TRX Workout: 25 Minute Full Body Flow at Home", creator: "TRX Training", level: "Intermediate", minutes: 25, youtubeId: "VuI393nVoGY", about: "A continuous full-body flow from TRX's own coaches, with very clean form and steady cues on body angle. Time is counted out loud rather than on screen. Some single-leg balance work and a few jumps near the end." },
+      { slug: "trx-20-min-upper-body", title: "TRX Workouts: 20 Minute Upper Body at Home", creator: "TRX Training", level: "Intermediate", minutes: 20, youtubeId: "KKJeaIgEjAg", about: "Upper body and core only: rows, power pulls, pulls from the straps and Y raises, in timed blocks called out loud. A good pair with the leg workout below." },
+      { slug: "bodyfit-by-amy-32-min-full-body", title: "30 Minute Full Body TRX Workout for Strength and Cardio", creator: "BodyFit By Amy", level: "Intermediate", minutes: 32, youtubeId: "NgpFmS4shSY", about: "A full-body session with a total-time countdown on screen and every move talked through, ending with a labeled cool-down. She uses a different brand of suspension trainer, which works the same way." },
+      { slug: "bodyfit-by-amy-25-min-full-body", title: "25 Minute TRX Workout Combined with HIIT", creator: "BodyFit By Amy", level: "Intermediate", minutes: 25, youtubeId: "CKjXSSN2ATA", about: "A friendly, talk-through session that mixes rows, presses, push-ups and hamstring curls, with easier and harder options shown. Despite the title it plays more like steady strength work than sprints, and there's no on-screen timer." },
+      { slug: "larie-midkiff-26-min-legs", title: "20 Minute TRX Leg and Glute Workout: Timed Circuits", creator: "Larie Midkiff", level: "Intermediate", minutes: 26, youtubeId: "CnqI__X4vjM", about: "Lower body only: three blocks of four moves, done twice, 30 seconds on and 15 off. Each block's moves are listed on screen with an interval timer, and it ends with stretches." },
+      { slug: "andrea-toth-21-min-upper-body", title: "20-Min TRX and Bodyweight Upper Body Strength Workout", creator: "Andrea Toth", level: "Intermediate", minutes: 21, youtubeId: "SYVaTUgQGKc", about: "Music only, no talking: 40 seconds on, 20 off, with a big timer and a preview of the next move. About half the moves are floor push-up variations without the straps. Warm up first; it starts right away." },
     ],
   },
   {

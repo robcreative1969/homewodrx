@@ -41,6 +41,7 @@ const EQUIPMENT: Record<string, string | null> = {
   weightedVest: "Weighted Vest",
   vest: "Weighted Vest",
   sandbag: "Sandbag",
+  trx: "TRX",
   bodyweight: null,
   none: null,
 };
