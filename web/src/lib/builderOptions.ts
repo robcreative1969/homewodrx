@@ -5,6 +5,8 @@ import { STATION_SECONDS, type Focus, type Format, type GeneratorOptions, type L
 // (v=2: the current picker; links without v keep the original one, see GeneratorOptions.version)
 // Gear collections add gear=kettlebell (v=4 on): at least half the movements use that gear.
 
+// Adding gear here? Also add it to the profiles.profile_equipment_valid check in the database,
+// or saving it in "Your gear" fails (see 20261213_profile_gear_treadmill_trx.sql).
 export const EQUIPMENT = [
   { code: "pullupbar", label: "Pull-Up Bar" },
   { code: "kettlebell", label: "Kettlebell" },
