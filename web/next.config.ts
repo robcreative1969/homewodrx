@@ -10,6 +10,8 @@ const RETIRED: { source: string; destination: string }[] = [
   { source: "/planner", destination: "/wodbuilder" },
   { source: "/u/:handle", destination: "/" },
   { source: "/leaderboard", destination: "/" },
+  // Leg curl split into seated, lying and standing machines (Dec 14); seated is the most common.
+  { source: "/machines/leg-curl-machine", destination: "/machines/seated-leg-curl-machine" },
   { source: "/companion-onboarding", destination: "/" },
   { source: "/admin.html", destination: "/admin" },
   { source: "/generator", destination: "/wodbuilder" },

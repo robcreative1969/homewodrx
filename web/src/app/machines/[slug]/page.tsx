@@ -1,5 +1,6 @@
 import { ShareButton } from "@/components/ShareButton";
-import { mainMuscles, muscleIndex } from "@/lib/muscles";
+import { mainMuscles, muscleIndex, workoutMuscles } from "@/lib/muscles";
+import { BodyMap } from "@/components/BodyMap";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
 import Link from "next/link";
@@ -37,6 +38,8 @@ export default async function MachinePage({ params }: PageProps<"/machines/[slug
   const m = await getMachine(slug);
   if (!m) notFound();
   const [movements, moveMuscles] = await Promise.all([machineMovements(m.id), muscleIndex()]);
+  // Muscle map from the movements done on the machine (combined when there are several).
+  const muscleMap = await workoutMuscles(movements.map((mv) => mv.slug));
   const video = youtubeId(m.youtube_url);
   const intro = splitLede(m.overview);
   const muscles = muscleGroupLabels(m.muscle_groups);
@@ -67,6 +70,7 @@ export default async function MachinePage({ params }: PageProps<"/machines/[slug
         </section>
       </div>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-4 pb-8">
+        {muscleMap?.main.length ? <BodyMap map={muscleMap} /> : null}
         {intro.rest ? (
           <Card title="About the machine" labelledBy="about">
             <p className="m-0 text-[15px]">{intro.rest}</p>
