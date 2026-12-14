@@ -1,4 +1,3 @@
-import { PageBanner } from "@/components/PageBanner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LibrarySwitch } from "@/components/LibrarySwitch";
@@ -32,7 +31,6 @@ export default async function StretchesPage({ searchParams }: PageProps<"/stretc
         </p>
       </div>
 
-      <PageBanner name="stretches" focus="50% 15%" alt="A man doing a standing quad stretch in his garage gym" />
 
       <nav aria-label="Focus areas">
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">

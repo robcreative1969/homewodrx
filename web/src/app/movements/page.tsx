@@ -1,4 +1,3 @@
-import { PageBanner } from "@/components/PageBanner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { mainMuscles, muscleIndex } from "@/lib/muscles";
@@ -85,7 +84,6 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
         </p>
       </div>
 
-      <PageBanner name="movements" focus="50% 35%" alt="A woman catching a barbell clean in her garage gym" />
 
       <div className="flex flex-col gap-3">
         <nav aria-label="Body area" className="flex flex-col gap-1.5">

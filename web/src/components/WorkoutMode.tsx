@@ -235,6 +235,9 @@ export function WorkoutMode({ session }: { session: Session }) {
   }
 
   // Next and Back are for workouts you move through yourself; EMOM and Tabata move on by the clock.
+  // Their buttons use touch-action: none (Rob, Dec 13 2026: on an Android tablet a tap sometimes
+  // didn't count). A finger that slides a little while tapping can be read as the start of a
+  // scroll, which cancels the tap; with no scrolling allowed from the button, every tap counts.
   const manualSteps = mode === "fortime" || mode === "circuit" || mode === "amrap";
 
   /** True when a step is allowed now; starts the guard against repeat taps. */
@@ -665,7 +668,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                     onClick={back}
                     disabled={(status !== "running" && status !== "paused") || atFirstStep}
                     title="Back one movement (←)"
-                    className="h-16 touch-manipulation rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] active:brightness-125 disabled:opacity-50 big:h-20 big:text-xl short:h-14"
+                    className="h-16 touch-none select-none rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] active:brightness-125 disabled:opacity-50 big:h-20 big:text-xl short:h-14"
                   >
                     Back
                   </button>
@@ -674,7 +677,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                     onClick={next}
                     disabled={status !== "running"}
                     title={finalMove ? "Finish the workout (Space or →)" : "Next movement (Space or →)"}
-                    className="h-16 touch-manipulation rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl short:h-14"
+                    className="h-16 touch-none select-none rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl short:h-14"
                   >
                     {resting ? "Skip rest" : finalMove ? "Done" : "Next movement"}
                   </button>
