@@ -106,6 +106,10 @@ export default async function MachinePage({ params }: PageProps<"/machines/[slug
                 <Link key={mv.slug} href={`/movements/${mv.slug}`} className="flex flex-col rounded-[14px] border border-line bg-surface px-3.5 py-3 text-ink no-underline">
                   <span className="text-[17px] font-bold">{mv.name}</span>
                   {mainMuscles(moveMuscles.get(mv.slug)) ?? mv.muscles ? <span className="text-[13px] text-ink-2">{mainMuscles(moveMuscles.get(mv.slug)) ?? mv.muscles}</span> : null}
+                  {/* With several movements, a line on each says how they differ (e.g. seated, lying, standing leg curl). */}
+                  {movements.length > 1 && mv.description ? (
+                    <span className="mt-1.5 line-clamp-3 text-[14px] text-ink-2">{mv.description.split(/\n\s*\n/)[0]}</span>
+                  ) : null}
                 </Link>
               ))}
             </div>

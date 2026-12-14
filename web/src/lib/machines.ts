@@ -30,11 +30,11 @@ export const getMachine = cache(async (slug: string) => {
 export async function machineMovements(machineId: string) {
   const { data, error } = await publicClient()
     .from("movements")
-    .select("name,slug,muscles")
+    .select("name,slug,muscles,description")
     .eq("machine_id", machineId)
     .order("name");
   if (error) throw new Error(`Could not load machine movements: ${error.message}`);
-  return (data ?? []) as { name: string; slug: string; muscles: string | null }[];
+  return (data ?? []) as { name: string; slug: string; muscles: string | null; description: string | null }[];
 }
 
 export function muscleGroupLabels(groups: string[] | null | undefined) {
