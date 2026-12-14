@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { InPlaceLinks } from "@/components/admin/InPlaceLinks";
 import { requireAdmin } from "@/lib/admin";
 import { loadDayDetail, loadSiteStats, type Count, type Day, type DayDetail } from "@/lib/siteStats";
 
@@ -46,7 +47,7 @@ function DailyChart({ daily, range, selected, withBots }: { daily: Day[]; range:
   const labelEvery = Math.ceil(daily.length / 7);
   return (
     <figure className="m-0 flex flex-col gap-2">
-      <div className="overflow-x-auto">
+      <InPlaceLinks className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="block w-full min-w-[520px]" role="img" aria-label="Page views and visitors per day">
           {[0, 1, 2, 3, 4].map((k) => (
             <g key={k}>
@@ -72,7 +73,7 @@ function DailyChart({ daily, range, selected, withBots }: { daily: Day[]; range:
             ) : null,
           )}
         </svg>
-      </div>
+      </InPlaceLinks>
       <figcaption className="flex gap-4 text-[13px] text-ink-2">
         <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-accent" />{withBots ? "Real page views" : "Page views"}</span>
         {withBots ? <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-ink-3" />Automated</span> : null}
@@ -181,15 +182,16 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   const withBots = bots === "1";
   const days = RANGES.find((r) => String(r) === range) ?? 30;
   const pickedDay = typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null;
-  const [stats, workouts, movements, machines, stretches, names] = await Promise.all([
+  // The picked day's activity loads alongside everything else, not after it.
+  const [stats, workouts, movements, machines, stretches, names, detail] = await Promise.all([
     loadSiteStats(supabase, days, withBots),
     supabase.from("benchmark_workouts").select("id", { count: "exact", head: true }),
     supabase.from("movements").select("id", { count: "exact", head: true }),
     supabase.from("machines").select("id", { count: "exact", head: true }),
     supabase.from("stretches").select("id", { count: "exact", head: true }),
     supabase.from("benchmark_workouts").select("slug,name"),
+    pickedDay ? loadDayDetail(supabase, pickedDay, withBots) : null,
   ]);
-  const detail = pickedDay ? await loadDayDetail(supabase, pickedDay, withBots) : null;
   const workoutName = new Map((names.data ?? []).map((w) => [w.slug, w.name]));
   const topWorkouts = stats.workouts.map((w) => ({ label: workoutName.get(w.label) ?? w.label, count: w.count, slug: w.label }));
   const totalDevices = stats.devices.reduce((a, d) => a + d.count, 0) || 1;
