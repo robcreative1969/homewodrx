@@ -1,0 +1,42 @@
+-- Demo videos for the 36 TRX movements (Rob, Dec 13 2026). Each was checked: embeddable,
+-- the right move, short. 16 are from TRX's own channel. Start times for videos with a talking
+-- intro are in src/lib/videoStarts.ts. Rob pastes this into the Supabase SQL editor himself. Safe to run twice.
+
+update movements set youtube_url = 'https://www.youtube.com/watch?v=7d8SbPUdHR0', updated_at = now() where slug = 'trx-rows'; -- TRX Mid Row by TRXtraining (85s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=4p1rlb91fuY', updated_at = now() where slug = 'trx-high-row'; -- How To Do A TRX HIGH ROW by Live Lean TV (61s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=fFGhTpQHOBA', updated_at = now() where slug = 'trx-power-pull'; -- TRX Power Pull by TRXtraining (76s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=Jbyoxer58j4', updated_at = now() where slug = 'trx-face-pulls'; -- How To Perform A TRX Face Pull by Champion Physical Therapy (36s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=32SsJD-9UeQ', updated_at = now() where slug = 'trx-y-fly'; -- TRX Y-Fly by TRXtraining (94s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=eCu-wLNpdkk', updated_at = now() where slug = 'trx-t-fly'; -- How to Perform the TRX T Fly by CORE Strong Fitness (49s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=6lz50VGSdP8', updated_at = now() where slug = 'trx-i-raise'; -- TRX I Fly by Empowered Fitness Training (16s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=xG57S0fgXAk', updated_at = now() where slug = 'trx-biceps-curls'; -- TRX Bicep Curl by Kyle Arsenault (34s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=i_45-JMoXg4', updated_at = now() where slug = 'trx-chest-press'; -- TRX Chest Press by TRXtraining (78s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=nWyiY6ym0qo', updated_at = now() where slug = 'trx-push-ups'; -- TRX Push-up Feet in Straps by Champion Physical Therapy (29s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=L4DPQRSR6yA', updated_at = now() where slug = 'trx-chest-fly'; -- How To: TRX Chest Flies by Fitness Lab (54s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=jRC8n20I8Oo', updated_at = now() where slug = 'trx-atomic-push-ups'; -- Mastering the TRX Atomic Push-up by TRXtraining (35s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=VKqhVPiLh00', updated_at = now() where slug = 'trx-triceps-extensions'; -- TRX Tricep Extension by Kyle Arsenault (35s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=DTXphTGYd0g', updated_at = now() where slug = 'trx-squats'; -- TRX Squat by TRXtraining (64s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=japaBJ9xtS4', updated_at = now() where slug = 'trx-jump-squats'; -- Monday Move - TRX Squat Jump by TRXtraining (17s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=FF8rkUl92BE', updated_at = now() where slug = 'trx-single-leg-squats'; -- U.S. Marine Corps Fitness - TRX Single Leg Squat by U.S. Forces Fitness (43s): full depth
+update movements set youtube_url = 'https://www.youtube.com/watch?v=3lxfMuEI5CY', updated_at = now() where slug = 'trx-suspended-lunges'; -- TRX Suspended Lunge by TRXtraining (93s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=KUpxEciltrA', updated_at = now() where slug = 'trx-lateral-lunge'; -- TRX Assisted Lateral Lunge by Peak Athletic Training (52s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=qFGrTf2aqFs', updated_at = now() where slug = 'trx-crossing-balance-lunge'; -- TRX Crossing Balance Lunge by TRXtraining (15s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=v_02U_cWEos', updated_at = now() where slug = 'trx-sprinter-start'; -- TRX Sprinter Start with Chris Frankel by TRXtraining (54s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=IyoxsESvCjc', updated_at = now() where slug = 'trx-hip-hinge'; -- Marines Force Fitness-TRX Hip Hinge by U.S. Forces Fitness (39s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=RkEHyudfkyM', updated_at = now() where slug = 'trx-hamstring-curls'; -- TRX Hamstring Curl by TRXtraining (102s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=Wj2kEO3xIRU', updated_at = now() where slug = 'trx-hamstring-runner'; -- TRX Hamstring Runner by Ambitious Athletics (27s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=rpxi7xQ1xUs', updated_at = now() where slug = 'trx-hip-press'; -- TRX Hip Press by TRXtraining (66s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=C_PkV2Xf7Vw', updated_at = now() where slug = 'trx-calf-raise'; -- Calf Raise, TRX by Rehab My Patient (40s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=nLgeqEtm49M', updated_at = now() where slug = 'trx-plank'; -- TRX Plank by TRXtraining (79s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=MNMYhYijT-c', updated_at = now() where slug = 'trx-side-plank'; -- How To Do A TRX FOREARM SIDE PLANK by Live Lean TV (67s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=yT2dy9HmuCo', updated_at = now() where slug = 'trx-side-plank-hip-drops'; -- TRX Side Plank + Hip Drop by Elite Wellness (45s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=Nr8pgtq2oDc', updated_at = now() where slug = 'trx-knee-tucks'; -- TRX Knee Tucks by Strongher Programming (51s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=VWfvNH-VeJI', updated_at = now() where slug = 'trx-oblique-crunch'; -- TRX Oblique Crunches by Strongher Programming (40s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=GzSdbUhYUuU', updated_at = now() where slug = 'trx-pikes'; -- TRX Pike by TRXtraining (18s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=CZKSquU0v-o', updated_at = now() where slug = 'trx-mountain-climbers'; -- TRX Mountain Climber by TRXtraining (23s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=zglL3qPlqq0', updated_at = now() where slug = 'trx-fallout'; -- TRX Fallout by Feldman Physical Therapy (74s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=R8QwySflzLQ', updated_at = now() where slug = 'trx-body-saw'; -- TRX Body Saw by TRXtraining (37s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=ZCegK1ocPjk', updated_at = now() where slug = 'trx-squat-row'; -- How To Do A TRX SQUAT ROW by Live Lean TV (40s)
+update movements set youtube_url = 'https://www.youtube.com/watch?v=hI99cke7ObU', updated_at = now() where slug = 'trx-burpee'; -- TRX Single-Leg Burpee by STAT Wellness (93s)
+
+select count(*) as trx_with_video from movements where equipment_category = 'trx' and youtube_url is not null;

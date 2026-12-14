@@ -4,6 +4,12 @@
 // Videos that start on the move right away aren't listed.
 
 const STARTS: Record<string, number> = {
+  // TRX movement demos (Dec 13 2026)
+  "6lz50VGSdP8": 5, // trx-i-raise (logo card first)
+  "3lxfMuEI5CY": 8, // trx-suspended-lunges (title card first)
+  "v_02U_cWEos": 5, // trx-sprinter-start (intro first)
+  "zglL3qPlqq0": 30, // trx-fallout (explanation first)
+  "hI99cke7ObU": 45, // trx-burpee (setup talk first)
   "fGKMchSmj7c": 3, // kb-clean-press (new short demo)
   "RU88iqRVunk": 4, // russian-kettlebell-swings (new short demo)
   "r7Of03DkVMA": 3, // supine-hamstring-stretch (new short demo)
