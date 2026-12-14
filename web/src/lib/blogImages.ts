@@ -41,6 +41,7 @@ const IMAGES: Record<string, BlogImage> = {
   "small-space-gym-setup": { alt: "A spare bedroom set up as a tidy compact home gym" },
   "staying-connected-fitness": { alt: "A mom swinging a kettlebell in her living room while her toddler plays nearby" },
   "staying-motivated-solo-training": { alt: "A woman taking a breath between sets alone in her garage gym at night" },
+  "strength-conditioning-balance": { alt: "A woman rowing in her garage gym with an empty barbell racked behind her" },
   "test-retest-benchmark-progress": { alt: "A man smiling on a plyo box after finishing a benchmark workout" },
   "training-through-holidays": { alt: "A man doing a push-up on a mat in a guest bedroom, a travel bag on the floor and snow outside the window" },
   "training-with-family": { alt: "A father and teenage daughter doing kettlebell deadlifts together" },
