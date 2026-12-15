@@ -10,6 +10,7 @@ import {
   equipmentGroup,
   legacyMovementFilter,
   listMovements,
+  movementPages,
 } from "@/lib/movements";
 
 type Search = Record<string, string | string[] | undefined>;
@@ -55,7 +56,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
     redirect(filterHref(f.area ?? null, f.equipment ?? null));
   }
   const { area, equipment } = readFilters(sp);
-  const [all, muscles] = await Promise.all([listMovements(), muscleIndex()]);
+  const [all, muscles, pages] = await Promise.all([listMovements(), muscleIndex(), movementPages()]);
   const inArea = (m: (typeof all)[number]) => !area || m.body_area === area;
   const inEquipment = (m: (typeof all)[number]) => !equipment || equipmentGroup(m.equipment_category).key === equipment;
   const movements = all.filter((m) => inArea(m) && inEquipment(m));
@@ -127,7 +128,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
           {movements.map((m) => (
             <li key={m.slug}>
               <Link
-                href={`/movements/${m.slug}`}
+                href={pages.hrefFor(m.slug)}
                 className="flex h-full flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3 text-ink no-underline"
               >
                 <span className="flex items-baseline justify-between gap-3">

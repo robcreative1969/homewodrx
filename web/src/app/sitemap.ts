@@ -2,7 +2,7 @@ import { COLLECTIONS, collectionVideoPaths } from "@/lib/collections";
 import type { MetadataRoute } from "next";
 import { listPosts } from "@/lib/blog";
 import { listMachines } from "@/lib/machines";
-import { listMovements } from "@/lib/movements";
+import { listMovements, movementPages } from "@/lib/movements";
 import { listRoutines, listStretches } from "@/lib/stretches";
 import { listWorkouts } from "@/lib/workouts";
 import { pastDays, todayEastern } from "@/lib/daily";
@@ -14,13 +14,15 @@ export const revalidate = 3600;
 // Lists only pages the new site serves. Before the switch, the URL check in
 // REBUILD-PLAN.md §3 compares this against the old sitemap so nothing is lost.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [workouts, movements, stretches, routines, machines] = await Promise.all([
+  const [workouts, movements, stretches, routines, machines, pages] = await Promise.all([
     listWorkouts(),
     listMovements(),
     listStretches(),
     listRoutines(),
     listMachines(),
+    movementPages(),
   ]);
+  const shared = new Set(movements.map((m) => pages.machineFor(m.slug)));
   const page = (path: string, priority = 0.6): MetadataRoute.Sitemap[number] => ({
     url: `${BASE}${path}`,
     priority,
@@ -52,10 +54,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/cookies", 0.2),
     page("/disclaimer", 0.2),
     ...workouts.map((w) => page(`/workouts/${w.slug}`, 0.8)),
-    ...movements.map((m) => page(`/movements/${m.slug}`, 0.7)),
+    // Movements that share their machine's page are listed once, under /machines.
+    ...movements.filter((m) => !pages.machineFor(m.slug)).map((m) => page(`/movements/${m.slug}`, 0.7)),
     ...stretches.map((s) => page(`/stretches/${s.slug}`)),
     ...routines.map((r) => page(`/stretch-routines/${r.slug}`)),
-    ...machines.map((m) => page(`/machines/${m.slug}`)),
+    ...machines.map((m) => page(`/machines/${m.slug}`, shared.has(m.slug) ? 0.7 : 0.6)),
     ...pastDays(todayEastern()).map((d) => ({ ...page(`/daily-wod/${d}`, 0.5), lastModified: d })),
     ...(await listPosts()).map((p) => ({ ...page(`/blog/${p.slug}`), lastModified: p.date })),
   ];

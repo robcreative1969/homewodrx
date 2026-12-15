@@ -19,7 +19,7 @@ export function Card({
     >
       {title ? (
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id={labelledBy} className="m-0 text-lg font-bold">
+          <h2 id={labelledBy} className="m-0 scroll-mt-24 text-lg font-bold">
             {title}
           </h2>
           {aside}

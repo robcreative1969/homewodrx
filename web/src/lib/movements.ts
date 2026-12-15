@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { publicClient } from "@/lib/supabase/public";
+import { listMachines } from "@/lib/machines";
 import { listWorkouts, movementLinker } from "@/lib/workouts";
 
 export type ScalingOption = { level: string; movement: string; notes?: string };
@@ -88,10 +89,34 @@ function parseList<T>(value: unknown): T[] {
 export const listMovements = cache(async () => {
   const { data, error } = await publicClient()
     .from("movements")
-    .select("id,name,slug,category,body_area,equipment_category,muscles,youtube_url")
+    .select("id,name,slug,category,body_area,equipment_category,muscles,youtube_url,machine_id")
     .order("name");
   if (error) throw new Error(`Could not load movements: ${error.message}`);
-  return (data ?? []) as Pick<Movement, "id" | "name" | "slug" | "category" | "body_area" | "equipment_category" | "muscles" | "youtube_url">[];
+  return (data ?? []) as (Pick<Movement, "id" | "name" | "slug" | "category" | "body_area" | "equipment_category" | "muscles" | "youtube_url"> & { machine_id: string | null })[];
+});
+
+/**
+ * Where each movement's page lives. A machine that does only one movement shares one page with
+ * it, at /machines/<slug> (Rob, Dec 14 2026: the two pages said the same thing). Movements that
+ * need no machine (Nordic curls, reverse hypers) keep their own page even when one is linked.
+ */
+export const movementPages = cache(async () => {
+  const [movements, machines] = await Promise.all([listMovements(), listMachines()]);
+  const count = new Map<string, number>();
+  for (const m of movements) if (m.machine_id) count.set(m.machine_id, (count.get(m.machine_id) ?? 0) + 1);
+  const machineSlug = new Map(machines.map((m) => [m.id, m.slug]));
+  const shared = new Map<string, string>();
+  for (const m of movements) {
+    if (!m.machine_id || count.get(m.machine_id) !== 1 || (m.equipment_category ?? "bodyweight") === "bodyweight") continue;
+    const slug = machineSlug.get(m.machine_id);
+    if (slug) shared.set(m.slug, slug);
+  }
+  return {
+    /** The machine page this movement shares, or null when it has its own page. */
+    machineFor: (slug: string) => shared.get(slug) ?? null,
+    hrefFor: (slug: string) => (shared.has(slug) ? `/machines/${shared.get(slug)}` : `/movements/${slug}`),
+    countFor: (machineId: string) => count.get(machineId) ?? 0,
+  };
 });
 
 export const getMovement = cache(async (slug: string): Promise<Movement | null> => {

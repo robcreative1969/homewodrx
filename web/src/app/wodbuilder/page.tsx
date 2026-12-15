@@ -25,6 +25,7 @@ import {
 } from "@/lib/builderOptions";
 import { generateWorkout } from "@/lib/generator";
 import { loadMovementPool } from "@/lib/movementPool";
+import { movementPages } from "@/lib/movements";
 
 export async function generateMetadata({ searchParams }: PageProps<"/wodbuilder">): Promise<Metadata> {
   const built = parseBuilderParams(await searchParams);
@@ -45,6 +46,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
   if (params && !params.seed) redirect(`/wodbuilder?${builderQuery({ ...params, version: 4 }, newSeed())}`);
 
   const workout = params?.seed ? generateWorkout(await loadMovementPool(), params, params.seed) : null;
+  const pages = await movementPages();
   const muscleMap = workout ? await workoutMuscles(workout.rows.map((r) => r.slug)) : null;
   const query = params ? builderQuery(params) : "";
   const anotherHref = params ? `/wodbuilder?${builderQuery(params, null)}` : "/wodbuilder";
@@ -80,7 +82,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
             {workout.rows.map((r) => (
               <li key={r.slug} className="flex flex-col border-t border-divider py-3">
                 <span className="flex items-baseline justify-between gap-3">
-                  <Link href={`/movements/${r.slug}`} className="text-lg font-bold text-ink">{r.movement}</Link>
+                  <Link href={pages.hrefFor(r.slug)} className="text-lg font-bold text-ink">{r.movement}</Link>
                   {/* "1000m Row" already says its distance */}
                   {r.reps && !r.movement.toLowerCase().includes(r.reps.toLowerCase()) ? (
                     <span className="shrink-0 font-mono text-sm text-ink-2">{r.reps}</span>
