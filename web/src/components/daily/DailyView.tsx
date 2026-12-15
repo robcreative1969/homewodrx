@@ -7,6 +7,7 @@ import { SaveButton } from "@/components/saved/SaveButton";
 import { emomGroupLabel, emomGroups, repGrid, scoreKindFor } from "@/lib/log";
 import { levelLabel } from "@/lib/labels";
 import { bodyFocusLabel, formatLongDate, getDaily10, getDaily20, shiftDate, todayEastern } from "@/lib/daily";
+import { movementPages } from "@/lib/movements";
 import { movementLinker } from "@/lib/workouts";
 import { gearSwapsFor, MOVES, type GearSwap } from "@/lib/gearSwaps";
 import { currentChallenge } from "@/lib/challenges";
@@ -27,7 +28,7 @@ export function dayHref(date: string, today: string) {
 export async function DailyView({ date }: { date: string }) {
   const today = todayEastern();
   const isToday = date === today;
-  const [wod, stretch, linkFor, pool] = await Promise.all([getDaily20(date), getDaily10(date), movementLinker(), loadMovementPool()]);
+  const [wod, stretch, linkFor, pool, pages] = await Promise.all([getDaily20(date), getDaily10(date), movementLinker(), loadMovementPool(), movementPages()]);
   const muscleMap = wod ? await workoutMuscles(wod.rows.map((r) => r.slug ?? linkFor(r.movement))) : null;
   const stretchMap = stretch ? await routineMuscles(stretch.rows.map((x) => x.slug)) : null;
   // A no-gear swap next to each movement that needs gear, so everyone can do the same workout.
@@ -35,7 +36,7 @@ export async function DailyView({ date }: { date: string }) {
   // A swap links to its movement page only once that page exists.
   const swapHref = (s: GearSwap) => {
     const name = s.slug ? (MOVES as Record<string, string>)[s.slug] ?? s.swap : null;
-    return name && linkFor(name) === s.slug ? `/movements/${s.slug}` : null;
+    return name && linkFor(name) === s.slug ? pages.hrefFor(s.slug) : null;
   };
   const goHref = isToday ? "/daily-wod/go" : `/daily-wod/go?date=${date}`;
   const warmupHref = isToday ? "/daily-wod/warmup" : `/daily-wod/warmup?date=${date}`;
@@ -105,7 +106,7 @@ export async function DailyView({ date }: { date: string }) {
                 ) : null}
                 <span className="flex items-baseline justify-between gap-3">
                   {linkFor(r.movement) ? (
-                    <Link href={`/movements/${linkFor(r.movement)}`} className="text-lg font-bold text-ink">{r.movement}</Link>
+                    <Link href={pages.hrefFor(linkFor(r.movement)!)} className="text-lg font-bold text-ink">{r.movement}</Link>
                   ) : (
                     <span className="text-lg font-bold">{r.movement}</span>
                   )}

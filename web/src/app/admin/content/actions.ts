@@ -30,6 +30,8 @@ export async function saveContent(_prev: SaveState, form: FormData): Promise<Sav
   // Refresh the public page and lists on the new site right away instead of within the hour.
   updateTag(LIBRARY_TAG);
   revalidatePath(ct.publicPath(slug));
+  // A movement can share its machine's page, and machine pages list their movements.
+  if (ct.type === "movements") revalidatePath("/machines/[slug]", "page");
   revalidatePath(`/${ct.type}`);
   revalidatePath(`/admin/content/${ct.type}/${slug}`);
   return { ok: true, message: `Saved. It's live now on homewodrx.com and the new site.` };

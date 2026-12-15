@@ -2,18 +2,17 @@ import { ShareButton } from "@/components/ShareButton";
 import type { Metadata } from "next";
 import { OG_IMAGE } from "@/lib/site";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Card } from "@/components/Card";
 import { splitLede } from "@/lib/lede";
+import { HowTo, InWorkouts, Versions } from "@/components/movements/MovementSections";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Weight } from "@/components/weights/Weight";
-import { categoryLabel } from "@/lib/labels";
 import {
   getMovement,
   bodyAreaLabel,
   equipmentGroup,
-  scalingLevelLabel,
-  workoutsWithMovement,
+  movementPages,
 } from "@/lib/movements";
 import { youtubeId } from "@/lib/youtube";
 import { BodyMap } from "@/components/BodyMap";
@@ -45,10 +44,12 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
   const { slug } = await params;
   const m = await getMovement(slug);
   if (!m) notFound();
+  // The only movement on its machine: both are one page, at the machine's address.
+  const machineSlug = (await movementPages()).machineFor(m.slug);
+  if (machineSlug) permanentRedirect(`/machines/${machineSlug}`);
 
   const video = youtubeId(m.youtube_url);
   const intro = splitLede(m.description);
-  const workouts = await workoutsWithMovement(m.slug);
   const area = bodyAreaLabel(m.body_area);
   const gear = equipmentGroup(m.equipment_category);
   // The body map replaces the old muscle sentence; that sentence shows only if a movement has no groups yet.
@@ -100,15 +101,7 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
           </Card>
         ) : null}
 
-        {m.tips?.length ? (
-          <Card title="How to do it" labelledBy="how-to">
-            <ol className="m-0 flex flex-col gap-2 pl-5 text-[15px]">
-              {m.tips.map((t) => (
-                <li key={t}><Weight text={t} hint={m.name} /></li>
-              ))}
-            </ol>
-          </Card>
-        ) : null}
+        <HowTo m={m} />
 
         {m.common_faults.length ? (
           <Card title="Common faults" labelledBy="faults">
@@ -123,46 +116,9 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
           </Card>
         ) : null}
 
-        {m.scaling_options.length ? (
-          <Card title="Easier and harder versions" labelledBy="versions">
-            <ul className="m-0 flex list-none flex-col p-0 text-[15px]">
-              {m.scaling_options.map((s) => (
-                <li key={`${s.level}-${s.movement}`} className="flex gap-3 border-t border-divider py-2.5">
-                  <span className="w-[84px] shrink-0 font-bold">{scalingLevelLabel(s.level)}</span>
-                  <span className="flex flex-col">
-                    <span className="font-semibold">{s.movement}</span>
-                    {s.notes ? <span className="text-ink-2"><Weight text={s.notes} hint={`${s.movement} ${m.name}`} /></span> : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : null}
+        <Versions m={m} />
 
-        {workouts.length ? (
-          <section aria-labelledby="in-workouts" className="flex flex-col gap-2.5">
-            <h2 id="in-workouts" className="m-0 px-1 text-lg font-bold">
-              Workouts with {m.name.toLowerCase()}
-            </h2>
-            <div className="grid grid-cols-2 gap-2">
-              {workouts.slice(0, 8).map((w) => (
-                <Link
-                  key={w.slug}
-                  href={`/workouts/${w.slug}`}
-                  className="flex flex-col rounded-[14px] border border-line bg-surface px-3.5 py-3 text-ink no-underline"
-                >
-                  <span className="text-[17px] font-extrabold">{w.name}</span>
-                  <span className="text-[13px] text-ink-2">{categoryLabel(w.category)}</span>
-                </Link>
-              ))}
-            </div>
-            {workouts.length > 8 ? (
-              <p className="m-0 px-1 text-sm text-ink-2">
-                And <span className="font-mono">{workouts.length - 8}</span> more.
-              </p>
-            ) : null}
-          </section>
-        ) : null}
+        <InWorkouts m={m} />
       </div>
     </div>
   );

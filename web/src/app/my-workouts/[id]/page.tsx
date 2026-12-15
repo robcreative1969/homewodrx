@@ -6,6 +6,7 @@ import { Card } from "@/components/Card";
 import { LogPanel } from "@/components/log/LogPanel";
 import { repGrid, scoreKindFor } from "@/lib/log";
 import { FOCUSES, LEVELS, equipmentLabel, parseBuilderParams } from "@/lib/builderOptions";
+import { movementPages } from "@/lib/movements";
 import { getSavedBuilder } from "@/lib/savedServer";
 import { RemoveSaved } from "./RemoveSaved";
 
@@ -17,6 +18,7 @@ export default async function SavedBuilderPage({ params }: PageProps<"/my-workou
   if (!user) redirect(`/login?next=${encodeURIComponent(`/my-workouts/${id}`)}`);
   if (!saved || !workout) notFound();
 
+  const pages = await movementPages();
   const choices = parseBuilderParams(Object.fromEntries(new URLSearchParams(saved.ref)));
   const level = LEVELS.find((l) => l.code === choices?.level)?.label;
   const focus = choices?.focus.map((f) => FOCUSES.find((x) => x.code === f)?.label).filter(Boolean).join(", ");
@@ -40,7 +42,7 @@ export default async function SavedBuilderPage({ params }: PageProps<"/my-workou
             <li key={`${r.slug}-${i}`} className="flex flex-col border-t border-divider py-3">
               <span className="flex items-baseline justify-between gap-3">
                 {r.slug ? (
-                  <Link href={`/movements/${r.slug}`} className="text-lg font-bold text-ink">{r.movement}</Link>
+                  <Link href={pages.hrefFor(r.slug)} className="text-lg font-bold text-ink">{r.movement}</Link>
                 ) : (
                   <span className="text-lg font-bold">{r.movement}</span>
                 )}

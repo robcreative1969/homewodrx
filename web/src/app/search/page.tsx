@@ -6,7 +6,7 @@ import { postImage } from "@/lib/blogImages";
 import { listGear } from "@/lib/shop";
 import { categoryLabel } from "@/lib/labels";
 import { listMachines } from "@/lib/machines";
-import { bodyAreaLabel, listMovements } from "@/lib/movements";
+import { bodyAreaLabel, listMovements, movementPages } from "@/lib/movements";
 import { listRoutines, listStretches } from "@/lib/stretches";
 import { listWorkouts } from "@/lib/workouts";
 import { equipmentLabel } from "@/lib/builderOptions";
@@ -104,13 +104,14 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     return matches(title) ? 2 : 1;
   };
 
-  const [workouts, movements, stretches, routines, machines, posts] = await Promise.all([
+  const [workouts, movements, stretches, routines, machines, posts, pages] = await Promise.all([
     listWorkouts(),
     listMovements(),
     listStretches(),
     listRoutines(),
     listMachines(),
     listPosts(),
+    movementPages(),
   ]);
   const counts = {
     workouts: workouts.length,
@@ -128,7 +129,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       movements: movements
         .filter((m) => matches(m.name, m.muscles, m.equipment_category))
         .map((m) => ({
-          href: `/movements/${m.slug}`,
+          href: pages.hrefFor(m.slug),
           title: m.name,
           detail: [bodyAreaLabel(m.body_area), m.equipment_category && m.equipment_category !== "bodyweight" ? equipmentLabel(m.equipment_category) : "No gear"].join(" · "),
           img: thumb(m.youtube_url),

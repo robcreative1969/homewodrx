@@ -24,6 +24,7 @@ import {
   scoreInstruction,
   scoreTargets,
 } from "@/lib/workouts";
+import { movementPages } from "@/lib/movements";
 import { youtubeId } from "@/lib/youtube";
 import { extrasFor } from "@/lib/workoutExtras";
 
@@ -57,7 +58,7 @@ const SCORE_TALK = /\b(sub-\d|elite|under \d+\s*min|minutes? is)/i;
 
 export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug]">) {
   const { slug } = await params;
-  const [w, all, linkFor] = await Promise.all([getWorkout(slug), listWorkouts(), movementLinker()]);
+  const [w, all, linkFor, pages] = await Promise.all([getWorkout(slug), listWorkouts(), movementLinker(), movementPages()]);
   // The old site had a few underscore addresses (fight_gone_bad); send them to the real page.
   if (!w && slug.includes("_")) permanentRedirect(`/workouts/${slug.replace(/_/g, "-")}`);
   if (!w) notFound();
@@ -148,7 +149,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
                 <span className="flex flex-col">
                   {showReps(m.reps) ? <span className="font-mono text-sm text-ink-2">{m.reps}</span> : null}
                   {mSlug ? (
-                    <Link href={`/movements/${mSlug}`} className="text-lg font-bold text-ink">{m.name}</Link>
+                    <Link href={pages.hrefFor(mSlug)} className="text-lg font-bold text-ink">{m.name}</Link>
                   ) : (
                     <span className="text-lg font-bold">{m.name}</span>
                   )}
@@ -232,7 +233,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workouts/[slug
               <li key={`${sw.from}-${sw.to}`} className="flex flex-wrap items-baseline gap-x-1.5 border-t border-divider py-2.5">
                 <span className="text-ink-2">{sw.from} →</span>
                 {sw.slug ? (
-                  <Link href={`/movements/${sw.slug}`} className="font-bold text-ink">{sw.to}</Link>
+                  <Link href={pages.hrefFor(sw.slug)} className="font-bold text-ink">{sw.to}</Link>
                 ) : (
                   <span className="font-bold">{sw.to}</span>
                 )}
