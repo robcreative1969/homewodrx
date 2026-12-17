@@ -3,6 +3,8 @@ import Link from "next/link";
 import { mainMuscles, muscleIndex } from "@/lib/muscles";
 import { redirect } from "next/navigation";
 import { LibrarySwitch } from "@/components/LibrarySwitch";
+import { ListSearch } from "@/components/ListSearch";
+import { gearWords, normalize } from "@/lib/siteSearch";
 import {
   BODY_AREAS,
   EQUIPMENT_GROUPS,
@@ -80,55 +82,17 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <LibrarySwitch current="movements" />
-      <div className="flex flex-col gap-1">
-        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{heading(area, equipment)}</h1>
-        <p className="m-0 text-ink-2">
-          <span className="font-mono font-bold text-ink">{movements.length}</span> movements
-        </p>
-      </div>
-
-
-      <div className="flex flex-col gap-3">
-        <nav aria-label="Body area" className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-wider text-ink-3 uppercase">Body area</span>
-          <ul className={row}>
-            <li>
-              <Link href={filterHref(null, equipment)} aria-current={!area ? "page" : undefined} className={chip(!area)}>All</Link>
-            </li>
-            {Object.entries(BODY_AREAS).map(([key, label]) =>
-              areaCounts.get(key) ? (
-                <li key={key}>
-                  <Link href={filterHref(area === key ? null : key, equipment)} aria-current={area === key ? "page" : undefined} className={chip(area === key)}>
-                    {label} <span className="ml-1.5 font-mono">{areaCounts.get(key)}</span>
-                  </Link>
-                </li>
-              ) : null,
-            )}
-          </ul>
-        </nav>
-        <nav aria-label="Equipment" className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold tracking-wider text-ink-3 uppercase">Equipment</span>
-          <ul className={row}>
-            <li>
-              <Link href={filterHref(area, null)} aria-current={!equipment ? "page" : undefined} className={chip(!equipment)}>All</Link>
-            </li>
-            {EQUIPMENT_GROUPS.map((g) =>
-              equipmentCounts.get(g.key) ? (
-                <li key={g.key}>
-                  <Link href={filterHref(area, equipment === g.key ? null : g.key)} aria-current={equipment === g.key ? "page" : undefined} className={chip(equipment === g.key)}>
-                    {g.label} <span className="ml-1.5 font-mono">{equipmentCounts.get(g.key)}</span>
-                  </Link>
-                </li>
-              ) : null,
-            )}
-          </ul>
-        </nav>
-      </div>
-
-      {movements.length ? (
-        <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {movements.map((m) => (
-            <li key={m.slug}>
+      <ListSearch
+        path="/movements"
+        label="Search movements by name, muscle or gear"
+        placeholder="Search name, muscle or gear"
+        noun="movement"
+        within={area || equipment ? [area ? BODY_AREAS[area] : null, equipment ? EQUIPMENT_GROUPS.find((g) => g.key === equipment)?.label : null].filter(Boolean).join(" · ") : null}
+        items={movements.map((m) => ({
+          id: m.slug,
+          name: m.name,
+          text: normalize([m.name, m.muscles, mainMuscles(muscles.get(m.slug)), gearWords(m.equipment_category), pages.machineName(m.machine_id), ...every.filter((p) => pages.isPart(p.slug) && pages.hrefFor(p.slug) === pages.hrefFor(m.slug)).map((p) => p.name)].filter(Boolean).join(" ")),
+          card: (
               <Link
                 href={pages.hrefFor(m.slug)}
                 className="flex h-full flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3 text-ink no-underline"
@@ -142,14 +106,60 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
                 {mainMuscles(muscles.get(m.slug)) ?? m.muscles ? <span className="text-sm text-ink-2">{mainMuscles(muscles.get(m.slug)) ?? m.muscles}</span> : null}
                 {pages.machineNote(m) ? <span className="text-[13px] text-ink-3">On the {pages.machineNote(m)}</span> : null}
               </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="m-0 rounded-2xl border border-line bg-surface p-4">
-          No movements match both filters. <Link href={filterHref(area, null)} className="font-semibold text-ink">Clear the equipment filter</Link>.
-        </p>
-      )}
+          ),
+        }))}
+        heading={
+          <div className="flex flex-col gap-1">
+            <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{heading(area, equipment)}</h1>
+            <p className="m-0 text-ink-2">
+              <span className="font-mono font-bold text-ink">{movements.length}</span> movements
+            </p>
+          </div>
+        }
+        filters={
+          <div className="flex flex-col gap-3">
+            <nav aria-label="Body area" className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold tracking-wider text-ink-3 uppercase">Body area</span>
+              <ul className={row}>
+                <li>
+                  <Link href={filterHref(null, equipment)} aria-current={!area ? "page" : undefined} className={chip(!area)}>All</Link>
+                </li>
+                {Object.entries(BODY_AREAS).map(([key, label]) =>
+                  areaCounts.get(key) ? (
+                    <li key={key}>
+                      <Link href={filterHref(area === key ? null : key, equipment)} aria-current={area === key ? "page" : undefined} className={chip(area === key)}>
+                        {label} <span className="ml-1.5 font-mono">{areaCounts.get(key)}</span>
+                      </Link>
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            </nav>
+            <nav aria-label="Equipment" className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold tracking-wider text-ink-3 uppercase">Equipment</span>
+              <ul className={row}>
+                <li>
+                  <Link href={filterHref(area, null)} aria-current={!equipment ? "page" : undefined} className={chip(!equipment)}>All</Link>
+                </li>
+                {EQUIPMENT_GROUPS.map((g) =>
+                  equipmentCounts.get(g.key) ? (
+                    <li key={g.key}>
+                      <Link href={filterHref(area, equipment === g.key ? null : g.key)} aria-current={equipment === g.key ? "page" : undefined} className={chip(equipment === g.key)}>
+                        {g.label} <span className="ml-1.5 font-mono">{equipmentCounts.get(g.key)}</span>
+                      </Link>
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            </nav>
+          </div>
+        }
+        empty={
+            <p className="m-0 rounded-2xl border border-line bg-surface p-4">
+              No movements match both filters. <Link href={filterHref(area, null)} className="font-semibold text-ink">Clear the equipment filter</Link>.
+            </p>
+        }
+      />
     </div>
   );
 }

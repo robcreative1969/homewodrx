@@ -13,7 +13,7 @@ import { equipmentLabel } from "@/lib/builderOptions";
 import { youtubeId, youtubeThumbnail } from "@/lib/youtube";
 import { WorkoutCard } from "@/components/WorkoutCard";
 import { LogSearch } from "@/components/SiteMetrics";
-import { hasWord, normalize, stems, suggestSpelling, variantsOf } from "@/lib/siteSearch";
+import { gearWords, matchesSearch, nameScore, normalize, suggestSpelling, workoutText } from "@/lib/siteSearch";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -82,23 +82,14 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   };
 
   type Group = { kind: Kind; label: string; hits: Hit[]; best: number };
-  const find = (typed: string): Group[] => {
-    const terms = typed.split(" ").filter(Boolean);
-    if (!terms.length) return [];
-    const variants = terms.map(variantsOf);
-    const matches = (...fields: (string | null | undefined)[]) => {
-      const text = normalize(fields.filter(Boolean).join(" "));
-      return variants.every((vs) => vs.some((v) => hasWord(text, v)));
-    };
-    /** 3: the title is what was typed; 2: the title has every word; 1: a match elsewhere (a workout's movements, the muscles). */
-    const scoreOf = (title: string) => {
-      const t = normalize(title);
-      if (t === typed || stems(typed).includes(t) || stems(t).includes(typed)) return 3;
-      return matches(title) ? 2 : 1;
-    };
+  /** wide: also look in gear descriptions and routine taglines, where a word is often only mentioned in passing. */
+  const find = (typed: string, wide = false): Group[] => {
+    if (!typed) return [];
+    const matches = (...fields: (string | null | undefined)[]) => matchesSearch(normalize(fields.filter(Boolean).join(" ")), typed);
+    const scoreOf = (title: string) => nameScore(title, typed);
     const raw: Record<Kind, Omit<Hit, "score">[]> = {
       movements: movements
-        .filter((m) => matches(m.name, m.muscles, m.equipment_category, pages.machineName(m.machine_id)))
+        .filter((m) => matches(m.name, m.muscles, gearWords(m.equipment_category), pages.machineName(m.machine_id)))
         .map((m) => ({
           // Its machine's name finds it too, when the two share a page ("leg extension machine").
           alias: pages.machineFor(m.slug) ? pages.machineName(m.machine_id) : null,
@@ -110,7 +101,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           blurb: m.muscles ? `Works: ${m.muscles}` : undefined,
         })),
       workouts: workouts
-        .filter((w) => matches(w.name, w.scheme, ...(w.movements ?? []).map((m) => m.name)))
+        .filter((w) => matchesSearch(workoutText(w), typed))
         .map((w) => ({ href: `/workouts/${w.slug}`, title: w.name, detail: categoryLabel(w.category), workout: w })),
       stretches: [
         ...stretches.filter((s) => matches(s.name)).map((s) => ({
@@ -119,7 +110,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           detail: s.sides ? "Stretch · each side" : "Stretch",
           img: thumb(s.youtube_url),
         })),
-        ...routines.filter((r) => matches(r.name, r.tagline)).map((r) => ({
+        ...routines.filter((r) => matches(r.name, wide ? r.tagline : null)).map((r) => ({
           href: `/stretch-routines/${r.slug}`,
           title: r.name,
           detail: "Stretch routine",
@@ -131,7 +122,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         .map((m) => ({ href: `/machines/${m.slug}`, title: m.name, detail: "Movements, setup and safety" })),
       gear: listGear().flatMap((sec) =>
         sec.items
-          .filter((it) => matches(it.name, it.description, sec.title))
+          .filter((it) => matches(it.name, sec.title, wide ? it.description : null))
           .map((it) => ({ href: `/shop#${sec.id}`, title: it.name, detail: `Gear · ${sec.title}`, blurb: it.description })),
       ),
       blog: posts
@@ -154,6 +145,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   };
   const typed = normalize(query);
   let groups = find(typed);
+  if (!groups.length) groups = find(typed, true);
   // Nothing found: try the closest spelling the site knows, and say so on the page.
   let corrected: string | null = null;
   if (typed && !groups.length) {
@@ -259,7 +251,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {hits.slice(0, limit).map((h) => (
                 <li key={h.href} className="flex [&>a]:w-full">
-                  {h.workout ? <WorkoutCard w={h.workout} showCategory /> : <HitCard hit={h} />}
+                  {h.workout ? <WorkoutCard w={h.workout} showCategory typed={corrected ?? typed} /> : <HitCard hit={h} />}
                 </li>
               ))}
             </ul>

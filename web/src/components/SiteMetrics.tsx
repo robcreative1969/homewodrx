@@ -78,10 +78,10 @@ export function SiteMetrics() {
 }
 
 /** Logs one site search once the results are on screen. */
-export function LogSearch({ query, results }: { query: string; results: number }) {
+export function LogSearch({ query, results, path = "/search" }: { query: string; results: number; path?: string }) {
   useEffect(() => {
     if (query.trim().length < 2) return;
-    send({ p_kind: "search", p_host: location.hostname, p_path: "/search", p_device: device(), p_query: query, p_results: results });
-  }, [query, results]);
+    send({ p_kind: "search", p_host: location.hostname, p_path: path, p_device: device(), p_query: query, p_results: results });
+  }, [query, results, path]);
   return null;
 }
