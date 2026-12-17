@@ -61,6 +61,8 @@ test("stretches by body part, in everyday words", () => {
   has("butt", t("Figure-4 Stretch", ["Hips"], ["glutes"]));
   has("lower back", t("Child's Pose", ["Back"], ["lower-back", "lats"]));
   has("groin", t("Adductor Rock-Back", ["Hips"], ["glutes"]));
+  for (const q of ["foot", "feet", "toes", "arch", "plantar fascia"]) has(q, t("Kneeling Toe Stretch", ["Calves"], []));
+  has("foot", t("Ankle Circles", ["Calves"], ["calves"]));
   has("pigeon", t("Pigeon Pose", ["Hips"], ["glutes"]));
   assert.ok(!matchesSearch(t("Wrist Circles", ["Wrists"], ["forearms"]), "hips"));
 });

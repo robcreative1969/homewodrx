@@ -35,6 +35,8 @@ const SYNONYMS: Record<string, string[]> = {
   du: ["double under"],
   calf: ["calves"],
   calves: ["calf"],
+  foot: ["feet"],
+  feet: ["foot"],
 };
 
 /** The rowing machine and using it. */
@@ -115,7 +117,9 @@ const BODY_WORDS: Record<string, string> = {
 /** What a stretch can be found by: name, type, focus areas and the main muscles it works. */
 export function stretchText(s: { name: string; kind?: string | null; focus: string[]; muscles: string[] }) {
   const groin = /adductor|butterfly|frog|straddle/i.test(s.name) ? "adductors groin inner thighs" : "";
-  return normalize([s.name, s.kind, ...s.focus, ...s.muscles.map((m) => BODY_WORDS[m] ?? m), groin].filter(Boolean).join(" "));
+  const foot = /\b(toes?|foot|feet|ankles?|shin)\b/i.test(s.name) || s.focus.includes("Feet") ? "feet" : "";
+  const sole = /\b(toes?|foot|feet)\b/i.test(s.name) ? "sole arch plantar fascia fasciitis" : "";
+  return normalize([s.name, s.kind, ...s.focus, ...s.muscles.map((m) => BODY_WORDS[m] ?? m), groin, foot, sole].filter(Boolean).join(" "));
 }
 
 /** What a workout can be found by: name, scheme, movements and gear. */

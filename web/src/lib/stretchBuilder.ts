@@ -7,7 +7,9 @@ import type { StretchStep } from "@/lib/stretchSession";
 // Links without v=2 were made before the Dec 2026 stretch additions; they build from the
 // stretches that existed then, so a shared link keeps opening the same routine.
 export const STRETCH_POOL_V1_BEFORE = "2026-12-01T00:00:00Z";
-export const STRETCH_LINK_VERSION = 2;
+// v=3: the foot stretches of Dec 17 2026; v=2 links build without them.
+export const STRETCH_POOL_V2_BEFORE = "2026-12-17T00:00:00Z";
+export const STRETCH_LINK_VERSION = 3;
 
 export const STRETCH_FOCUSES = [
   { code: "full", label: "Full Body" },
@@ -18,6 +20,7 @@ export const STRETCH_FOCUSES = [
   { code: "hamstrings", label: "Hamstrings" },
   { code: "chest", label: "Chest" },
   { code: "calves", label: "Calves" },
+  { code: "feet", label: "Feet" },
   { code: "quads", label: "Quads" },
   { code: "wrists", label: "Wrists" },
 ] as const;
@@ -46,7 +49,7 @@ export type StretchBuilderParams = {
   level: StretchLevel;
   minutes: number;
   seed: number | null;
-  /** 1 for links made before v=2 existed; new links are always the current version. */
+  /** 1 for links without v; new links are always the current version. */
   version: number;
 };
 
@@ -142,7 +145,8 @@ export type BuiltStretchRoutine = {
 export function buildStretchRoutine(all: PoolStretch[], p: StretchBuilderParams, seed: number): BuiltStretchRoutine | null {
   const rng = seededRng(seed);
   const wide = p.focus.includes("full");
-  const pool = p.version >= 2 ? all : all.filter((s) => !s.created_at || s.created_at < STRETCH_POOL_V1_BEFORE);
+  const before = p.version >= 3 ? null : p.version === 2 ? STRETCH_POOL_V2_BEFORE : STRETCH_POOL_V1_BEFORE;
+  const pool = before ? all.filter((s) => !s.created_at || s.created_at < before) : all;
   const usable = pool.filter(
     (s) => s.modality && p.types.includes(s.modality) && (!s.level?.length || s.level.includes(p.level)),
   );
