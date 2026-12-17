@@ -13,6 +13,7 @@ import { equipmentLabel } from "@/lib/builderOptions";
 import { youtubeId, youtubeThumbnail } from "@/lib/youtube";
 import { WorkoutCard } from "@/components/WorkoutCard";
 import { LogSearch } from "@/components/SiteMetrics";
+import { hasWord, normalize, stems, suggestSpelling, variantsOf } from "@/lib/siteSearch";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -48,35 +49,6 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: "blog", label: "Blog" },
 ];
 
-/** A word and its simple stems, so "rower" finds "rowing" and "swings" finds "swing". */
-function stems(t: string) {
-  const out = [t];
-  for (const end of ["ers", "er", "ing", "es", "s"]) {
-    if (t.length > end.length + 2 && t.endsWith(end)) out.push(t.slice(0, -end.length));
-  }
-  return out;
-}
-
-function normalize(s: string) {
-  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
-}
-
-/**
- * Short names the site uses, both ways: a search for "kettlebell" finds "KB Halo" and a
- * search for "KB" finds "Kettlebell Swings" (Rob, Dec 8 2026).
- */
-const SYNONYMS: Record<string, string[]> = {
-  kb: ["kettlebell"],
-  kettlebell: ["kb"],
-  db: ["dumbbell"],
-  dumbbell: ["db"],
-  bb: ["barbell"],
-  barbell: ["bb"],
-  hspu: ["handstand push"],
-  t2b: ["toes to bar"],
-  du: ["double under"],
-};
-
 const thumb = (url: string | null | undefined) => {
   const id = youtubeId(url);
   return id ? youtubeThumbnail(id) : undefined;
@@ -86,24 +58,6 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const { q, type } = await searchParams;
   const query = typeof q === "string" ? q.trim().slice(0, 80) : "";
   const only = KINDS.find((k) => k.kind === type)?.kind ?? null;
-  const terms = normalize(query).split(" ").filter(Boolean);
-  /** Each term's spellings: its stems and its short-name twins (kb ↔ kettlebell). */
-  const variants = terms.map((t) => [...stems(t), ...(SYNONYMS[t] ?? SYNONYMS[stems(t).at(-1)!] ?? []).flatMap(stems)]);
-  const has = (text: string, v: string) =>
-    // Short words ("kb", "db") only as whole words, so "kb" doesn't match inside "kickback".
-    v.length <= 3 ? ` ${text} `.includes(` ${v} `) || text.split(" ").some((w) => w.startsWith(v) && w.length <= v.length + 1) : text.includes(v);
-  const matches = (...fields: (string | null | undefined)[]) => {
-    const text = normalize(fields.filter(Boolean).join(" "));
-    return terms.length > 0 && variants.every((vs) => vs.some((v) => has(text, v)));
-  };
-  /** 3: the title is what was typed; 2: the title has every word; 1: a match elsewhere (a workout's movements, the muscles). */
-  const typed = normalize(query);
-  const scoreOf = (title: string) => {
-    const t = normalize(title);
-    if (t === typed || stems(typed).includes(t) || stems(t).includes(typed)) return 3;
-    return matches(title) ? 2 : 1;
-  };
-
   const [workouts, movements, stretches, routines, machines, posts, pages] = await Promise.all([
     listWorkouts(),
     listMovements(),
@@ -123,8 +77,21 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     gear: listGear().reduce((n, sec) => n + sec.items.length, 0),
   };
 
-  let groups: { kind: Kind; label: string; hits: Hit[]; best: number }[] = [];
-  if (terms.length) {
+  type Group = { kind: Kind; label: string; hits: Hit[]; best: number };
+  const find = (typed: string): Group[] => {
+    const terms = typed.split(" ").filter(Boolean);
+    if (!terms.length) return [];
+    const variants = terms.map(variantsOf);
+    const matches = (...fields: (string | null | undefined)[]) => {
+      const text = normalize(fields.filter(Boolean).join(" "));
+      return variants.every((vs) => vs.some((v) => hasWord(text, v)));
+    };
+    /** 3: the title is what was typed; 2: the title has every word; 1: a match elsewhere (a workout's movements, the muscles). */
+    const scoreOf = (title: string) => {
+      const t = normalize(title);
+      if (t === typed || stems(typed).includes(t) || stems(t).includes(typed)) return 3;
+      return matches(title) ? 2 : 1;
+    };
     const raw: Record<Kind, Omit<Hit, "score">[]> = {
       movements: movements
         .filter((m) => matches(m.name, m.muscles, m.equipment_category))
@@ -164,7 +131,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         .filter((p) => matches(p.title, p.excerpt, ...p.tags))
         .map((p) => ({ href: `/blog/${p.slug}`, title: p.title, detail: p.categoryLabel, img: postImage(p.slug)?.src, blurb: p.excerpt })),
     };
-    groups = KINDS.map(({ kind, label }) => {
+    return KINDS.map(({ kind, label }) => {
       // Best matches first within each kind.
       const hits = raw[kind].map((h) => ({ ...h, score: scoreOf(h.title) })).sort((a, b) => b.score - a.score);
       return { kind, label, hits, best: hits[0]?.score ?? 0 };
@@ -172,6 +139,26 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       .filter((g) => g.hits.length)
       // Kinds ordered by their best match; ties keep the order above (movements first).
       .sort((a, b) => b.best - a.best);
+  };
+  const typed = normalize(query);
+  let groups = find(typed);
+  // Nothing found: try the closest spelling the site knows, and say so on the page.
+  let corrected: string | null = null;
+  if (typed && !groups.length) {
+    const guess = suggestSpelling(typed, [
+      ...workouts.flatMap((w) => [w.name, ...(w.movements ?? []).map((m) => m.name)]),
+      ...movements.flatMap((m) => [m.name, m.muscles ?? ""]),
+      ...stretches.map((s) => s.name),
+      ...routines.map((r) => r.name),
+      ...machines.flatMap((m) => [m.name, ...(m.muscle_groups ?? [])]),
+      ...listGear().flatMap((sec) => [sec.title, ...sec.items.map((it) => it.name)]),
+      ...posts.flatMap((p) => [p.title, ...p.tags]),
+    ]);
+    const again = guess ? find(guess) : [];
+    if (again.length) {
+      groups = again;
+      corrected = guess;
+    }
   }
   const total = groups.reduce((n, g) => n + g.hits.length, 0);
   // The top card: only a clear winner. Its title is what was typed ("kettlebell swings"), or
@@ -198,9 +185,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <button type="submit" className="h-12 rounded-xl bg-accent px-5 font-bold text-accent-ink">Search</button>
       </form>
 
-      {terms.length ? <LogSearch query={query} results={total} /> : null}
+      {typed ? <LogSearch query={query} results={total} /> : null}
 
-      {terms.length && total ? (
+      {corrected ? (
+        <p role="status" className="m-0 text-ink-2">
+          Nothing matched &ldquo;{query}&rdquo;. Showing results for <strong className="text-ink">{corrected}</strong>.
+        </p>
+      ) : null}
+
+      {typed && total ? (
         // One kind at a time, or all of them. Wraps to more lines rather than scrolling sideways (Rob, Dec 8).
         <nav aria-label="Kinds of results">
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -262,11 +255,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         );
       })}
 
-      {terms.length && total === 0 ? (
+      {typed && total === 0 ? (
         <p className="m-0 text-ink-2">Nothing matched &ldquo;{query}&rdquo;. Try a shorter word, or one of these:</p>
       ) : null}
 
-      {!terms.length || total === 0 ? <SearchStart counts={counts} /> : null}
+      {!typed || total === 0 ? <SearchStart counts={counts} /> : null}
     </div>
   );
 }
