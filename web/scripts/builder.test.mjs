@@ -97,12 +97,16 @@ test(`links without v give the same workouts as before (generator at ${BASELINE}
   const file = path.join(dir, "generator.ts");
   fs.writeFileSync(file, source);
   const old = await import(file);
+  // restSeconds (Dec 6 2026) only tells the circuit timer about the rest the workout already
+  // had, so it isn't a different workout. Both sides use today's movement list, so this
+  // doesn't catch links that change because a movement was added or renamed.
+  const same = (w) => JSON.stringify(w && { ...w, restSeconds: undefined });
   const diffs = [];
   for (const { opts, seed } of cases) {
     // The old picker never saw movements added since (NOT_IN_V1).
-    const before = JSON.stringify(old.generateWorkout(pool.filter((m) => !NOT_IN_V1.has(m.slug)), opts, seed));
-    const now = JSON.stringify(generateWorkout(pool, opts, seed));
-    const nowV1 = JSON.stringify(generateWorkout(pool, { ...opts, version: 1 }, seed));
+    const before = same(old.generateWorkout(pool.filter((m) => !NOT_IN_V1.has(m.slug)), opts, seed));
+    const now = same(generateWorkout(pool, opts, seed));
+    const nowV1 = same(generateWorkout(pool, { ...opts, version: 1 }, seed));
     if (before !== now || before !== nowV1) diffs.push(`${JSON.stringify(opts)} seed ${seed}`);
   }
   fs.rmSync(dir, { recursive: true, force: true });
