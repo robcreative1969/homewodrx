@@ -6,7 +6,7 @@ import { postImage } from "@/lib/blogImages";
 import { listGear } from "@/lib/shop";
 import { categoryLabel } from "@/lib/labels";
 import { listMachines } from "@/lib/machines";
-import { bodyAreaLabel, listMovements, movementPages } from "@/lib/movements";
+import { bodyAreaLabel, inEquipmentGroup, listMovements, movementPages } from "@/lib/movements";
 import { listRoutines, listStretches } from "@/lib/stretches";
 import { listWorkouts } from "@/lib/workouts";
 import { equipmentLabel } from "@/lib/builderOptions";
@@ -37,6 +37,10 @@ type Hit = {
   /** Longer text for the top card. */
   blurb?: string;
   workout?: WorkoutItem;
+  /** Another name that counts as its title. */
+  alias?: string | null;
+  /** Covered on the main movement's page (500m Row). */
+  part?: boolean;
   score: number;
 };
 
@@ -44,7 +48,7 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: "movements", label: "Movements" },
   { kind: "workouts", label: "Workouts" },
   { kind: "stretches", label: "Stretches" },
-  { kind: "machines", label: "Machines" },
+  { kind: "machines", label: "Machine guides" },
   { kind: "gear", label: "Gear" },
   { kind: "blog", label: "Blog" },
 ];
@@ -69,10 +73,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   ]);
   const counts = {
     workouts: workouts.length,
-    movements: movements.length,
+    movements: movements.filter((m) => !pages.isPart(m.slug)).length,
     stretches: stretches.length,
     routines: routines.length,
-    machines: machines.length,
+    machines: movements.filter((m) => !pages.isPart(m.slug) && inEquipmentGroup(m, "machines")).length,
     posts: posts.length,
     gear: listGear().reduce((n, sec) => n + sec.items.length, 0),
   };
@@ -94,8 +98,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     };
     const raw: Record<Kind, Omit<Hit, "score">[]> = {
       movements: movements
-        .filter((m) => matches(m.name, m.muscles, m.equipment_category))
+        .filter((m) => matches(m.name, m.muscles, m.equipment_category, pages.machineName(m.machine_id)))
         .map((m) => ({
+          // Its machine's name finds it too, when the two share a page ("leg extension machine").
+          alias: pages.machineFor(m.slug) ? pages.machineName(m.machine_id) : null,
+          part: pages.isPart(m.slug),
           href: pages.hrefFor(m.slug),
           title: m.name,
           detail: [bodyAreaLabel(m.body_area), m.equipment_category && m.equipment_category !== "bodyweight" ? equipmentLabel(m.equipment_category) : "No gear"].join(" · "),
@@ -120,8 +127,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         })),
       ],
       machines: machines
-        .filter((m) => matches(m.name, ...(m.muscle_groups ?? [])))
-        .map((m) => ({ href: `/machines/${m.slug}`, title: m.name, detail: "Machine" })),
+        .filter((m) => !pages.sharedMachines.has(m.slug) && matches(m.name, ...(m.muscle_groups ?? [])))
+        .map((m) => ({ href: `/machines/${m.slug}`, title: m.name, detail: "Movements, setup and safety" })),
       gear: listGear().flatMap((sec) =>
         sec.items
           .filter((it) => matches(it.name, it.description, sec.title))
@@ -133,7 +140,12 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     };
     return KINDS.map(({ kind, label }) => {
       // Best matches first within each kind.
-      const hits = raw[kind].map((h) => ({ ...h, score: scoreOf(h.title) })).sort((a, b) => b.score - a.score);
+      const all = raw[kind]
+        .map((h) => ({ ...h, score: Math.max(scoreOf(h.title), h.alias ? scoreOf(h.alias) : 0) }))
+        .sort((a, b) => b.score - a.score || Number(!!a.part) - Number(!!b.part));
+      // The rowing distances share one page: show it once, under the name that matches best.
+      const seen = new Set<string>();
+      const hits = kind === "movements" ? all.filter((h) => !seen.has(h.href) && seen.add(h.href)) : all;
       return { kind, label, hits, best: hits[0]?.score ?? 0 };
     })
       .filter((g) => g.hits.length)
@@ -341,7 +353,7 @@ function SearchStart({ counts }: { counts: Record<string, number> }) {
     { href: "/movements", label: "Movements", count: counts.movements, img: "/images/banners/movements.jpg" },
     { href: "/stretches", label: "Stretches", count: counts.stretches, img: "/images/banners/stretches.jpg" },
     { href: "/stretch-routines", label: "Stretch routines", count: counts.routines, img: "/images/banners/stretch-routines.jpg" },
-    { href: "/machines", label: "Machines", count: counts.machines, img: "/images/banners/machines.jpg" },
+    { href: "/movements?equipment=machines", label: "Machine movements", count: counts.machines, img: "/images/banners/machines.jpg" },
     { href: "/blog", label: "Blog", count: counts.posts, img: "/images/blog/case-for-logging-workouts.jpg" },
     { href: "/shop", label: "Gear", count: counts.gear, img: "/images/banners/gear.jpg" },
     { href: "/daily-wod", label: "Today's Daily 20", count: null, img: "/images/banners/daily-20.jpg" },

@@ -44,9 +44,9 @@ export default async function MovementPage({ params }: PageProps<"/movements/[sl
   const { slug } = await params;
   const m = await getMovement(slug);
   if (!m) notFound();
-  // The only movement on its machine: both are one page, at the machine's address.
-  const machineSlug = (await movementPages()).machineFor(m.slug);
-  if (machineSlug) permanentRedirect(`/machines/${machineSlug}`);
+  // Shares a page with its machine, or with the movement it is part of: forward there.
+  const pages = await movementPages();
+  if (!pages.ownPage(m.slug)) permanentRedirect(pages.hrefFor(m.slug));
 
   const video = youtubeId(m.youtube_url);
   const intro = splitLede(m.description);
