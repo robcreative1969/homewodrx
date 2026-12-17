@@ -106,6 +106,16 @@ function unsubPage(title: string, text: string): string {
 
 // ── Email builders ────────────────────────────────────────────────────────────
 
+// Links back to the site say which email they came from, so the admin dashboard can count visits
+// from each one (Rob, Dec 17 2026). The email is named, never the person. The email-preferences
+// and unsubscribe links stay as they are, and a link that already has a tag keeps it.
+function tagLinks(emailHtml: string, source: string, campaign: string): string {
+  const name = campaign.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 40);
+  const tags = `utm_source=${source}&amp;utm_medium=email&amp;utm_campaign=${name}`;
+  return emailHtml.replace(/href="(https:\/\/(?:www\.)?homewodrx\.com(?:[/?][^"#]*)?)(#[^"]*)?"/g, (all, url: string, hash = "") =>
+    /utm_|\/email-preferences|unsubscribe/i.test(url) ? all : `href="${url}${url.includes("?") ? "&amp;" : "?"}${tags}${hash}"`);
+}
+
 function blogEmail(fields: Record<string, string>, unsubLink: string, linkLabel = "Unsubscribe"): { subject: string; html: string } {
   const { post_title, post_url, post_excerpt, post_category, reading_time } = fields;
   const previewText = post_excerpt.slice(0, 140);
@@ -175,7 +185,9 @@ function blogEmail(fields: Record<string, string>, unsubLink: string, linkLabel 
 </td></tr></table>
 </body></html>`;
 
-  return { subject, html: emailHtml };
+  // Named by the article: blog-email clicks on /blog/why-short-wods-work show as "why-short-wods-work".
+  const slug = post_url.split(/[?#]/)[0].split("/").filter(Boolean).pop() ?? "blog";
+  return { subject, html: tagLinks(emailHtml, "blog", slug) };
 }
 
 function announcementEmail(fields: Record<string, string>, unsubLink: string, linkLabel = "Unsubscribe"): { subject: string; html: string } {
@@ -239,7 +251,9 @@ function announcementEmail(fields: Record<string, string>, unsubLink: string, li
 </td></tr></table>
 </body></html>`;
 
-  return { subject, html: emailHtml };
+  // Named by the day it goes out (US Eastern).
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return { subject, html: tagLinks(emailHtml, "news", day) };
 }
 
 // ── Send via Resend ───────────────────────────────────────────────────────────

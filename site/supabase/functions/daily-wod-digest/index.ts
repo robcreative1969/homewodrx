@@ -320,6 +320,16 @@ const esc = (s: string) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, 
 // For sign-ups: the welcome line, the free account box, and a link to choose their emails.
 type Extras = { intro?: string; promo?: boolean; prefsUrl?: string };
 
+// Links back to the site say which email they came from, so the admin dashboard can count visits
+// from each one (Rob, Dec 17 2026). The email is named, never the person. The email-preferences
+// and unsubscribe links stay as they are, and a link that already has a tag keeps it.
+function tagLinks(emailHtml: string, source: string, campaign: string): string {
+  const name = campaign.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 40);
+  const tags = `utm_source=${source}&amp;utm_medium=email&amp;utm_campaign=${name}`;
+  return emailHtml.replace(/href="(https:\/\/(?:www\.)?homewodrx\.com(?:[/?][^"#]*)?)(#[^"]*)?"/g, (all, url: string, hash = "") =>
+    /utm_|\/email-preferences|unsubscribe/i.test(url) ? all : `href="${url}${url.includes("?") ? "&amp;" : "?"}${tags}${hash}"`);
+}
+
 function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, unsubUrl: string, extras: Extras = {}): string {
   const d = new Date(dateStr + "T12:00:00");
   const dateLabel = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
@@ -334,7 +344,7 @@ function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, un
       <td align="right" class="mv-reps" style="padding:11px 14px;border-top:${i === 0 ? "none" : "1px solid #eeeeee"};font-size:14px;color:#C41212;font-weight:800;white-space:nowrap;">${esc(r.reps)}</td>
     </tr>`).join("");
 
-  return `<!DOCTYPE html>
+  return tagLinks(`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -424,7 +434,7 @@ function buildEmailHtml(wod: Move, dateStr: string, firstName: string | null, un
     </td></tr>
   </table>
 </body>
-</html>`;
+</html>`, "daily20", dateStr);
 }
 
 // ───────────────────────────────────────────────────────────────────────────
