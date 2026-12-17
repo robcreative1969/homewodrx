@@ -33,9 +33,11 @@ const SYNONYMS: Record<string, string[]> = {
   hspu: ["handstand push"],
   t2b: ["toes to bar"],
   du: ["double under"],
+  calf: ["calves"],
+  calves: ["calf"],
 };
 
-/** Rowing on the machine, not barbell or dumbbell rows. */
+/** The rowing machine and using it. */
 const ROWER = /^row(ing|er|ers|erg|ergs)$/;
 
 /**
@@ -44,7 +46,9 @@ const ROWER = /^row(ing|er|ers|erg|ergs)$/;
  */
 export function wordMatches(word: string, term: string) {
   if (word === term) return true;
-  if (ROWER.test(term)) return ROWER.test(word);
+  // "rower" is the machine. "rowing" is any row, barbell and kettlebell included, with the
+  // machine first (Rob, Dec 17 2026); see searchScore.
+  if (ROWER.test(term)) return ROWER.test(word) || (term === "rowing" && /^rows?$/.test(word));
   // "500" finds "500m" but not "5000m"; "kb" finds "kbs" but not longer words.
   if (/^\d+$/.test(term)) return word.startsWith(term) && !/\d/.test(word[term.length]);
   if (term.length < 3) return word === `${term}s`;
@@ -72,6 +76,14 @@ export function nameScore(name: string, typed: string) {
   return matchesSearch(n, typed) ? 2 : 1;
 }
 
+/** nameScore, with matches elsewhere that use the very words typed ahead of looser ones. */
+export function searchScore(name: string, text: string, typed: string) {
+  const score = nameScore(name, typed);
+  if (score > 1) return score;
+  const words = new Set(text.split(" "));
+  return typed.split(" ").every((t) => words.has(t)) ? 1.5 : 1;
+}
+
 /**
  * Gear worth finding by name, from an equipment code. A pull-up bar or a box is left out: its
  * name is also a movement, so "pull ups" would find everything done on a bar.
@@ -91,6 +103,19 @@ const moveText = (name: string) => normalize(/^([\d,]+ ?m )?row( \(| for |$)/i.t
 export function moveMatches(name: string, typed: string) {
   const words = moveText(name).split(" ");
   return typed.split(" ").filter(Boolean).some((t) => answers(words, t));
+}
+
+/** Everyday words for the muscles a stretch works. */
+const BODY_WORDS: Record<string, string> = {
+  glutes: "glutes butt", quads: "quads thighs legs", hamstrings: "hamstrings thighs legs", calves: "calves legs", "hip-flexors": "hip flexors",
+  "lower-back": "lower back spine", "upper-back": "upper back spine", lats: "lats back", core: "core abs", biceps: "biceps arms", triceps: "triceps arms",
+  forearms: "forearms arms wrists",
+};
+
+/** What a stretch can be found by: name, type, focus areas and the main muscles it works. */
+export function stretchText(s: { name: string; kind?: string | null; focus: string[]; muscles: string[] }) {
+  const groin = /adductor|butterfly|frog|straddle/i.test(s.name) ? "adductors groin inner thighs" : "";
+  return normalize([s.name, s.kind, ...s.focus, ...s.muscles.map((m) => BODY_WORDS[m] ?? m), groin].filter(Boolean).join(" "));
 }
 
 /** What a workout can be found by: name, scheme, movements and gear. */

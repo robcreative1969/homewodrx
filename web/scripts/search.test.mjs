@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { editDistance, matchesSearch, nameScore, normalize, suggestSpelling, workoutText } = await import("../src/lib/siteSearch.ts");
+const { editDistance, matchesSearch, nameScore, normalize, searchScore, stretchText, suggestSpelling, workoutText } = await import("../src/lib/siteSearch.ts");
 
 const TITLES = [
   "Buriak", "Cindy", "Murph", "Fran", "Barraza", "Pull-Ups", "Push-Ups", "Kettlebell Swings", "Thrusters", "Burpees",
@@ -37,18 +37,32 @@ test("edit distance counts a swap as one", () => {
 
 const finds = (typed, text) => matchesSearch(normalize(text), normalize(typed));
 
-test("row finds rows, rowing and the rower; rowing finds only the rower", () => {
+test("row finds rows, rowing and the rower; rowing finds the same, rower only the machine", () => {
   for (const t of ["Barbell Row", "KB Rows", "Rowing", "Rower"]) assert.ok(finds("row", t), t);
   for (const t of ["Rowing", "Concept2 Rower", "RowErg"]) assert.ok(finds("rowing", t) && finds("rower", t), t);
-  for (const t of ["Greens Powder for growing athletes", "Runners Cooldown narrowing", "Barbell Row", "Throwing"]) assert.ok(!finds("rowing", t), t);
+  for (const t of ["Greens Powder for growing athletes", "Runners Cooldown narrowing", "Throwing"]) assert.ok(!finds("rowing", t), t);
+  assert.ok(finds("rowing", "Barbell Row") && !finds("rower", "Barbell Row"));
+  assert.ok(nameScore("Rowing", "rowing") > nameScore("Barbell Row", "rowing"));
   for (const t of ["Wall ball throw", "Narrow grip", "Grow"]) assert.ok(!finds("row", t), t);
   assert.equal(nameScore("Rowing", "row"), 3);
 });
 
-test("a workout with a row counts as rowing; kettlebell rows don't", () => {
-  const w = (...names) => workoutText({ name: "X", movements: names.map((name) => ({ name })) });
-  for (const n of ["Row", "Row (Calories)", "Row for Calories", "1000m Row"]) assert.ok(matchesSearch(w(n), "rowing"), n);
-  for (const n of ["KB Rows", "TRX Rows", "Dumbbell Bent-Over Rows"]) assert.ok(!matchesSearch(w(n), "rowing"), n);
+test("rowing puts workouts on the rower ahead of other rows", () => {
+  const score = (name) => searchScore("X", workoutText({ name: "X", movements: [{ name }] }), "rowing");
+  for (const rower of ["Row", "Row (Calories)", "Row for Calories", "1000m Row"]) {
+    for (const other of ["KB Rows", "TRX Rows", "Dumbbell Bent-Over Rows"]) assert.ok(score(rower) > score(other), `${rower} / ${other}`);
+  }
+});
+
+test("stretches by body part, in everyday words", () => {
+  const t = (name, focus, muscles) => stretchText({ name, kind: "Static", focus, muscles });
+  const has = (q, text) => assert.ok(matchesSearch(text, q), `${q} / ${text}`);
+  has("calf", t("Ankle Rocks", ["Calves"], ["calves"]));
+  has("butt", t("Figure-4 Stretch", ["Hips"], ["glutes"]));
+  has("lower back", t("Child's Pose", ["Back"], ["lower-back", "lats"]));
+  has("groin", t("Adductor Rock-Back", ["Hips"], ["glutes"]));
+  has("pigeon", t("Pigeon Pose", ["Hips"], ["glutes"]));
+  assert.ok(!matchesSearch(t("Wrist Circles", ["Wrists"], ["forearms"]), "hips"));
 });
 
 test("word forms, short names and half-typed words", () => {

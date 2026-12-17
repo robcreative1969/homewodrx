@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { LogSearch } from "@/components/SiteMetrics";
 import { WorkoutCard } from "@/components/WorkoutCard";
-import { matchesSearch, nameScore, normalize, suggestSpelling } from "@/lib/siteSearch";
+import { matchesSearch, normalize, searchScore, suggestSpelling } from "@/lib/siteSearch";
 
 export type ListItem = {
   id: string;
@@ -32,17 +32,19 @@ export function ListSearch({
   label,
   placeholder,
   noun,
+  plural = `${noun}s`,
   within,
   heading,
   filters,
   empty,
 }: {
   items: ListItem[];
-  path: "/workouts" | "/movements";
+  path: "/workouts" | "/movements" | "/stretches";
   label: string;
   placeholder: string;
   /** "workout": what one item is called. */
   noun: string;
+  plural?: string;
   /** The chosen filter ("Hero WODs"), when the list is narrowed already. */
   within: string | null;
   heading: ReactNode;
@@ -82,7 +84,7 @@ export function ListSearch({
     const find = (q: string) =>
       items
         .filter((i) => matchesSearch(i.text, q))
-        .map((i) => ({ i, score: nameScore(i.name, q) }))
+        .map((i) => ({ i, score: searchScore(i.name, i.text, q) }))
         .sort((a, b) => b.score - a.score)
         .map((x) => x.i);
     const found = find(typed);
@@ -153,11 +155,11 @@ export function ListSearch({
         <p role="status" className="m-0 text-[15px] text-ink-2">
           {corrected ? <>Nothing matched &ldquo;{q}&rdquo;. Showing <strong className="text-ink">{corrected}</strong>: </> : null}
           {hits.length ? (
-            <><span className="font-mono font-bold text-ink">{hits.length}</span> {hits.length === 1 ? noun : `${noun}s`}{within ? ` in ${within}` : ""}. </>
+            <><span className="font-mono font-bold text-ink">{hits.length}</span> {hits.length === 1 ? noun : plural}{within ? ` in ${within}` : ""}. </>
           ) : (
-            <>No {noun}s{within ? ` in ${within}` : ""} match &ldquo;{q}&rdquo;. </>
+            <>No {plural}{within ? ` in ${within}` : ""} match &ldquo;{q}&rdquo;. </>
           )}
-          {within ? <><Link href={`${path}?q=${encodeURIComponent(q)}`} className={link}>Search all {noun}s</Link> or </> : null}
+          {within ? <><Link href={`${path}?q=${encodeURIComponent(q)}`} className={link}>Search all {plural}</Link> or </> : null}
           <Link href={`/search?q=${encodeURIComponent(q)}`} className={link}>{within ? "the whole site" : "Search the whole site"}</Link>
         </p>
       ) : (
