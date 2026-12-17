@@ -7,13 +7,14 @@ import { listGear } from "@/lib/shop";
 import { categoryLabel } from "@/lib/labels";
 import { listMachines } from "@/lib/machines";
 import { bodyAreaLabel, inEquipmentGroup, listMovements, movementPages } from "@/lib/movements";
-import { listRoutines, listStretches } from "@/lib/stretches";
+import { stretchIndex } from "@/lib/muscles";
+import { focusLabels, listRoutines, listStretches, modalityLabel } from "@/lib/stretches";
 import { listWorkouts } from "@/lib/workouts";
 import { equipmentLabel } from "@/lib/builderOptions";
 import { youtubeId, youtubeThumbnail } from "@/lib/youtube";
 import { WorkoutCard } from "@/components/WorkoutCard";
 import { LogSearch } from "@/components/SiteMetrics";
-import { gearWords, matchesSearch, nameScore, normalize, suggestSpelling, workoutText } from "@/lib/siteSearch";
+import { gearWords, matchesSearch, nameScore, normalize, searchScore, stretchText, suggestSpelling, workoutText } from "@/lib/siteSearch";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -62,7 +63,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const { q, type } = await searchParams;
   const query = typeof q === "string" ? q.trim().slice(0, 80) : "";
   const only = KINDS.find((k) => k.kind === type)?.kind ?? null;
-  const [workouts, movements, stretches, routines, machines, posts, pages] = await Promise.all([
+  const [workouts, movements, stretches, routines, machines, posts, pages, stretchMuscles] = await Promise.all([
     listWorkouts(),
     listMovements(),
     listStretches(),
@@ -70,6 +71,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     listMachines(),
     listPosts(),
     movementPages(),
+    stretchIndex(),
   ]);
   const counts = {
     workouts: workouts.length,
@@ -104,7 +106,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         .filter((w) => matchesSearch(workoutText(w), typed))
         .map((w) => ({ href: `/workouts/${w.slug}`, title: w.name, detail: categoryLabel(w.category), workout: w })),
       stretches: [
-        ...stretches.filter((s) => matches(s.name)).map((s) => ({
+        ...stretches.filter((s) => matchesSearch(stretchText({ name: s.name, kind: modalityLabel(s.modality), focus: focusLabels(s.focus), muscles: stretchMuscles.get(s.slug)?.main ?? [] }), typed)).map((s) => ({
           href: `/stretches/${s.slug}`,
           title: s.name,
           detail: s.sides ? "Stretch · each side" : "Stretch",
@@ -132,7 +134,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     return KINDS.map(({ kind, label }) => {
       // Best matches first within each kind.
       const all = raw[kind]
-        .map((h) => ({ ...h, score: Math.max(scoreOf(h.title), h.alias ? scoreOf(h.alias) : 0) }))
+        .map((h) => ({ ...h, score: Math.max(h.workout ? searchScore(h.title, workoutText(h.workout), typed) : scoreOf(h.title), h.alias ? scoreOf(h.alias) : 0) }))
         .sort((a, b) => b.score - a.score || Number(!!a.part) - Number(!!b.part));
       // The rowing distances share one page: show it once, under the name that matches best.
       const seen = new Set<string>();
