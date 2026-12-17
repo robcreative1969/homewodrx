@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { categoryLabel } from "@/lib/labels";
+import { moveMatches } from "@/lib/siteSearch";
 import type { BenchmarkWorkout } from "@/lib/workouts";
 
-// One workout in a list: name, scheme and length, first few movements.
+// One workout in a list: name, scheme and length, first few movements. On a search, any movement
+// that was searched for is named too, so it is clear why the workout is there.
 
 type Item = Pick<BenchmarkWorkout, "slug" | "name" | "category" | "format" | "scheme" | "duration_estimate" | "movements">;
 
-export function WorkoutCard({ w, showCategory = false }: { w: Item; showCategory?: boolean }) {
+export function WorkoutCard({ w, showCategory = false, typed = "" }: { w: Item; showCategory?: boolean; typed?: string }) {
   const moves = w.movements ?? [];
+  const shown = moves.filter((m, i) => i < 3 || (typed && moveMatches(m.name, typed)));
   return (
     <Link
       href={`/workouts/${w.slug}`}
@@ -19,8 +22,8 @@ export function WorkoutCard({ w, showCategory = false }: { w: Item; showCategory
       </span>
       <span className="font-mono text-[13px] text-ink-2">{[w.scheme ?? w.format, w.duration_estimate].filter(Boolean).join(" · ")}</span>
       <span className="text-sm text-ink-2">
-        {moves.slice(0, 3).map((m) => m.name).join(", ")}
-        {moves.length > 3 ? ` +${moves.length - 3} more` : ""}
+        {shown.map((m) => m.name).join(", ")}
+        {moves.length > shown.length ? ` +${moves.length - shown.length} more` : ""}
       </span>
     </Link>
   );

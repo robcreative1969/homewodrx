@@ -1,11 +1,15 @@
 // How the site search compares words, and how it recovers from a misspelling.
 // Plain functions with no imports, so scripts/search.test.mjs can check them.
 
-/** A word and its simple stems, so "rower" finds "rowing" and "swings" finds "swing". */
+/** A word and its simple forms, so "swings" meets "swing" and "running" meets "run". */
 export function stems(t: string) {
   const out = [t];
-  for (const end of ["ers", "er", "ing", "es", "s"]) {
-    if (t.length > end.length + 2 && t.endsWith(end)) out.push(t.slice(0, -end.length));
+  for (const end of ["es", "s"]) if (t.length > end.length + 2 && t.endsWith(end)) out.push(t.slice(0, -end.length));
+  if (t.length > 5 && t.endsWith("ing")) {
+    const base = t.slice(0, -3);
+    // running → run, lunging → lunge.
+    out.push(base, `${base}e`);
+    if (base.at(-1) === base.at(-2)) out.push(base.slice(0, -1));
   }
   return out;
 }
@@ -31,15 +35,71 @@ const SYNONYMS: Record<string, string[]> = {
   du: ["double under"],
 };
 
-/** A term's spellings: its stems and its short-name twins (kb ↔ kettlebell). */
-export function variantsOf(term: string) {
-  return [...stems(term), ...(SYNONYMS[term] ?? SYNONYMS[stems(term).at(-1)!] ?? []).flatMap(stems)];
+/** Rowing on the machine, not barbell or dumbbell rows. */
+const ROWER = /^row(ing|er|ers|erg|ergs)$/;
+
+/**
+ * Whether a word on the site answers a typed word. It matches from the start of the word, never
+ * from the middle (Rob, Dec 17 2026: "rowing" found "growing", and "row" missed "rowing").
+ */
+export function wordMatches(word: string, term: string) {
+  if (word === term) return true;
+  if (ROWER.test(term)) return ROWER.test(word);
+  // "500" finds "500m" but not "5000m"; "kb" finds "kbs" but not longer words.
+  if (/^\d+$/.test(term)) return word.startsWith(term) && !/\d/.test(word[term.length]);
+  if (term.length < 3) return word === `${term}s`;
+  if (word.startsWith(term)) return true;
+  const forms = stems(word);
+  return stems(term).some((t) => forms.includes(t));
 }
 
-/** Whether normalized text contains one spelling of a word. */
-export function hasWord(text: string, v: string) {
-  // Short words ("kb", "db") only as whole words, so "kb" doesn't match inside "kickback".
-  return v.length <= 3 ? ` ${text} `.includes(` ${v} `) || text.split(" ").some((w) => w.startsWith(v) && w.length <= v.length + 1) : text.includes(v);
+/** Whether normalized text answers one typed word, under any of its short names. */
+function answers(words: string[], term: string) {
+  const other = SYNONYMS[term] ?? SYNONYMS[stems(term).at(-1)!] ?? [];
+  return [term, ...other].some((phrase) => phrase.split(" ").every((t) => words.some((w) => wordMatches(w, t))));
+}
+
+/** Whether normalized text answers every word of a normalized search. */
+export function matchesSearch(text: string, typed: string) {
+  const words = text.split(" ");
+  return typed.split(" ").filter(Boolean).every((t) => answers(words, t));
+}
+
+/** 3: the name is what was typed; 2: the name has every word; 1: the match is elsewhere. */
+export function nameScore(name: string, typed: string) {
+  const n = normalize(name);
+  if (n === typed || stems(typed).includes(n) || stems(n).includes(typed) || (ROWER.test(n) && ROWER.test(typed))) return 3;
+  return matchesSearch(n, typed) ? 2 : 1;
+}
+
+/**
+ * Gear worth finding by name, from an equipment code. A pull-up bar or a box is left out: its
+ * name is also a movement, so "pull ups" would find everything done on a bar.
+ */
+const GEAR_WORDS: Record<string, string> = {
+  barbell: "barbell", kettlebell: "kettlebell", dumbbell: "dumbbell", dumbbells: "dumbbell", rower: "rower", rowerg: "rower",
+  sandbag: "sandbag", trx: "trx", ghd: "ghd", rings: "rings", rope: "rope", jumprope: "jump rope", weightedvest: "weighted vest", vest: "weighted vest",
+  cable: "cable", latpulldown: "cable", machine: "machine", airbike: "air bike", skierg: "ski erg", sled: "sled", battleropes: "battle ropes",
+  resistancebands: "resistance band", medicineball: "medicine ball", slamball: "slam ball", treadmill: "treadmill", bodyweight: "bodyweight",
+};
+export const gearWords = (code: string | null | undefined) => GEAR_WORDS[(code ?? "").toLowerCase()] ?? "";
+
+/** A movement as a workout writes it. "Row" and "500m Row" are rowing; "KB Rows" isn't. */
+const moveText = (name: string) => normalize(/^([\d,]+ ?m )?row( \(| for |$)/i.test(name) ? `${name} rowing` : name);
+
+/** Whether a workout's movement answers any word of a normalized search. */
+export function moveMatches(name: string, typed: string) {
+  const words = moveText(name).split(" ");
+  return typed.split(" ").filter(Boolean).some((t) => answers(words, t));
+}
+
+/** What a workout can be found by: name, scheme, movements and gear. */
+export function workoutText(w: { name: string; scheme?: string | null; movements?: { name: string }[] | null; equipment?: string[] | null }) {
+  const moves = (w.movements ?? []).map((m) => moveText(m.name));
+  // Most workouts list bodyweight among their gear; only those with nothing else need no equipment.
+  const needs = (w.equipment ?? []).filter((e) => e !== "bodyweight" && e !== "running");
+  const gear = needs.length ? [...new Set(needs.map(gearWords))] : ["bodyweight no equipment"];
+  return normalize([w.name, w.scheme, ...moves, ...gear].filter(Boolean).join(" "));
 }
 
 /** Letters to add, drop, change or swap to turn a into b; stops counting above max. */
@@ -122,7 +182,7 @@ export function suggestSpelling(query: string, titles: string[]): string | null 
       i++;
       continue;
     }
-    const found = variantsOf(terms[i]).some((v) => texts.some((t) => hasWord(t, v)));
+    const found = texts.some((t) => answers(t.split(" "), terms[i]));
     out.push(found ? terms[i] : (closest(terms[i]) ?? terms[i]));
   }
   const result = out.join(" ");

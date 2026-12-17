@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { editDistance, normalize, suggestSpelling } = await import("../src/lib/siteSearch.ts");
+const { editDistance, matchesSearch, nameScore, normalize, suggestSpelling, workoutText } = await import("../src/lib/siteSearch.ts");
 
 const TITLES = [
   "Buriak", "Cindy", "Murph", "Fran", "Barraza", "Pull-Ups", "Push-Ups", "Kettlebell Swings", "Thrusters", "Burpees",
@@ -33,4 +33,26 @@ test("no guess when the words are right, too short, numbers, or nothing like the
 test("edit distance counts a swap as one", () => {
   assert.equal(editDistance("sqaut", "squat", 2), 1);
   assert.equal(editDistance("abc", "abcdef", 2), 3);
+});
+
+const finds = (typed, text) => matchesSearch(normalize(text), normalize(typed));
+
+test("row finds rows, rowing and the rower; rowing finds only the rower", () => {
+  for (const t of ["Barbell Row", "KB Rows", "Rowing", "Rower"]) assert.ok(finds("row", t), t);
+  for (const t of ["Rowing", "Concept2 Rower", "RowErg"]) assert.ok(finds("rowing", t) && finds("rower", t), t);
+  for (const t of ["Greens Powder for growing athletes", "Runners Cooldown narrowing", "Barbell Row", "Throwing"]) assert.ok(!finds("rowing", t), t);
+  for (const t of ["Wall ball throw", "Narrow grip", "Grow"]) assert.ok(!finds("row", t), t);
+  assert.equal(nameScore("Rowing", "row"), 3);
+});
+
+test("a workout with a row counts as rowing; kettlebell rows don't", () => {
+  const w = (...names) => workoutText({ name: "X", movements: names.map((name) => ({ name })) });
+  for (const n of ["Row", "Row (Calories)", "Row for Calories", "1000m Row"]) assert.ok(matchesSearch(w(n), "rowing"), n);
+  for (const n of ["KB Rows", "TRX Rows", "Dumbbell Bent-Over Rows"]) assert.ok(!matchesSearch(w(n), "rowing"), n);
+});
+
+test("word forms, short names and half-typed words", () => {
+  for (const [q, t] of [["swings", "KB Swing"], ["running", "400m Run"], ["run", "Running"], ["lunging", "Reverse Lunges"], ["kb", "Kettlebell Swings"],
+    ["kettlebell", "KB Halo"], ["hspu", "Handstand Push-Ups"], ["t2b", "Toes-to-Bar"], ["pullups", "Pull-Ups"], ["thru", "Thrusters"], ["500", "500m Row"]]) assert.ok(finds(q, t), `${q} / ${t}`);
+  for (const [q, t] of [["ring", "Hamstring Curl"], ["kb", "Kickback"], ["50", "500m Row"], ["thrusters", "Hip Thrust"]]) assert.ok(!finds(q, t), `${q} / ${t}`);
 });

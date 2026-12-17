@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LibrarySwitch } from "@/components/LibrarySwitch";
-import { WorkoutCard } from "@/components/WorkoutCard";
+import { ListSearch } from "@/components/ListSearch";
 import { COLLECTIONS } from "@/lib/collections";
 import { CATEGORIES } from "@/lib/labels";
+import { workoutText } from "@/lib/siteSearch";
 import { listWorkouts } from "@/lib/workouts";
 
 // Memorials & Tributes was folded into Hero WODs (2026-11-22); old links still work.
@@ -37,64 +38,67 @@ export default async function WorkoutsPage({ searchParams }: PageProps<"/workout
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <LibrarySwitch current="workouts" />
-      <div className="flex flex-col gap-1">
-        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{active ? active.label : "Workouts"}</h1>
-        <p className="m-0 text-ink-2">
-          <span className="font-mono font-bold text-ink">{workouts.length}</span>{" "}
-          {active ? "workouts" : "benchmark workouts, each with scaling, coaching cues and a video"}
-        </p>
-      </div>
-
-
-      <nav aria-label="Categories">
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-          <li>
-            <Link
-              href="/workouts"
-              aria-current={!active ? "page" : undefined}
-              className={`flex min-h-11 items-center rounded-full border-[1.5px] px-3.5 text-sm font-semibold no-underline ${!active ? "border-ink bg-ink text-ground" : "border-chip-line bg-surface text-ink"}`}
-            >
-              All <span className="ml-1.5 font-mono">{all.length}</span>
-            </Link>
-          </li>
-          {tabs.map((c) => {
-            const on = active?.code === c.code;
-            return (
-              <li key={c.code}>
+      <ListSearch
+        path="/workouts"
+        label="Search workouts by name, movement or gear"
+        placeholder="Search name, movement or gear"
+        noun="workout"
+        within={active?.label ?? null}
+        items={workouts.map((w) => ({ id: w.slug, name: w.name, text: workoutText(w), workout: { slug: w.slug, name: w.name, category: w.category, format: w.format, scheme: w.scheme, duration_estimate: w.duration_estimate, movements: (w.movements ?? []).map((m) => ({ name: m.name })) } }))}
+        heading={
+          <div className="flex flex-col gap-1">
+            <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{active ? active.label : "Workouts"}</h1>
+            <p className="m-0 text-ink-2">
+              <span className="font-mono font-bold text-ink">{workouts.length}</span>{" "}
+              {active ? "workouts" : "benchmark workouts, each with scaling, coaching cues and a video"}
+            </p>
+          </div>
+        }
+        filters={<>
+          <nav aria-label="Categories">
+            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+              <li>
                 <Link
-                  href={`/workouts?category=${c.param}`}
-                  aria-current={on ? "page" : undefined}
-                  className={`flex min-h-11 items-center rounded-full border-[1.5px] px-3.5 text-sm font-semibold no-underline ${on ? "border-ink bg-ink text-ground" : "border-chip-line bg-surface text-ink"}`}
+                  href="/workouts"
+                  aria-current={!active ? "page" : undefined}
+                  className={`flex min-h-11 items-center rounded-full border-[1.5px] px-3.5 text-sm font-semibold no-underline ${!active ? "border-ink bg-ink text-ground" : "border-chip-line bg-surface text-ink"}`}
                 >
-                  {c.label} <span className="ml-1.5 font-mono">{counts.get(c.code)}</span>
+                  All <span className="ml-1.5 font-mono">{all.length}</span>
                 </Link>
               </li>
-            );
-          })}
-        </ul>
-      </nav>
+              {tabs.map((c) => {
+                const on = active?.code === c.code;
+                return (
+                  <li key={c.code}>
+                    <Link
+                      href={`/workouts?category=${c.param}`}
+                      aria-current={on ? "page" : undefined}
+                      className={`flex min-h-11 items-center rounded-full border-[1.5px] px-3.5 text-sm font-semibold no-underline ${on ? "border-ink bg-ink text-ground" : "border-chip-line bg-surface text-ink"}`}
+                    >
+                      {c.label} <span className="ml-1.5 font-mono">{counts.get(c.code)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
 
-      {/* Collection pages (/wods/...): the same workouts grouped by gear and format. */}
-      <nav aria-labelledby="by-gear" className="flex flex-col gap-2">
-        <h2 id="by-gear" className="m-0 text-sm font-bold text-ink-2">By gear and format</h2>
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-          {COLLECTIONS.map((c) => (
-            <li key={c.slug}>
-              <Link href={`/wods/${c.slug}`} className="flex min-h-11 items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink no-underline">
-                {c.short}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+          {/* Collection pages (/wods/...): the same workouts grouped by gear and format. */}
+          <nav aria-labelledby="by-gear" className="flex flex-col gap-2">
+            <h2 id="by-gear" className="m-0 text-sm font-bold text-ink-2">By gear and format</h2>
+            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {COLLECTIONS.map((c) => (
+                <li key={c.slug}>
+                  <Link href={`/wods/${c.slug}`} className="flex min-h-11 items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink no-underline">
+                    {c.short}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-      <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
-        {workouts.map((w) => (
-          <li key={w.slug}>
-            <WorkoutCard w={w} showCategory={!active} />
-          </li>
-        ))}
-      </ul>
+        </>}
+      />
     </div>
   );
 }
