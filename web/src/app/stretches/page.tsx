@@ -60,7 +60,7 @@ export default async function StretchesPage({ searchParams }: PageProps<"/stretc
           <nav aria-label="Focus areas">
             <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
               <li><Link href="/stretches" aria-current={!active ? "page" : undefined} className={chip(!active)}>All</Link></li>
-              {STRETCH_FOCUS_FILTERS.map(([code, label]) => (
+              {STRETCH_FOCUS_FILTERS.filter(([code]) => all.some((s) => (s.focus ?? []).includes(code))).map(([code, label]) => (
                 <li key={code}>
                   <Link href={`/stretches?focus=${code}`} aria-current={active === code ? "page" : undefined} className={chip(active === code)}>{label}</Link>
                 </li>

@@ -140,7 +140,7 @@ export const CONTENT_TYPES: Record<string, ContentType> = {
     fields: [
       { key: "name", label: "Name", kind: "text" },
       { key: "modality", label: "Type", kind: "select", options: [{ value: "static", label: "Static (hold)" }, { value: "dynamic", label: "Dynamic (moving)" }, { value: "pnf", label: "PNF" }, { value: "yoga", label: "Yoga" }] },
-      { key: "focus", label: "Focus areas", kind: "lines", store: "text[]", help: "One per line: hips, hamstrings, quads, shoulders, back, chest, calves, wrists, full" },
+      { key: "focus", label: "Focus areas", kind: "lines", store: "text[]", help: "One per line: neck, hips, hamstrings, quads, shoulders, back, chest, calves, feet, wrists, full" },
       { key: "muscle_main", label: "Body map: main muscles stretched", kind: "lines", store: "text[]", help: "Shaded dark. One per line, from: shoulders, chest, biceps, triceps, forearms, core, upper-back, lats, lower-back, glutes, hip-flexors, quads, hamstrings, calves, neck" },
       { key: "muscle_secondary", label: "Body map: also stretches", kind: "lines", store: "text[]", help: "Shaded light. Same names as above, one per line" },
       { key: "muscle_strengthens", label: "Body map: also strengthens", kind: "lines", store: "text[]", help: "Only for stretches that also build strength (Bridge Pose, Warrior I). Shaded dark grey. Same names, one per line" },

@@ -60,6 +60,7 @@ const FOCUS: Record<string, string> = {
   quads: "Quads",
   chest: "Chest",
   calves: "Calves",
+  feet: "Feet",
   wrists: "Wrists",
 };
 
