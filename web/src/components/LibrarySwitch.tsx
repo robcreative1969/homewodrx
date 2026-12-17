@@ -5,14 +5,13 @@ const SECTIONS = [
   { key: "movements", href: "/movements", label: "Movements" },
   { key: "stretches", href: "/stretches", label: "Stretches" },
   { key: "routines", href: "/stretch-routines", label: "Routines" },
-  { key: "machines", href: "/machines", label: "Machines" },
 ] as const;
 
-/** Switches between the five parts of the library (the Library tab's sections). */
+/** Switches between the four parts of the library (the Library tab's sections). */
 export function LibrarySwitch({ current }: { current: (typeof SECTIONS)[number]["key"] }) {
   return (
     <nav aria-label="Library sections">
-      <ul className="m-0 grid list-none grid-cols-5 gap-1 rounded-xl bg-surface-muted p-1">
+      <ul className="m-0 grid list-none grid-cols-4 gap-1 rounded-xl bg-surface-muted p-1">
         {SECTIONS.map((s) => {
           const on = s.key === current;
           return (

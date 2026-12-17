@@ -60,6 +60,16 @@ export function equipmentGroup(code: string | null | undefined) {
   return EQUIPMENT_GROUPS.find((g) => g.codes.includes(code ?? "bodyweight")) ?? EQUIPMENT_GROUPS[0];
 }
 
+/**
+ * Whether a movement belongs under an equipment filter. Machines also takes anything done on
+ * one of the gym machines (treadmill runs, back extensions), whatever else it is filed under;
+ * cable moves and sleds keep to their own filters (Rob, Dec 17 2026).
+ */
+export function inEquipmentGroup(m: { equipment_category: string | null; machine_id: string | null; slug: string }, key: string) {
+  const own = equipmentGroup(m.equipment_category).key;
+  return own === key || (key === "machines" && !!m.machine_id && !["cables", "sled-ropes"].includes(own) && m.slug !== "sled-drag");
+}
+
 export function bodyAreaLabel(area: string | null | undefined) {
   return (area && BODY_AREAS[area]) || "Movement";
 }
@@ -96,6 +106,23 @@ export const listMovements = cache(async () => {
 });
 
 /**
+ * The same movement at a set distance, for calories or in intervals. These stay separate
+ * entries, since workouts and the Daily 20 ask for them by name, but they share the main
+ * movement's page instead of repeating it (Rob, Dec 17 2026).
+ */
+const PART_OF: Record<string, string> = {
+  "500m-row": "rowing",
+  "1000m-row": "rowing",
+  "row-for-calories": "rowing",
+  "air-bike-calories": "air-bike",
+  "air-bike-intervals": "air-bike",
+  "echo-bike": "air-bike",
+};
+
+/** The entries covered on this movement's page ("500m Row" on Rowing). */
+export const partsOf = (slug: string) => Object.keys(PART_OF).filter((s) => PART_OF[s] === slug);
+
+/**
  * Where each movement's page lives. A machine that does only one movement shares one page with
  * it, at /machines/<slug> (Rob, Dec 14 2026: the two pages said the same thing). Movements that
  * need no machine (Nordic curls, reverse hypers) keep their own page even when one is linked.
@@ -103,19 +130,36 @@ export const listMovements = cache(async () => {
 export const movementPages = cache(async () => {
   const [movements, machines] = await Promise.all([listMovements(), listMachines()]);
   const count = new Map<string, number>();
-  for (const m of movements) if (m.machine_id) count.set(m.machine_id, (count.get(m.machine_id) ?? 0) + 1);
+  for (const m of movements) if (m.machine_id && !PART_OF[m.slug]) count.set(m.machine_id, (count.get(m.machine_id) ?? 0) + 1);
   const machineSlug = new Map(machines.map((m) => [m.id, m.slug]));
+  const machineName = new Map(machines.map((m) => [m.id, m.name]));
   const shared = new Map<string, string>();
   for (const m of movements) {
-    if (!m.machine_id || count.get(m.machine_id) !== 1 || (m.equipment_category ?? "bodyweight") === "bodyweight") continue;
+    if (!m.machine_id || PART_OF[m.slug] || count.get(m.machine_id) !== 1 || (m.equipment_category ?? "bodyweight") === "bodyweight") continue;
     const slug = machineSlug.get(m.machine_id);
     if (slug) shared.set(m.slug, slug);
   }
+  const hrefFor = (slug: string) => {
+    const main = PART_OF[slug] ?? slug;
+    return shared.has(main) ? `/machines/${shared.get(main)}` : `/movements/${main}`;
+  };
   return {
     /** The machine page this movement shares, or null when it has its own page. */
     machineFor: (slug: string) => shared.get(slug) ?? null,
-    hrefFor: (slug: string) => (shared.has(slug) ? `/machines/${shared.get(slug)}` : `/movements/${slug}`),
-    countFor: (machineId: string) => count.get(machineId) ?? 0,
+    hrefFor,
+    /** Whether this movement's page is at its own address. */
+    ownPage: (slug: string) => hrefFor(slug) === `/movements/${slug}`,
+    /** Covered on another movement's page, so lists leave it out. */
+    isPart: (slug: string) => slug in PART_OF,
+    /** The machine a movement is done on, when its name doesn't already say so. */
+    machineNote: (m: { name: string; machine_id: string | null }) => {
+      const on = m.machine_id ? machineName.get(m.machine_id) : null;
+      const plain = (s: string) => s.toLowerCase().replace(/ machine$/, "").replace(/[^a-z0-9]+/g, "");
+      return on && !plain(on).includes(plain(m.name)) && !plain(m.name).includes(plain(on)) ? on : null;
+    },
+    machineName: (id: string | null) => (id ? (machineName.get(id) ?? null) : null),
+    /** Machines whose page is their one movement's page. */
+    sharedMachines: new Set(shared.values()),
   };
 });
 
@@ -138,8 +182,9 @@ export const getMovement = cache(async (slug: string): Promise<Movement | null> 
 
 /** Benchmark workouts that include this movement, under any of its spellings. */
 export async function workoutsWithMovement(slug: string) {
+  const slugs = new Set([slug, ...partsOf(slug)]);
   const [all, linkFor] = await Promise.all([listWorkouts(), movementLinker()]);
-  return all.filter((w) => (w.movements ?? []).some((m) => (m.slug ?? linkFor(m.name)) === slug));
+  return all.filter((w) => (w.movements ?? []).some((m) => slugs.has(m.slug ?? linkFor(m.name) ?? "")));
 }
 
 const LEVEL_LABEL: Record<string, string> = {

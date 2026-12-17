@@ -8,6 +8,7 @@ import {
   EQUIPMENT_GROUPS,
   bodyAreaLabel,
   equipmentGroup,
+  inEquipmentGroup,
   legacyMovementFilter,
   listMovements,
   movementPages,
@@ -35,7 +36,7 @@ function filterHref(area: string | null, equipment: string | null) {
 
 function heading(area: string | null, equipment: string | null) {
   const parts = [area ? BODY_AREAS[area] : null, equipment ? EQUIPMENT_GROUPS.find((g) => g.key === equipment)?.label : null].filter(Boolean);
-  return parts.length ? `${parts.join(" · ")} movements` : "Movements";
+  return parts.length ? `${parts.join(" · ").replace(/Machines$/, "Machine")} movements` : "Movements";
 }
 
 export async function generateMetadata({ searchParams }: PageProps<"/movements">): Promise<Metadata> {
@@ -56,9 +57,11 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
     redirect(filterHref(f.area ?? null, f.equipment ?? null));
   }
   const { area, equipment } = readFilters(sp);
-  const [all, muscles, pages] = await Promise.all([listMovements(), muscleIndex(), movementPages()]);
+  const [every, muscles, pages] = await Promise.all([listMovements(), muscleIndex(), movementPages()]);
+  // Rowing distances and the like are on the main movement's page, so they aren't listed again.
+  const all = every.filter((m) => !pages.isPart(m.slug));
   const inArea = (m: (typeof all)[number]) => !area || m.body_area === area;
-  const inEquipment = (m: (typeof all)[number]) => !equipment || equipmentGroup(m.equipment_category).key === equipment;
+  const inEquipment = (m: (typeof all)[number]) => !equipment || inEquipmentGroup(m, equipment);
   const movements = all.filter((m) => inArea(m) && inEquipment(m));
 
   // Counts show what each chip would give with the other row's choice kept.
@@ -67,8 +70,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
   for (const m of all) {
     if (inEquipment(m) && m.body_area) areaCounts.set(m.body_area, (areaCounts.get(m.body_area) ?? 0) + 1);
     if (inArea(m)) {
-      const g = equipmentGroup(m.equipment_category).key;
-      equipmentCounts.set(g, (equipmentCounts.get(g) ?? 0) + 1);
+      for (const g of EQUIPMENT_GROUPS) if (inEquipmentGroup(m, g.key)) equipmentCounts.set(g.key, (equipmentCounts.get(g.key) ?? 0) + 1);
     }
   }
   const chip = (on: boolean) =>
@@ -138,6 +140,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
                   </span>
                 </span>
                 {mainMuscles(muscles.get(m.slug)) ?? m.muscles ? <span className="text-sm text-ink-2">{mainMuscles(muscles.get(m.slug)) ?? m.muscles}</span> : null}
+                {pages.machineNote(m) ? <span className="text-[13px] text-ink-3">On the {pages.machineNote(m)}</span> : null}
               </Link>
             </li>
           ))}

@@ -9,7 +9,7 @@ export const MAIN_NAV = [
 
 export const MORE_NAV = [
   { href: "/stretches", label: "Stretches" },
-  { href: "/machines", label: "Machines" },
+  { href: "/movements?equipment=machines", label: "Machine Movements" },
   { href: "/stretchbuilder", label: "Stretch Builder" },
   { href: "/timer", label: "WOD Timer" },
   { href: "/blog", label: "Blog" },

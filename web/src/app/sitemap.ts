@@ -34,7 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/movements", 0.8),
     page("/stretches", 0.7),
     page("/stretch-routines", 0.7),
-    page("/machines", 0.7),
     page("/blog", 0.7),
     page("/daily-wod", 0.8),
     page("/daily-wod/past", 0.6),
@@ -54,8 +53,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/cookies", 0.2),
     page("/disclaimer", 0.2),
     ...workouts.map((w) => page(`/workouts/${w.slug}`, 0.8)),
-    // Movements that share their machine's page are listed once, under /machines.
-    ...movements.filter((m) => !pages.machineFor(m.slug)).map((m) => page(`/movements/${m.slug}`, 0.7)),
+    // Movements that share another page are listed once, at that page.
+    ...movements.filter((m) => pages.ownPage(m.slug)).map((m) => page(`/movements/${m.slug}`, 0.7)),
     ...stretches.map((s) => page(`/stretches/${s.slug}`)),
     ...routines.map((r) => page(`/stretch-routines/${r.slug}`)),
     ...machines.map((m) => page(`/machines/${m.slug}`, shared.has(m.slug) ? 0.7 : 0.6)),

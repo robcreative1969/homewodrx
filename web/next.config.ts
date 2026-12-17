@@ -66,6 +66,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       ...RETIRED.map((r) => ({ ...r, permanent: true })),
+      // No separate machine list: machines are part of the movement library (Rob, Dec 17 2026).
+      // Each machine's own page stays. Temporary (307) until this has settled.
+      { source: "/machines", destination: "/movements?equipment=machines", permanent: false },
       ...OLD_FILES.flatMap(({ source, base }) => [
         { source: `${source}.html`, has: [{ type: "query" as const, key: "slug", value: "(?<slug>.+)" }], destination: `${base}/:slug`, permanent: true },
         { source, has: [{ type: "query" as const, key: "slug", value: "(?<slug>.+)" }], destination: `${base}/:slug`, permanent: true },

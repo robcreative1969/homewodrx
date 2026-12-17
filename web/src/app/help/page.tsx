@@ -38,10 +38,10 @@ const AREAS: Area[] = [
   },
   {
     title: "Movements and machines",
-    text: "How to do each movement, with common faults, easier and harder versions, and a demo video for most. Machine pages show setup and safe use.",
+    text: "How to do each movement, with common faults, easier and harder versions, and a demo video for most. Pick Machines under Equipment for movements done on gym machines, with setup and safe use.",
     links: [
       { href: "/movements", label: "Movements" },
-      { href: "/machines", label: "Machines" },
+      { href: "/movements?equipment=machines", label: "Machine movements" },
     ],
   },
   {
@@ -130,7 +130,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "How do I find a workout or movement?",
-    a: "Open [Workouts](/workouts) and browse by category, such as Hero WODs. Movements, stretches, routines and machines each have their own library, one tap away at the top of those pages. To find something by name, tap the search icon at the top of any page.",
+    a: "Open [Workouts](/workouts) and browse by category, such as Hero WODs. Movements, stretches and routines each have their own library, one tap away at the top of those pages. To find something by name, tap the search icon at the top of any page.",
   },
   {
     q: "I have an injury. Should I do these workouts?",
