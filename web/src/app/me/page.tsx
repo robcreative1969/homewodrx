@@ -9,7 +9,8 @@ import { DeleteAccount, EmailForm, UsernameForm } from "./AccountForms";
 import { SignOutButton } from "@/components/account/SignOutButton";
 import { EmailsForm, GearForm, UnitsForm } from "./PrefsForms";
 import { PREF_COLUMNS, prefsFromRow } from "@/lib/prefs";
-import { GettingStarted, type StartItem } from "@/components/account/GettingStarted";
+import { GettingStarted } from "@/components/account/GettingStarted";
+import { startItems } from "@/lib/gettingStarted";
 
 export const metadata: Metadata = { title: "Me", robots: { index: false } };
 
@@ -30,12 +31,7 @@ export default async function MePage() {
     supabase.from("saved_workouts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("kind", "builder"),
   ]);
   const sources = new Set((logged ?? []).map((r) => r.source as string));
-  const start: StartItem[] = [
-    { key: "first", title: "Log your first workout", text: "New to this? Start with the 12-minute First Workout. No equipment.", href: "/workouts/first-workout", done: sources.size > 0 },
-    { key: "gear", title: "Set your gear", text: "So the WOD Builder starts with what you have.", href: "#gear", done: prefs.equipment !== null },
-    { key: "daily", title: "Do a Daily 20", text: "A new 20-minute workout every day.", href: "/daily-wod", done: sources.has("daily20") },
-    { key: "builder", title: "Try the WOD Builder", text: "A workout for the time and gear you have today.", href: "/wodbuilder", done: sources.has("builder") || (savedBuilds ?? 0) > 0 },
-  ];
+  const start = startItems({ sources, gearSet: prefs.equipment !== null, savedBuilds: savedBuilds ?? 0 });
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8 md:max-w-3xl lg:max-w-5xl">

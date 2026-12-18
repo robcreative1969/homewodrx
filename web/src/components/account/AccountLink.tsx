@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useSignedIn } from "./useSignedIn";
 import { SignOutButton } from "./SignOutButton";
+import { useGettingStarted } from "./useGettingStarted";
 
 const item = "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-semibold text-ink no-underline hover:bg-surface-muted";
 
@@ -20,6 +21,7 @@ export function AccountLink() {
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [username, setUsername] = useState<string | null>(null);
+  const start = useGettingStarted(signedIn);
 
   // The greeting at the top of the menu, so it's clear which account is signed in.
   useEffect(() => {
@@ -100,6 +102,12 @@ export function AccountLink() {
           <p className="m-0 mb-1 truncate border-b border-divider px-3 pt-1.5 pb-2.5 text-[15px] text-ink-2">
             Hi, <span className="font-bold text-ink">{username}</span>
           </p>
+        ) : null}
+        {start ? (
+          <Link href="/me#getting-started" onClick={() => setOpen(false)} className={`${item} justify-between gap-3 text-accent-text`}>
+            Getting started
+            <span className="font-mono text-sm text-ink-2">{start.done} of {start.total}</span>
+          </Link>
         ) : null}
         <Link href="/history" onClick={() => setOpen(false)} className={item}>Your history</Link>
         <Link href="/my-workouts" onClick={() => setOpen(false)} className={item}>Your workouts</Link>
