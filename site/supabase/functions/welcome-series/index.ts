@@ -244,6 +244,7 @@ async function buildDay0(p: Person, unsub: string): Promise<Built> {
     ${button(utm("/daily-wod", "day0"), "Start Today's Workout")}
     ${P(`New to workouts like this? Start with the ${link(utm("/workouts/first-workout", "day0"), "First Workout")} instead: 12 minutes, no equipment, and an easier version of every move.`)}
     ${P("Whichever you do, log it when you're done and it goes into your History.")}
+    ${P(`Your ${link(utm("/me#getting-started", "day0"), "account page")} has a short getting-started list. It ticks itself off as you go.`)}
     ${guide("day0")}`;
   return {
     subject: "Welcome to HomeWODRx: today's workout is ready",
