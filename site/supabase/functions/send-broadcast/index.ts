@@ -16,6 +16,12 @@
 //
 //   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>        — member: blog + news off
 //
+//   POST /  (header x-cron-secret: <DIGEST_CRON_SECRET>)          — automatic blog emails
+//   Runs every morning (pg_cron, see web/supabase/migrations/20261218_blog_emails.sql). Sends
+//   the oldest published post on homewodrx.com that hasn't gone out yet, one per run, to
+//   everyone with blog emails on. blog_emails records each post once, before sending, so a
+//   post never goes twice. Posts dated before BLOG_AUTO_FROM are never sent automatically.
+//
 // Sign-ups (email_subscribers) get blog emails if blog is on and announcements if
 // news is on. An address that is also a member getting this email gets it once. Their footer links to homewodrx.com/email-preferences;
 // their one-click unsubscribe goes to the subscribe function. Sign-up links are signed
@@ -36,6 +42,10 @@ const FN_BASE = `${SUPABASE_URL}/functions/v1/send-broadcast`;
 // White logo baked onto a dark band: Gmail's dark mode flips background colours but not images.
 const HEADER_IMG = `${BASE}/brand/email-header.png`;
 const TAGLINE = "The training platform for functional fitness athletes, at the box, the health club, or at home.";
+
+const CRON_SECRET   = Deno.env.get("DIGEST_CRON_SECRET") ?? "";
+// Automatic blog emails start with the Dec 14 2026 post (Rob, Dec 18). Older posts never go out.
+const BLOG_AUTO_FROM = "2026-12-14";
 
 const sb = createClient(SUPABASE_URL, SERVICE_KEY);
 
@@ -285,50 +295,11 @@ async function isAdminRequest(req: Request): Promise<boolean> {
   return data?.is_admin === true;
 }
 
-// ── Main handler ──────────────────────────────────────────────────────────────
+// ── Send to everyone who opted in ─────────────────────────────────────────────
 
-Deno.serve(async (req: Request) => {
-  const url = new URL(req.url);
+type BroadcastResult = { ok?: boolean; sent?: number; total?: number; message?: string; errors?: string[]; error?: string };
 
-  // ── CORS preflight ───────────────────────────────────────────────────────
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: CORS });
-  }
-
-  // ── Unsubscribe GET ───────────────────────────────────────────────────────
-  // GET is the link in the email; POST is the mail app's one-click unsubscribe button.
-  if ((req.method === "GET" || req.method === "POST") && url.searchParams.get("action") === "unsub") {
-    const uid   = url.searchParams.get("uid") ?? "";
-    const token = url.searchParams.get("token") ?? "";
-    return handleUnsub(uid, token);
-  }
-
-  // ── POST broadcast ────────────────────────────────────────────────────────
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
-  if (!(await isAdminRequest(req))) {
-    return json({ error: "Unauthorized" }, 401);
-  }
-
-  const body = await req.json().catch(() => ({})) as Record<string, string>;
-  const { type, test_email } = body;
-
-  if (type !== "blog" && type !== "announcement") {
-    return json({ error: "type must be 'blog' or 'announcement'" }, 400);
-  }
-
-  // ── Test send (single email, no DB query) ─────────────────────────────────
-  if (test_email) {
-    const unsubLink = await unsubUrl("test-user");
-    const { subject, html: emailHtml } = type === "blog"
-      ? blogEmail(body, unsubLink)
-      : announcementEmail(body, unsubLink);
-
-    const ok = await sendEmail(test_email, `[TEST] ${subject}`, emailHtml);
-    return json(ok ? { ok: true, sent: 1 } : { error: "Resend delivery failed" }, ok ? 200 : 500);
-  }
-
-  // ── Broadcast to subscribers ───────────────────────────────────────────────
+async function broadcast(type: "blog" | "announcement", body: Record<string, string>): Promise<BroadcastResult> {
   const notifKey = type === "blog" ? "blog" : "product";
 
   const { data: profiles, error: dbErr } = await sb
@@ -336,7 +307,7 @@ Deno.serve(async (req: Request) => {
     .select("id, notifications")
     .not("notifications", "is", null);
 
-  if (dbErr) return json({ error: "DB error: " + dbErr.message }, 500);
+  if (dbErr) return { error: "DB error: " + dbErr.message };
 
   const recipients = (profiles ?? []).filter((p: { id: string; notifications: Record<string, boolean> }) => {
     const notif = p.notifications as Record<string, boolean> | null;
@@ -393,12 +364,101 @@ Deno.serve(async (req: Request) => {
     await new Promise(r => setTimeout(r, 150));
   }
 
-  if (recipients.length + signups === 0) return json({ ok: true, sent: 0, message: "No opted-in subscribers" });
+  if (recipients.length + signups === 0) return { ok: true, sent: 0, total: 0, message: "No opted-in subscribers" };
 
-  return json({
+  return {
     ok: true,
     sent,
     total: recipients.length + signups,
     errors: errors.length > 0 ? errors : undefined,
+  };
+}
+
+// ── Automatic blog emails ─────────────────────────────────────────────────────
+
+type SitePost = { slug: string; title: string; excerpt: string; categoryLabel: string; readTime: string; date: string };
+
+async function runBlogDue(): Promise<Response> {
+  let posts: SitePost[] = [];
+  try {
+    const res = await fetch(`${BASE}/api/blog-posts`, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return json({ error: `blog list ${res.status}` }, 502);
+    posts = ((await res.json()) as { posts?: SitePost[] }).posts ?? [];
+  } catch (e) {
+    return json({ error: `blog list: ${(e as Error).message}` }, 502);
+  }
+  const eligible = posts.filter((p) => p.date >= BLOG_AUTO_FROM).sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug));
+  if (!eligible.length) return json({ ok: true, sent: 0, message: "no posts to send" });
+  const { data: done, error } = await sb.from("blog_emails").select("slug").in("slug", eligible.map((p) => p.slug));
+  if (error) return json({ error: error.message }, 500);
+  const seen = new Set((done ?? []).map((d: { slug: string }) => d.slug));
+  const post = eligible.find((p) => !seen.has(p.slug));
+  if (!post) return json({ ok: true, sent: 0, message: "nothing new" });
+  // Claim it first: if two runs overlap, only one gets the row.
+  const { error: claimErr } = await sb.from("blog_emails").insert({ slug: post.slug, status: "sending" });
+  if (claimErr) return json({ ok: true, sent: 0, message: "already claimed" });
+  const result = await broadcast("blog", {
+    type: "blog",
+    post_title: post.title,
+    post_url: `${BASE}/blog/${post.slug}`,
+    post_excerpt: post.excerpt,
+    post_category: post.categoryLabel,
+    reading_time: post.readTime,
   });
+  await sb.from("blog_emails").update({
+    status: result.error ? "failed" : "sent",
+    recipients: result.sent ?? 0,
+    sent_at: new Date().toISOString(),
+    note: result.error ?? (result.errors?.length ? result.errors.join(", ").slice(0, 500) : null),
+  }).eq("slug", post.slug);
+  return json({ slug: post.slug, ...result });
+}
+
+// ── Main handler ──────────────────────────────────────────────────────────────
+
+Deno.serve(async (req: Request) => {
+  const url = new URL(req.url);
+
+  // ── CORS preflight ───────────────────────────────────────────────────────
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS });
+  }
+
+  // ── Unsubscribe GET ───────────────────────────────────────────────────────
+  // GET is the link in the email; POST is the mail app's one-click unsubscribe button.
+  if ((req.method === "GET" || req.method === "POST") && url.searchParams.get("action") === "unsub") {
+    const uid   = url.searchParams.get("uid") ?? "";
+    const token = url.searchParams.get("token") ?? "";
+    return handleUnsub(uid, token);
+  }
+
+  // ── POST broadcast ────────────────────────────────────────────────────────
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  // ── Automatic blog emails (pg_cron) ───────────────────────────────────────
+  if (CRON_SECRET && req.headers.get("x-cron-secret") === CRON_SECRET) return await runBlogDue();
+
+  if (!(await isAdminRequest(req))) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  const body = await req.json().catch(() => ({})) as Record<string, string>;
+  const { type, test_email } = body;
+
+  if (type !== "blog" && type !== "announcement") {
+    return json({ error: "type must be 'blog' or 'announcement'" }, 400);
+  }
+
+  // ── Test send (single email, no DB query) ─────────────────────────────────
+  if (test_email) {
+    const unsubLink = await unsubUrl("test-user");
+    const { subject, html: emailHtml } = type === "blog"
+      ? blogEmail(body, unsubLink)
+      : announcementEmail(body, unsubLink);
+
+    const ok = await sendEmail(test_email, `[TEST] ${subject}`, emailHtml);
+    return json(ok ? { ok: true, sent: 1 } : { error: "Resend delivery failed" }, ok ? 200 : 500);
+  }
+
+  return json(await broadcast(type, body));
 });

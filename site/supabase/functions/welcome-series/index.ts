@@ -31,6 +31,7 @@
 //        { "preview": "confirm"|"day0"|"day3"|"day7"|"day7none"|"catchup" }  → { subject, html }, nothing sent
 //        { "test": "day0"|... }                          → one copy to that admin only
 //        { "catchup": "send" }                          → the catch-up email to existing members
+//   POST /  (header x-cron-secret, body { "catchup": "send" }) — the same, from a scheduled job
 //   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>  — turns off HomeWODRx news
 // ============================================================================
 
@@ -493,7 +494,11 @@ Deno.serve(async (req: Request) => {
     const url = new URL(req.url);
     if ((req.method === "GET" || req.method === "POST") && url.searchParams.get("action") === "unsub") return await handleUnsubscribe(url);
     if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-    if (CRON_SECRET && req.headers.get("x-cron-secret") === CRON_SECRET) return await runDue();
+    if (CRON_SECRET && req.headers.get("x-cron-secret") === CRON_SECRET) {
+      // A one-off scheduled job can send the catch-up email (Rob: "send tomorrow morning", Dec 18).
+      const body: Any = await req.json().catch(() => ({}));
+      return body?.catchup === "send" ? await runCatchup() : await runDue();
+    }
     const me = await adminUser(req);
     if (me) return await handleAdmin(req, me);
     return json({ error: "unauthorized" }, 401);
