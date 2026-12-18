@@ -151,6 +151,23 @@ function restFromText(text: string | undefined): number | undefined {
   return /^min/i.test(m[2]) ? Number(m[1]) * 60 : Number(m[1]);
 }
 
+/**
+ * For Time days say "every movement for 30 reps, then 20, then 10", but pull-ups and the like
+ * get a smaller ladder (10-7-3). Name those in the description so it matches the list (Rob, Dec 18).
+ */
+function ladderNote(description: string, rows: { movement: string; reps: string }[]): string {
+  const m = description.match(/^Do every movement for (\d+) reps, then (\d+), then (\d+), as fast as you can\./);
+  if (!m || /\bgo \d+, \d+/.test(description)) return description;
+  const main = `${m[1]}-${m[2]}-${m[3]}`;
+  const others = rows.filter((r) => /^\d+-\d+-\d+$/.test(r.reps.trim()) && r.reps.trim() !== main);
+  if (!others.length) return description;
+  const notes = others.map((r) => {
+    const [a, b, c] = r.reps.trim().split("-");
+    return `${r.movement} go ${a}, ${b}, then ${c}.`;
+  });
+  return description.replace(m[0], `${m[0]} ${notes.join(" ")}`);
+}
+
 export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> => {
   const { data: override } = await publicClient()
     .from("daily_wods")
@@ -168,7 +185,7 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
       title: w.title ?? "The Daily 20",
       format,
       formatLabel: FORMAT_LABEL[format] ?? String(format),
-      description: w.description ?? "",
+      description: ladderNote(w.description ?? "", w.rows ?? []),
       scoring: w.scoring ?? "",
       rows: (w.rows ?? []).map(withSwingScale),
       rounds: w.rounds,
@@ -203,7 +220,7 @@ export const getDaily20 = cache(async (date: string): Promise<Daily20 | null> =>
     title: "The Daily 20",
     format: workout.format,
     formatLabel: workout.formatLabel,
-    description: paired ? PAIRED_EMOM.description : big ? BIG_EMOM.description : workout.description,
+    description: paired ? PAIRED_EMOM.description : big ? BIG_EMOM.description : ladderNote(workout.description, rows),
     scoring: paired ? PAIRED_EMOM.scoring : big ? BIG_EMOM.scoring : workout.scoring,
     rows,
     rounds: workout.rounds,
