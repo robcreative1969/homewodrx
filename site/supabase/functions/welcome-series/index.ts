@@ -1,17 +1,20 @@
 // ============================================================================
 // HOMEWODRX — Welcome emails for new accounts (Rob's go, Dec 11 2026)
 //
-// Three short emails in a member's first week:
-//   day0  right after signup: welcome, today's Daily 20, where things are.
-//   day3  only if they haven't logged a workout yet: an easy first 20 minutes.
-//   day7  a first-week recap, plus the monthly challenge if one is running.
+// Short emails in a member's first week:
+//   confirm  a day after signup, only if they never confirmed their email: one reminder
+//            to finish signing up (a code from the login page). Sent once, never again.
+//   day0  right after signup (once confirmed): welcome, today's Daily 20, where things are.
+//   day3  only if they haven't logged a workout yet: the 12-minute First Workout.
+//   day7  a first-week recap and a challenge if one has 10+ days left (or next month's).
+//         Nothing logged yet: how to log workouts done anywhere, not a guilt trip.
 // Plus one optional "catchup" email for members who joined before this existed.
 // Only an admin can send it, from the admin call below; it is never automatic.
 //
 // Rules:
 //   - Anyone who has turned off "HomeWODRx news" (profiles.notifications.product = false)
 //     gets none of them. A new account has it unset, so they do get them.
-//   - Only accounts with a confirmed email address.
+//   - Only accounts with a confirmed email address (except the one confirm reminder).
 //   - Each email goes once: welcome_emails has one row per member and step, written
 //     before sending, so two runs at once can't send it twice.
 //   - Members who joined before the switch-on are marked "existing" by the migration,
@@ -25,7 +28,7 @@
 // Endpoints:
 //   POST /  (header x-cron-secret)          — send whatever is due
 //   POST /  (Authorization: a signed-in admin's token)
-//        { "preview": "day0"|"day3"|"day7"|"catchup" }  → { subject, html }, nothing sent
+//        { "preview": "confirm"|"day0"|"day3"|"day7"|"day7none"|"catchup" }  → { subject, html }, nothing sent
 //        { "test": "day0"|... }                          → one copy to that admin only
 //        { "catchup": "send" }                          → the catch-up email to existing members
 //   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>  — turns off HomeWODRx news
@@ -46,19 +49,21 @@ const HEADER_IMG = `${BASE}/brand/email-header.png`;
 const TAGLINE = "The training platform for functional fitness athletes, at the box, the health club, or at home.";
 const DAY = 86400000;
 
-// Monthly challenges, first day of each month as YYYY-MM. Keep in step with
-// web/src/lib/challenges.ts (CHALLENGES). The day-7 email only mentions a challenge
-// that is running that month.
+// Monthly challenges as YYYY-MM. Keep in step with web/src/lib/challenges.ts (CHALLENGES):
+// add a month here when it's added there. January 2027 is undecided (Rob, Dec 18).
 const CHALLENGE_MONTHS: Record<string, string> = { "2026-12": "The December Challenge" };
+// A challenge is only worth mentioning with this many days left in the month (Rob, Dec 18).
+const CHALLENGE_MIN_DAYS = 10;
 
-// Links carry UTM tags so the site's analytics can tell welcome-email visits apart.
+// Links carry UTM tags, the same pattern as the other emails: source = which email,
+// medium = email, campaign = which step.
 const utm = (path: string, step: string) =>
-  `${BASE}${path}${path.includes("?") ? "&" : "?"}utm_source=email&utm_medium=welcome&utm_campaign=${step}`;
+  `${BASE}${path}${path.includes("?") ? "&" : "?"}utm_source=welcome&utm_medium=email&utm_campaign=${step}`;
 
 const sb = createClient(SUPABASE_URL, SERVICE_KEY);
 
-type Step = "day0" | "day3" | "day7" | "catchup";
-const STEPS: Step[] = ["day0", "day3", "day7", "catchup"];
+type Step = "confirm" | "day0" | "day3" | "day7" | "catchup";
+const STEPS: Step[] = ["confirm", "day0", "day3", "day7", "catchup"];
 // deno-lint-ignore no-explicit-any
 type Any = any;
 
@@ -87,7 +92,18 @@ async function daily20(): Promise<Any | null> {
   } catch { return null; }
 }
 
-type Recap = { workouts: number; days: number; challenge: { title: string; count: number } | null };
+type Recap = { workouts: number; days: number; challenge: { title: string; count: number; next: boolean } | null };
+
+/** "2026-12" → "2027-01". */
+const nextMonth = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+};
+/** Days left in the month, today included. */
+const daysLeft = (today: string) => {
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate() - d + 1;
+};
 
 /** A member's first week, and this month's challenge count. Their own rows only, never shown to anyone else. */
 async function recap(uid: string, joined: string): Promise<Recap> {
@@ -98,7 +114,7 @@ async function recap(uid: string, joined: string): Promise<Recap> {
   const rows = (data ?? []) as { date: string; source: string; daily20_date: string | null }[];
   const week = rows.filter((r) => r.date >= joined.slice(0, 10));
   let challenge: Recap["challenge"] = null;
-  if (CHALLENGE_MONTHS[month]) {
+  if (CHALLENGE_MONTHS[month] && daysLeft(today) >= CHALLENGE_MIN_DAYS) {
     // Same counting as the site: every workout in the month, each Daily 20 once.
     const seen = new Set<string>();
     let count = 0;
@@ -110,7 +126,10 @@ async function recap(uid: string, joined: string): Promise<Recap> {
       }
       count++;
     }
-    challenge = { title: CHALLENGE_MONTHS[month], count };
+    challenge = { title: CHALLENGE_MONTHS[month], count, next: false };
+  } else if (CHALLENGE_MONTHS[nextMonth(month)]) {
+    // Too late in the month to get far: point at next month's instead, if there is one.
+    challenge = { title: CHALLENGE_MONTHS[nextMonth(month)], count: 0, next: true };
   }
   return { workouts: week.length, days: new Set(week.map((r) => r.date)).size, challenge };
 }
@@ -193,11 +212,11 @@ function shell(opts: { title: string; eyebrow: string; preheader: string; body: 
         </td></tr>
         <tr><td style="padding:0 40px;"><div class="divider" style="border-top:1px solid #e5e5e5;"></div></td></tr>
         <tr><td align="center" style="padding:20px 40px 30px;">
-          <p style="margin:0 0 6px;font-size:11px;color:#999999;line-height:1.6;">You're getting this because you made a free HomeWODRx account.</p>
+          ${opts.unsub ? `<p style="margin:0 0 6px;font-size:11px;color:#999999;line-height:1.6;">You're getting this because you made a free HomeWODRx account.</p>
           <p style="margin:0;font-size:11px;color:#999999;">
             <a href="${opts.unsub}" style="color:#888888;">Turn off HomeWODRx news emails</a> &nbsp;·&nbsp;
             <a href="${BASE}/me" style="color:#888888;">Choose your emails</a>
-          </p>
+          </p>` : `<p style="margin:0;font-size:11px;color:#999999;line-height:1.6;">You're getting this because a HomeWODRx account was started with this email address. This is the only reminder.</p>`}
         </td></tr>
       </table>
       <p style="margin:18px 0 0;font-size:11px;color:#aaaaaa;line-height:1.6;">${TAGLINE}<br>© ${new Date().getFullYear()} HomeWODRx · <a href="${BASE}" style="color:#aaaaaa;">homewodrx.com</a></p>
@@ -215,7 +234,7 @@ const hello = (first: string | null) => (first ? `Hi ${esc(first)},` : "Hi,");
 async function buildDay0(p: Person, unsub: string): Promise<Built> {
   const wod = await daily20();
   const wodBlock = wod
-    ? `${P(`Today's workout is <strong class="text-strong" style="color:#1a1a1a;">${esc(wod.title)}</strong>. ${esc(wod.description ?? "")}`)}
+    ? `${P(`Today's format: <strong class="text-strong" style="color:#1a1a1a;">${esc(wod.formatLabel ?? "a 20-minute workout")}</strong>. ${esc(wod.description ?? "")}`)}
        ${table((wod.rows ?? []).map((r: Any) => [esc(r.movement), esc(r.reps)]))}`
     : P("There's a new 20-minute workout every day, free, with a timer and a way to log your score.");
   const body = `
@@ -223,7 +242,8 @@ async function buildDay0(p: Person, unsub: string): Promise<Built> {
     ${P("The easiest place to start is the Daily 20: one 20-minute workout a day, the same for everyone, with a built-in timer.")}
     ${wodBlock}
     ${button(utm("/daily-wod", "day0"), "Start Today's Workout")}
-    ${P("When you're done, tap Log it on the workout page and it goes into your History.")}
+    ${P(`New to workouts like this? Start with the ${link(utm("/workouts/first-workout", "day0"), "First Workout")} instead: 12 minutes, no equipment, and an easier version of every move.`)}
+    ${P("Whichever you do, log it when you're done and it goes into your History.")}
     ${guide("day0")}`;
   return {
     subject: "Welcome to HomeWODRx: today's workout is ready",
@@ -232,47 +252,73 @@ async function buildDay0(p: Person, unsub: string): Promise<Built> {
 }
 
 async function buildDay3(p: Person, unsub: string): Promise<Built> {
-  // An easy bodyweight AMRAP: no gear, scales to anyone, and a clean first score to beat later.
+  // The First Workout on the site: no gear, basic moves, about 12 minutes (Rob, Dec 18).
   const body = `
-    ${P(`${hello(p.first)} if you haven't had time for a workout yet, here's an easy one to start with. No equipment, and you set the pace.`)}
-    ${P(`<strong class="text-strong" style="color:#1a1a1a;">20-minute AMRAP</strong>: as many rounds as you can in 20 minutes.`)}
-    ${table([["Push-Ups", "5"], ["Sit-Ups", "10"], ["Air Squats", "15"]])}
-    ${P(`<strong class="text-strong" style="color:#1a1a1a;">Make it easier:</strong> do push-ups with your hands on a bench, a counter or your knees. Squat to a chair if full squats are hard on your knees. Rest whenever you need to.`)}
-    ${P(`<strong class="text-strong" style="color:#1a1a1a;">Your score</strong> is the rounds you finish. Log it, and next time you'll have a number to beat.`)}
-    ${button(utm("/timer/go?mode=amrap&min=20", "day3"), "Start a 20-Minute Timer")}
-    ${P(`Then ${link(utm("/log-workout", "day3"), "log it")}. Prefer something different? ${link(utm("/daily-wod", "day3"), "Today's Daily 20")} is ready too.`)}`;
+    ${P(`${hello(p.first)} if you haven't had time for a workout yet, here's an easy one to start with: the First Workout. No equipment, about 12 minutes.`)}
+    ${P(`<strong class="text-strong" style="color:#1a1a1a;">40 seconds on, 20 seconds off, two rounds</strong>. Six basic moves that work your whole body:`)}
+    ${table([["Air Squats", "40 sec"], ["Push-Ups", "40 sec"], ["Glute Bridges", "40 sec"], ["Reverse Lunges", "40 sec"], ["Plank Hold", "40 sec"], ["Jumping Jacks", "40 sec"]])}
+    ${P(`Every move has an easier version, like push-ups with your hands on a counter. The timer beeps at each change, and you can watch a demo of any move before you start.`)}
+    ${button(utm("/workouts/first-workout", "day3"), "Start the First Workout")}
+    ${P(`Already into this kind of training? ${link(utm("/daily-wod", "day3"), "Today's Daily 20")} is ready too.`)}`;
   return {
-    subject: "Your first 20 minutes",
-    html: shell({ title: "Your first 20 minutes", eyebrow: "An easy start", preheader: "No equipment, three movements, 20 minutes.", body, unsub }),
+    subject: "Your first workout: 12 minutes, no equipment",
+    html: shell({ title: "Your first workout", eyebrow: "An easy start", preheader: "Six basic moves, 12 minutes, nothing to buy.", body, unsub }),
   };
+}
+
+function challengeBlock(r: Recap, step: string): string {
+  const c = r.challenge;
+  if (!c) return "";
+  const strong = (t: string) => `<strong class="text-strong" style="color:#1a1a1a;">${esc(t)}:</strong>`;
+  const text = c.next
+    ? `${strong(c.title)} starts on the 1st. Every workout you log counts, and there are badges at 10, 20 and 30.`
+    : `${strong(c.title)} every workout you log this month counts, and there are badges at 10, 20 and 30.${c.count > 0 ? ` You're at ${c.count} so far.` : ""}`;
+  return `${P(text)}${P(link(utm("/challenge", step), "See the challenge →"))}`;
 }
 
 async function buildDay7(p: Person, unsub: string, r: Recap): Promise<Built> {
   const n = r.workouts;
-  const lead = n > 0
-    ? `${hello(p.first)} that's your first week on HomeWODRx. You logged ${n} workout${n === 1 ? "" : "s"} on ${r.days} day${r.days === 1 ? "" : "s"}.`
-    : `${hello(p.first)} it's been a week since you joined. Your first workout is still waiting, and it only takes 20 minutes.`;
-  const challenge = r.challenge
-    ? `${P(`<strong class="text-strong" style="color:#1a1a1a;">${esc(r.challenge.title)}:</strong> do 20 workouts this month. Every workout you log counts, and there are badges at 10, 20 and 30.${r.challenge.count > 0 ? ` You're at ${r.challenge.count} so far.` : ""}`)}
-       ${P(link(utm("/challenge", "day7"), "See the challenge →"))}`
-    : "";
+  if (n === 0) {
+    // Nothing logged: maybe they train elsewhere. Show that any workout can go in, no WOD Builder pitch.
+    const body = `
+      ${P(`${hello(p.first)} it's been a week since you made your HomeWODRx account.`)}
+      ${P("If you've been training somewhere else, at a class, the gym, on a run or at home, you can log that too. Pick the activity or type in your own workout, and it all goes into one History, on a calendar.")}
+      ${button(utm("/log-workout", "day7"), "Log a Workout")}
+      ${P(`Looking for something to do today? ${link(utm("/daily-wod", "day7"), "Today's Daily 20")} takes 20 minutes, or try the ${link(utm("/workouts/first-workout", "day7"), "First Workout")} if you're just starting out.`)}
+      ${challengeBlock(r, "day7")}`;
+    return {
+      subject: "Log any workout, from anywhere",
+      html: shell({ title: "Log any workout, from anywhere", eyebrow: "Week one", preheader: "Classes, runs, the gym: it all goes in one History.", body, unsub }),
+    };
+  }
   const body = `
-    ${P(lead)}
-    ${n > 0 ? P(`Every one is in your ${link(utm("/history", "day7"), "History")}, on a calendar.`) : ""}
+    ${P(`${hello(p.first)} that's your first week on HomeWODRx. You logged ${n} workout${n === 1 ? "" : "s"} on ${r.days} day${r.days === 1 ? "" : "s"}.`)}
+    ${P(`Every one is in your ${link(utm("/history", "day7"), "History")}, on a calendar.`)}
     ${button(utm("/daily-wod", "day7"), "Today's Daily 20")}
-    ${challenge}
+    ${challengeBlock(r, "day7")}
     ${P(`Short on time or gear? The ${link(utm("/wodbuilder", "day7"), "WOD Builder")} makes a workout for the minutes and equipment you have.`)}`;
   return {
-    subject: n > 0 ? "Your first week on HomeWODRx" : "Today's workout is waiting",
-    html: shell({ title: n > 0 ? "Your first week" : "Today's workout is waiting", eyebrow: "Week one", preheader: n > 0 ? `${n} workout${n === 1 ? "" : "s"} logged in your first week.` : "20 minutes, any time today.", body, unsub }),
+    subject: "Your first week on HomeWODRx",
+    html: shell({ title: "Your first week", eyebrow: "Week one", preheader: `${n} workout${n === 1 ? "" : "s"} logged in your first week.`, body, unsub }),
+  };
+}
+
+/** A day after signup, if the email was never confirmed: one reminder, then nothing. */
+function buildConfirm(): Built {
+  const body = `
+    ${P("Hi, you started making a free HomeWODRx account yesterday but didn't finish. It takes one more step: enter your email on the login page and type in the code we send.")}
+    ${button(utm("/login?next=/me", "confirm"), "Finish Signing Up")}
+    ${P("Your account keeps every workout you log in one place, with the Daily 20, the WOD Builder and a timer for each workout.")}
+    ${P("Didn't sign up? Ignore this email and nothing else will be sent.")}`;
+  return {
+    subject: "One step left on your HomeWODRx account",
+    html: shell({ title: "One step left", eyebrow: "Your free account", preheader: "Enter a code and your account is ready.", body, unsub: "" }),
   };
 }
 
 /** For members who joined before welcome emails existed: one short note on where things are. */
 async function buildCatchup(p: Person, unsub: string, r: Recap): Promise<Built> {
-  const challenge = r.challenge
-    ? P(`<strong class="text-strong" style="color:#1a1a1a;">${esc(r.challenge.title)}:</strong> do 20 workouts this month, and every workout you log counts. ${r.challenge.count > 0 ? `You're at ${r.challenge.count}. ` : ""}${link(utm("/challenge", "catchup"), "See the challenge →")}`)
-    : "";
+  const challenge = challengeBlock(r, "catchup");
   const body = `
     ${P(`${hello(p.first)} thanks for being one of the first people with a HomeWODRx account. We never sent you a proper welcome, so here's a quick look at what's there.`)}
     ${guide("catchup")}
@@ -285,6 +331,7 @@ async function buildCatchup(p: Person, unsub: string, r: Recap): Promise<Built> 
 }
 
 async function build(step: Step, p: Person): Promise<Built> {
+  if (step === "confirm") return buildConfirm();
   const unsub = await unsubUrl(p.uid);
   if (step === "day0") return buildDay0(p, unsub);
   if (step === "day3") return buildDay3(p, unsub);
@@ -319,17 +366,22 @@ const mark = (uid: string, step: Step, status: string, note?: string) =>
 
 type Member = { id: string; first_name: string | null; created_at: string; notifications: Record<string, boolean> | null };
 
-async function emailFor(uid: string): Promise<string | null> {
+/** The member's address, and whether they've confirmed it. */
+async function emailOf(uid: string): Promise<{ email: string; confirmed: boolean } | null> {
   const { data } = await sb.auth.admin.getUserById(uid);
   const u = data?.user;
-  return u?.email && u.email_confirmed_at ? u.email : null;
+  return u?.email ? { email: u.email, confirmed: !!u.email_confirmed_at } : null;
+}
+async function emailFor(uid: string): Promise<string | null> {
+  const e = await emailOf(uid);
+  return e?.confirmed ? e.email : null;
 }
 
 async function sendOne(m: Member, step: Step, email: string, log: string[]) {
   if (!(await claim(m.id, step))) return;
   const p: Person = { uid: m.id, first: m.first_name, joined: m.created_at };
   const b = await build(step, p);
-  const err = await send(email, b, await unsubUrl(m.id));
+  const err = await send(email, b, step === "confirm" ? null : await unsubUrl(m.id));
   await mark(m.id, step, err ? "failed" : "sent", err ?? undefined);
   log.push(`${step} ${m.id.slice(0, 8)}: ${err ?? "sent"}`);
   await new Promise((r) => setTimeout(r, 600)); // Resend rate limit
@@ -347,14 +399,22 @@ async function runDue(): Promise<Response> {
   for (const m of members) {
     if (m.notifications?.product === false) continue;
     const age = Date.now() - new Date(m.created_at).getTime();
+    const addr = await emailOf(m.id);
+    if (!addr) continue;
+    if (!addr.confirmed) {
+      // Never finished signing up: one reminder between day 1 and day 3, then nothing.
+      if (age >= 1 * DAY && age < 3 * DAY && !has.has(`${m.id}:confirm`)) {
+        try { await sendOne(m, "confirm", addr.email, log); } catch (e) { log.push(`confirm ${m.id.slice(0, 8)}: ${(e as Error).message}`); }
+      }
+      continue; // the rest wait until the address is confirmed, while still in their windows
+    }
     const due: Step | null =
       age < 2 * DAY && !has.has(`${m.id}:day0`) ? "day0"
       : age >= 3 * DAY && age < 6 * DAY && !has.has(`${m.id}:day3`) ? "day3"
       : age >= 7 * DAY && age < 10 * DAY && !has.has(`${m.id}:day7`) ? "day7"
       : null;
     if (!due) continue;
-    const email = await emailFor(m.id);
-    if (!email) continue; // not confirmed yet; try again next run while it's still in the window
+    const email = addr.email;
     if (due === "day3" && (await hasLogged(m.id))) {
       await claim(m.id, "day3", "skipped"); // already training: no nudge needed
       continue;
@@ -393,10 +453,14 @@ async function handleAdmin(req: Request, me: { id: string; email: string; first:
   let body: Any = {};
   try { body = await req.json(); } catch { /* empty */ }
   if (body.catchup === "send") return await runCatchup();
-  const step = (body.preview ?? body.test) as Step;
-  if (!STEPS.includes(step)) return json({ error: "say which email: day0, day3, day7 or catchup" }, 400);
+  const asked = String(body.preview ?? body.test ?? "");
+  // day7none: the day-7 email as someone who logged nothing sees it.
+  const step = (asked === "day7none" ? "day7" : asked) as Step;
+  if (!STEPS.includes(step)) return json({ error: "say which email: confirm, day0, day3, day7, day7none or catchup" }, 400);
   // Built for the admin's own account, so day 7 shows their own numbers.
-  const b = await build(step, { uid: me.id, first: me.first, joined: me.joined });
+  const b = asked === "day7none"
+    ? await buildDay7({ uid: me.id, first: me.first, joined: me.joined }, await unsubUrl(me.id), { ...(await recap(me.id, me.joined)), workouts: 0, days: 0 })
+    : await build(step, { uid: me.id, first: me.first, joined: me.joined });
   if (body.preview) return json(b);
   const err = await send(me.email, { ...b, subject: `[Test] ${b.subject}` }, null);
   return err ? json({ error: err }, 502) : json({ sent: me.email });
