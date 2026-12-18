@@ -2,37 +2,23 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { hideList, readHidden, subscribeHidden, type StartItem } from "@/lib/gettingStarted";
+
+export type { StartItem };
 
 // A getting-started list on the account page (Rob, Dec 18 2026). Each item ticks itself off
 // from what the member has done; the list goes away when all are done or they hide it.
 
-export type StartItem = { key: string; title: string; text: string; href: string; done: boolean };
-
-const HIDDEN = "hwx-getting-started-hidden";
-const listeners = new Set<() => void>();
-function subscribe(l: () => void) {
-  listeners.add(l);
-  return () => listeners.delete(l);
-}
-function readHidden() {
-  try { return localStorage.getItem(HIDDEN) === "1"; } catch { return false; }
-}
-
 export function GettingStarted({ items }: { items: StartItem[] }) {
   // Hidden on the server and until the browser says otherwise, so it never flashes.
-  const hidden = useSyncExternalStore(subscribe, readHidden, () => true);
+  const hidden = useSyncExternalStore(subscribeHidden, readHidden, () => true);
   const done = items.filter((i) => i.done).length;
   if (hidden || done === items.length) return null;
 
-  function hide() {
-    try { localStorage.setItem(HIDDEN, "1"); } catch { /* private mode */ }
-    listeners.forEach((l) => l());
-  }
-
   return (
-    <section aria-labelledby="getting-started" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
+    <section id="getting-started" aria-labelledby="getting-started-title" className="scroll-mt-24 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="getting-started" className="m-0 text-lg font-bold">Getting started</h2>
+        <h2 id="getting-started-title" className="m-0 text-lg font-bold">Getting started</h2>
         <span className="font-mono text-sm text-ink-2">{done} of {items.length} done</span>
       </div>
       <ol className="m-0 flex list-none flex-col p-0">
@@ -59,7 +45,7 @@ export function GettingStarted({ items }: { items: StartItem[] }) {
           </li>
         ))}
       </ol>
-      <button type="button" onClick={hide} className="self-start border-0 bg-transparent p-0 text-sm font-semibold text-ink-2 underline">
+      <button type="button" onClick={hideList} className="self-start border-0 bg-transparent p-0 text-sm font-semibold text-ink-2 underline">
         Hide this list
       </button>
     </section>
