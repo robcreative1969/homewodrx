@@ -9,6 +9,7 @@ import { DeleteAccount, EmailForm, UsernameForm } from "./AccountForms";
 import { SignOutButton } from "@/components/account/SignOutButton";
 import { EmailsForm, GearForm, UnitsForm } from "./PrefsForms";
 import { PREF_COLUMNS, prefsFromRow } from "@/lib/prefs";
+import { GettingStarted, type StartItem } from "@/components/account/GettingStarted";
 
 export const metadata: Metadata = { title: "Me", robots: { index: false } };
 
@@ -23,6 +24,18 @@ export default async function MePage() {
   const prefs = prefsFromRow(prefRow);
   const { data: notifRow } = await supabase.from("profiles").select("notifications").eq("id", user.id).maybeSingle();
   const notifications = ((notifRow?.notifications ?? {}) as Record<string, boolean>);
+  // Getting started: what this member has done so far, from their own rows.
+  const [{ data: logged }, { count: savedBuilds }] = await Promise.all([
+    supabase.from("results").select("source").eq("user_id", user.id).limit(200),
+    supabase.from("saved_workouts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("kind", "builder"),
+  ]);
+  const sources = new Set((logged ?? []).map((r) => r.source as string));
+  const start: StartItem[] = [
+    { key: "first", title: "Log your first workout", text: "New to this? Start with the 12-minute First Workout. No equipment.", href: "/workouts/first-workout", done: sources.size > 0 },
+    { key: "gear", title: "Set your gear", text: "So the WOD Builder starts with what you have.", href: "#gear", done: prefs.equipment !== null },
+    { key: "daily", title: "Do a Daily 20", text: "A new 20-minute workout every day.", href: "/daily-wod", done: sources.has("daily20") },
+    { key: "builder", title: "Try the WOD Builder", text: "A workout for the time and gear you have today.", href: "/wodbuilder", done: sources.has("builder") || (savedBuilds ?? 0) > 0 },
+  ];
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8 md:max-w-3xl lg:max-w-5xl">
@@ -30,6 +43,8 @@ export default async function MePage() {
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight break-words">{username ? `Hi, ${username}` : "Me"}</h1>
         <p className="m-0 text-ink-2 break-words">Signed in as {user.email}</p>
       </div>
+
+      <GettingStarted items={start} />
 
       {/* One column on phones; the three links side by side on tablets and up. */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-3">

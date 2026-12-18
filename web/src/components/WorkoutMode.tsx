@@ -60,7 +60,10 @@ export function WorkoutMode({ session }: { session: Session }) {
   const stationSecs = session.stationSeconds ?? 60;
   const stationRest = session.restSeconds ?? 0;
   const stationRounds = Math.max(1, session.rounds ?? 1);
-  const stationRound = rows.length * stationSecs;
+  // Rest between stations (the First Workout: 40 on, 20 off). None after a round's last station.
+  const stationGap = mode === "stations" ? session.stationGap ?? 0 : 0;
+  const stationSlot = stationSecs + stationGap;
+  const stationRound = rows.length * stationSlot - stationGap;
   const capSeconds =
     mode === "tabata"
       ? rows.length * TABATA_ROUNDS * (TABATA_WORK + TABATA_REST)
@@ -177,7 +180,8 @@ export function WorkoutMode({ session }: { session: Session }) {
         // A beep at every change: next station, rest, next round.
         const cycle = stationRound + stationRest;
         const within = second % cycle;
-        if (within === 0 || (within < stationRound && within % stationSecs === 0) || within === stationRound) beep(1320, 300);
+        const inSlot = within % stationSlot;
+        if (within === 0 || (within < stationRound && (inSlot === 0 || (stationGap > 0 && inSlot === stationSecs))) || within === stationRound) beep(1320, 300);
       }
       if (mode === "tabata") {
         const phase = second % (TABATA_WORK + TABATA_REST);
@@ -376,14 +380,22 @@ export function WorkoutMode({ session }: { session: Session }) {
     const cycle = stationRound + stationRest;
     const roundIdx = Math.min(stationRounds - 1, Math.floor(elapsed / cycle));
     const within = elapsed - roundIdx * cycle;
-    if (within < stationRound) {
-      const st = Math.floor(within / stationSecs);
+    const st = Math.min(rows.length - 1, Math.floor(within / stationSlot));
+    if (within < stationRound && within - st * stationSlot >= stationSecs) {
+      // The short rest between two stations: what's next, counting down.
+      current = undefined;
+      upNext = rows[st + 1];
+      clockLabel = `Rest · ${st + 2} of ${rows.length} next`;
+      clockValue = clock(stationSlot - (within - st * stationSlot));
+      phaseNote = "Rest";
+    } else if (within < stationRound) {
       current = rows[st];
       upNext = rows[st + 1] ?? (roundIdx < stationRounds - 1 ? rows[0] : undefined);
       // One station is a plain interval timer (/timer/interval): talk about work, not stations.
       clockLabel = warmup ? `Warm-up · ${st + 1} of ${rows.length}` : rows.length === 1 ? `Work · round ${roundIdx + 1} of ${stationRounds}` : `Station ${st + 1} of ${rows.length} · round ${roundIdx + 1} of ${stationRounds}`;
-      clockValue = clock(stationSecs - (within - st * stationSecs));
-      if (!rows[st + 1]) phaseNote = warmup ? "Then the workout" : roundIdx < stationRounds - 1 ? (stationRest ? `Then rest ${clock(stationRest)}` : null) : rows.length === 1 ? "Last round" : "Last station";
+      clockValue = clock(stationSecs - (within - st * stationSlot));
+      if (rows[st + 1] && stationGap) phaseNote = `Then rest ${clock(stationGap)}`;
+      else if (!rows[st + 1]) phaseNote = warmup ? "Then the workout" : roundIdx < stationRounds - 1 ? (stationRest ? `Then rest ${clock(stationRest)}` : null) : rows.length === 1 ? "Last round" : "Last station";
     } else {
       // Resting: no "Now" card, just what's first when the next round starts.
       current = undefined;
@@ -482,6 +494,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   grid={repGrid(mode, rows.map((r) => ({ name: r.name, reps: r.reps.join("-"), minute: r.minute })), session.minutes, session.scoring, { rounds, seconds: session.stationSeconds })}
                   heading="Log this workout"
                   next={session.backHref}
+                  scoreless={session.scoreless}
                   prefill={
                     session.log.score === "time"
                       ? { seconds: finalSeconds ?? elapsed }
@@ -627,7 +640,9 @@ export function WorkoutMode({ session }: { session: Session }) {
                   {mode === "stations" && rows.length === 1 &&
                     `${stationSecs} seconds of work${stationRest && stationRounds > 1 ? `, ${stationRest} seconds of rest` : ""}, ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. A beep marks every change.`}
                   {warmup && `${rows.length} moves, ${stationSecs} seconds each, back to back. The screen moves on by itself. When it ends, the workout timer opens and waits for you.`}
-                  {mode === "stations" && rows.length > 1 && !warmup &&
+                  {mode === "stations" && rows.length > 1 && !warmup && stationGap > 0 &&
+                    `${stationSecs} seconds of work, ${stationGap} seconds of rest, then the next move. ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. Go at your own pace; the screen moves on by itself.`}
+                  {mode === "stations" && rows.length > 1 && !warmup && !stationGap &&
                     `${stationSecs === 60 ? "1 minute" : `${stationSecs} seconds`} at each station for max reps, then the next on the beep.${stationRest && stationRounds > 1 ? ` Rest ${stationRest % 60 === 0 ? `${stationRest / 60} minute${stationRest === 60 ? "" : "s"}` : `${stationRest} seconds`} between rounds.` : ""} ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. The screen moves on by itself.`}
                   {mode === "fortime" && "Tap Next as you finish each movement. The clock stops after the last one."}
                   {mode === "circuit" &&

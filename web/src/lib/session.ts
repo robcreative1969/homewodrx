@@ -36,6 +36,10 @@ export type Session = {
   /** Stations: seconds at each station and rest between rounds. */
   stationSeconds?: number;
   restSeconds?: number;
+  /** Stations: rest between one station and the next (the First Workout). */
+  stationGap?: number;
+  /** Logged as done with no score boxes (the First Workout). */
+  scoreless?: boolean;
   /** What "Mark as done" on the Finished screen saves against. The plain timer has none. */
   log?: LogTarget;
   /** A warm-up: when it ends (or is skipped), workout mode opens the workout at this address. */
