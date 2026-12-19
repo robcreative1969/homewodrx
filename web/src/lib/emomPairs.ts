@@ -9,11 +9,23 @@ type Row = { movement: string; slug?: string; reps: string; minute?: number };
  */
 export const EMOM_PAIRS_START = "2026-12-10";
 
+/**
+ * Hard bodyweight pushes and pulls. Ten sets of these in 20 minutes adds up fast (Rob, Dec 18:
+ * 9 dips every other minute was 90 dips; he kept up for 6 minutes). Capped below.
+ */
+const HARD_BODYWEIGHT = /\bdips?\b|pull-?ups?|chin-?ups?|negative|pike|handstand|hspu|hindu|archer|muscle-?ups?|pseudo planche|diamond/i;
+/** Most reps a set of a hard bodyweight move: shared minute (10 sets) / one move a minute (5 sets). */
+export const HARD_PAIRED_MAX = 5;
+export const HARD_BIG_MAX = 8;
+
 /** Fewer reps when a movement shares its minute, so the pair takes about 40-45 seconds. */
 function pairedReps<T extends Row>(row: T): T {
   const r = row.reps.trim();
   const plain = r.match(/^(\d+)(\s*reps?)?$/i);
-  if (plain) return { ...row, reps: `${Math.max(3, Math.round(Number(plain[1]) * 0.75))}${plain[2] ? " reps" : ""}` };
+  if (plain) {
+    const n = Math.max(3, Math.round(Number(plain[1]) * 0.75));
+    return { ...row, reps: `${HARD_BODYWEIGHT.test(row.movement) ? Math.min(HARD_PAIRED_MAX, n) : n}${plain[2] ? " reps" : ""}` };
+  }
   const range = r.match(/^(\d+) to (\d+) reps$/i);
   if (range) {
     const lo = Number(range[1]);
@@ -81,7 +93,7 @@ export function biggerReps<T extends Row & { scale?: string; tip?: string }>(row
   if (plain) {
     // Even numbers read cleaner (23 → 24); 30 at most, so light moves don't run to 38.
     const n = Number(plain[1]) * f;
-    const reps = Math.min(30, n >= 10 ? Math.round(n / 2) * 2 : Math.round(n));
+    const reps = Math.min(HARD_BODYWEIGHT.test(name) ? HARD_BIG_MAX : 30, n >= 10 ? Math.round(n / 2) * 2 : Math.round(n));
     return { ...row, reps: `${reps}${plain[2] ? " reps" : ""}` };
   }
   const meters = r.match(/^(\d+)\s*m$/i);
