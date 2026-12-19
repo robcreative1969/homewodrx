@@ -72,6 +72,7 @@ export function LogPanel({
   next,
   grid,
   scoreless = false,
+  onSaved,
 }: {
   target: LogTarget;
   prefill?: Prefill;
@@ -82,6 +83,8 @@ export function LogPanel({
   grid?: MinuteGrid | null;
   /** A follow-along video lists no movements, so no score boxes or Rx choice: just done, a note and the date. */
   scoreless?: boolean;
+  /** Called with the score as saved (null for "done" with no score). */
+  onSaved?: (display: string | null) => void;
 }) {
   const pathname = usePathname();
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
@@ -100,6 +103,7 @@ export function LogPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [savedDisplay, setSavedDisplay] = useState<string | null>(null);
   // A score brought back from workout mode after logging in.
   const [restored, setRestored] = useState(false);
   const panel = useRef<HTMLElement>(null);
@@ -241,6 +245,8 @@ export function LogPanel({
     clearPending();
     setRestored(false);
     setSaved(true);
+    setSavedDisplay(row.score_display);
+    onSaved?.(row.score_display);
     load(userId);
   }
 
@@ -295,7 +301,7 @@ export function LogPanel({
       {saved ? (
         <div className="flex flex-col gap-3">
           <p role="status" className="m-0 rounded-xl border border-line bg-surface-muted p-3.5 text-[15px]">
-            Logged{date === localDay() ? " for today" : ` for ${shortDate(date)}`}. Nice work.
+            Logged{savedDisplay ? <> <span className="font-mono font-bold">{savedDisplay}</span></> : null}{date === localDay() ? " for today" : ` for ${shortDate(date)}`}. Nice work.
             {challenge ? (
               <>
                 {" "}It counts toward{" "}

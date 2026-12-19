@@ -83,6 +83,9 @@ export function WorkoutMode({ session }: { session: Session }) {
   const [round, setRound] = useState(1);
   const [sound, setSound] = useState(true);
   const [finalSeconds, setFinalSeconds] = useState<number | null>(null);
+  // The score as logged, which can differ from the timer's (Rob, Dec 18: he typed 110 reps,
+  // the Finished screen still showed the timer's 104 until he left).
+  const [savedScore, setSavedScore] = useState<string | null>(null);
   // A movement's demo video, opened from the Ready screen for a last look (Rob, Dec 8 2026).
   const [demo, setDemo] = useState<{ id: string; name: string } | null>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -243,6 +246,22 @@ export function WorkoutMode({ session }: { session: Session }) {
   // didn't count). A finger that slides a little while tapping can be read as the start of a
   // scroll, which cancels the tap; with no scrolling allowed from the button, every tap counts.
   const manualSteps = mode === "fortime" || mode === "circuit" || mode === "amrap";
+  // A warm-up moves on by itself, but Back and Next can skip a stretch or start one over (Rob, Dec 18).
+  const warmSteps = !!warmup && mode === "stations";
+  const stepButtons = manualSteps || warmSteps;
+
+  /** Warm-ups: put the clock at a number of seconds in, running or paused as it was. */
+  function jumpTo(seconds: number) {
+    const t = performance.now();
+    setAccumulated(seconds * 1000);
+    if (status === "running") {
+      setStartedAt(t);
+      setNow(t);
+    }
+    lastBeep.current = Math.floor(seconds);
+    beep(1320, 200);
+  }
+  const warmIndex = Math.min(rows.length - 1, Math.floor(elapsed / stationSecs));
 
   /** True when a step is allowed now; starts the guard against repeat taps. */
   function takeStep() {
@@ -254,6 +273,11 @@ export function WorkoutMode({ session }: { session: Session }) {
   }
 
   function next() {
+    if (warmSteps) {
+      if ((status !== "running" && status !== "paused") || !takeStep()) return;
+      if (warmIndex >= rows.length - 1) return finish();
+      return jumpTo((warmIndex + 1) * stationSecs);
+    }
     if (status !== "running" || !manualSteps || !takeStep()) return;
     // Resting: Next ends the rest early.
     if (restEnds !== null) {
@@ -283,6 +307,12 @@ export function WorkoutMode({ session }: { session: Session }) {
 
   /** One movement back. The clock keeps running. */
   function back() {
+    if (warmSteps) {
+      if ((status !== "running" && status !== "paused") || !takeStep()) return;
+      // Like a music player: a few seconds in, Back starts this one over; right at the start, the one before.
+      const into = elapsed - warmIndex * stationSecs;
+      return jumpTo((into > 3 || warmIndex === 0 ? warmIndex : warmIndex - 1) * stationSecs);
+    }
     if ((status !== "running" && status !== "paused") || !manualSteps || atFirstStep || !takeStep()) return;
     setRestEnds(null);
     if (index > 0) {
@@ -480,7 +510,9 @@ export function WorkoutMode({ session }: { session: Session }) {
         ) : status === "done" ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <span className="text-[13px] font-semibold tracking-[2px] text-ink-3 uppercase">Finished</span>
-            {mode === "amrap" ? (
+            {savedScore ? (
+              <span className="font-mono text-5xl font-extrabold">{savedScore}</span>
+            ) : mode === "amrap" ? (
               <span className="font-mono text-5xl font-extrabold">
                 {roundsDone} {roundsDone === 1 ? "round" : "rounds"}{repsIntoRound ? ` + ${repsIntoRound} reps` : ""}
               </span>
@@ -495,6 +527,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   heading="Log this workout"
                   next={session.backHref}
                   scoreless={session.scoreless}
+                  onSaved={setSavedScore}
                   prefill={
                     session.log.score === "time"
                       ? { seconds: finalSeconds ?? elapsed }
@@ -675,14 +708,14 @@ export function WorkoutMode({ session }: { session: Session }) {
                 </button>
               </div>
             ) : (
-            <div className={`mt-auto flex flex-col gap-2.5 short:col-start-2 short:row-start-2 short:gap-2 short:self-end ${manualSteps ? "big:grid big:grid-cols-[1fr_2fr_1fr_1fr]" : ""}`}>
-              {manualSteps ? (
+            <div className={`mt-auto flex flex-col gap-2.5 short:col-start-2 short:row-start-2 short:gap-2 short:self-end ${stepButtons ? "big:grid big:grid-cols-[1fr_2fr_1fr_1fr]" : ""}`}>
+              {stepButtons ? (
                 <div className="grid grid-cols-[1fr_2fr] gap-2.5 big:contents">
                   <button
                     type="button"
                     onClick={back}
-                    disabled={(status !== "running" && status !== "paused") || atFirstStep}
-                    title="Back one movement (←)"
+                    disabled={(status !== "running" && status !== "paused") || (!warmSteps && atFirstStep)}
+                    title={warmSteps ? "Start this one over, or tap again for the one before (←)" : "Back one movement (←)"}
                     className="h-16 touch-none select-none rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] active:brightness-125 disabled:opacity-50 big:h-20 big:text-xl short:h-14"
                   >
                     Back
@@ -690,15 +723,15 @@ export function WorkoutMode({ session }: { session: Session }) {
                   <button
                     type="button"
                     onClick={next}
-                    disabled={status !== "running"}
-                    title={finalMove ? "Finish the workout (Space or →)" : "Next movement (Space or →)"}
+                    disabled={warmSteps ? status !== "running" && status !== "paused" : status !== "running"}
+                    title={warmSteps ? "Skip to the next one (Space or →)" : finalMove ? "Finish the workout (Space or →)" : "Next movement (Space or →)"}
                     className="h-16 touch-none select-none rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl short:h-14"
                   >
-                    {resting ? "Skip rest" : finalMove ? "Done" : "Next movement"}
+                    {warmSteps ? (warmIndex >= rows.length - 1 ? "Done" : "Next") : resting ? "Skip rest" : finalMove ? "Done" : "Next movement"}
                   </button>
                 </div>
               ) : null}
-              <div className={`grid grid-cols-2 gap-2.5 ${manualSteps ? "big:contents" : ""}`}>
+              <div className={`grid grid-cols-2 gap-2.5 ${stepButtons ? "big:contents" : ""}`}>
                 <button
                   type="button"
                   onClick={pause}
@@ -717,7 +750,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   {warmup ? "Skip to workout" : "Finish"}
                 </button>
               </div>
-              {manualSteps ? (
+              {stepButtons ? (
                 <p className="m-0 hidden text-center text-sm text-ink-3 big:col-span-4 [@media(min-width:1100px)_and_(min-height:780px)]:block">
                   Keys: Space or → next, ← back, P pause{canFullscreen ? ", F full screen" : ""}
                 </p>
