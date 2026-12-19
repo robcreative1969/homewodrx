@@ -3,7 +3,7 @@
 --
 -- 1. blog_emails: one row per blog post that has gone out by email, so a post is never sent
 --    twice. Only the edge function (service role) reads or writes it: RLS on, no policies.
--- 2. A daily job at 16:00 UTC (11am New York in winter, noon in summer) that sends the oldest
+-- 2. A Tuesday job at 16:00 UTC (Rob, Dec 19: Tuesdays only) (11am New York in winter, noon in summer) that sends the oldest
 --    published post from Dec 14 2026 on that hasn't gone out yet. One post per day at most.
 -- 3. A one-off job at 14:00 UTC on Dec 19 (9am New York) that sends the "thanks for joining
 --    early" email to existing members, then removes itself.
@@ -23,7 +23,7 @@ alter table public.blog_emails enable row level security;
 select cron.unschedule('blog-emails') where exists (select 1 from cron.job where jobname = 'blog-emails');
 select cron.schedule(
   'blog-emails',
-  '0 16 * * *',
+  '0 16 * * 2',
   (select replace(command, '/functions/v1/daily-wod-digest', '/functions/v1/send-broadcast')
      from cron.job where jobname = 'daily-wod-digest')
 );

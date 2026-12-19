@@ -17,7 +17,7 @@
 //   GET or POST /?action=unsub&uid=<uuid>&token=<hmac>        — member: blog + news off
 //
 //   POST /  (header x-cron-secret: <DIGEST_CRON_SECRET>)          — automatic blog emails
-//   Runs every morning (pg_cron, see web/supabase/migrations/20261218_blog_emails.sql). Sends
+//   Runs Tuesday mornings (pg_cron, see web/supabase/migrations/20261218_blog_emails.sql). Sends
 //   the oldest published post on homewodrx.com that hasn't gone out yet, one per run, to
 //   everyone with blog emails on. blog_emails records each post once, before sending, so a
 //   post never goes twice. Posts dated before BLOG_AUTO_FROM are never sent automatically.
