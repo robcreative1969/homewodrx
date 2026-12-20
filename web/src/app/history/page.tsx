@@ -5,6 +5,7 @@ import { LOG_COLUMNS, scoreKindFor, type LogEntry, type ScoreKind } from "@/lib/
 import { getDaily20 } from "@/lib/daily";
 import { getWorkout } from "@/lib/workouts";
 import { libraryMode } from "@/lib/session";
+import { activityPrefsFromRow } from "@/lib/activityColors";
 import { HistoryView } from "./HistoryView";
 
 export const metadata: Metadata = { title: "History", robots: { index: false } };
@@ -29,6 +30,10 @@ export default async function HistoryPage() {
   if (error) ({ data, error } = await read(LOG_COLUMNS));
   const entries = (data as LogEntry[] | null) ?? [];
   await addScoreKinds(entries);
+  // Activity colors arrive with the Dec 20 migration; until it runs, every activity gets the
+  // next free color and nothing is saved.
+  const { data: prefRow } = await supabase.from("profiles").select("activity_colors,my_activities").eq("id", user.id).maybeSingle();
+  const activityPrefs = activityPrefsFromRow(prefRow);
 
   return (
     <div className="mx-auto flex w-full max-w-xl md:max-w-3xl lg:max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
@@ -36,7 +41,7 @@ export default async function HistoryPage() {
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight">History</h1>
         <p className="m-0 text-ink-2">Every workout and activity you&apos;ve logged.</p>
       </div>
-      <HistoryView entries={entries} />
+      <HistoryView entries={entries} activityPrefs={activityPrefs} />
     </div>
   );
 }

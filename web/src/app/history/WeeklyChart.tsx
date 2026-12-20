@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Card } from "@/components/Card";
 import { addDays, entryHref, entrySummary, entryTitle, shortDate, type LogEntry, type WeekActivity } from "@/lib/log";
+import { colorVar, entryActivityKey, keyLabel, type ActivityColor } from "@/lib/activityColors";
 
 // Weekly activity: one bar per week, days trained (0–7), workouts and other activities
 // stacked. Free: it shows how often you train. Improvement over time (PR progress, trends)
@@ -33,7 +34,7 @@ const H = 140; // px for 7 days
  * Tapping a bar shows that week right under the chart, day by day (Rob, Dec 8: jumping down
  * to one day in Your log didn't match what was tapped).
  */
-export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[]; byDay: Map<string, LogEntry[]> }) {
+export function WeeklyChart({ weeks: allWeeks, byDay, colors, entries }: { weeks: WeekActivity[]; byDay: Map<string, LogEntry[]>; colors: Map<string, ActivityColor>; entries: LogEntry[] }) {
   const [active, setActive] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   // Start at the first week with anything logged, so nobody sees empty weeks from before
@@ -50,6 +51,11 @@ export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[];
   const span = started < 0 ? 0 : weeks.length - started;
   const avg = span ? totals.reduce((a, b) => a + b, 0) / span : 0;
   const hasActivities = weeks.some((w) => w.activityDays > 0);
+  // Each kind of activity in its own color, most-logged first, in every bar and the legend.
+  const kindTotals = new Map<string, number>();
+  for (const w of weeks) for (const [k, n] of Object.entries(w.activityKinds)) kindTotals.set(k, (kindTotals.get(k) ?? 0) + n);
+  const kinds = [...kindTotals.keys()].sort((a, b) => kindTotals.get(b)! - kindTotals.get(a)!);
+  const colorOf = (k: string) => colorVar(colors.get(k) ?? "blue");
   const last = weeks.length - 1;
   const selected = picked ?? last;
   const shown = active ?? selected;
@@ -100,7 +106,15 @@ export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[];
               >
                 {/* Explicit widths: Safari shrinks empty blocks inside a <button> to nothing otherwise. */}
                 <div className={`flex w-full flex-col gap-[2px] transition-opacity ${(active !== null || picked !== null) && !on ? "opacity-45" : ""} ${isSelected ? "outline-2 outline-offset-2 outline-ink" : ""} rounded-t-[4px]`}>
-                  {w.activityDays ? <div className="w-full rounded-t-[4px] bg-chart-2" style={{ height: activityH - 1 }} /> : null}
+                  {/* Activities on top, one segment per kind, with a 2px gap between. */}
+                  {kinds
+                    .filter((k) => w.activityKinds[k])
+                    .reverse()
+                    .map((k, j, list) => {
+                      // The container's 2px gaps come out of the activity part, shared by size.
+                      const h = (w.activityKinds[k] / w.activityDays) * (activityH - 1 - 2 * (list.length - 1));
+                      return <div key={k} className={`w-full ${j === 0 ? "rounded-t-[4px]" : ""}`} style={{ height: Math.max(h, 2), background: colorOf(k) }} />;
+                    })}
                   {w.workoutDays ? (
                     <div className={`w-full bg-accent ${w.activityDays ? "" : "rounded-t-[4px]"}`} style={{ height: workoutH - (w.activityDays ? 1 : 0) }} />
                   ) : null}
@@ -121,12 +135,14 @@ export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[];
           <span className="h-2.5 w-2.5 rounded-[3px] bg-accent" />
           Workouts
         </span>
-        {hasActivities ? (
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-chart-2" />
-            Runs, rides and other activities
-          </span>
-        ) : null}
+        {hasActivities
+          ? kinds.map((k) => (
+              <span key={k} className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: colorOf(k) }} />
+                {keyLabel(k, entries)}
+              </span>
+            ))
+          : null}
       </div>
 
       {/* The picked week (this week to start), day by day. */}
@@ -138,7 +154,8 @@ export function WeeklyChart({ weeks: allWeeks, byDay }: { weeks: WeekActivity[];
               <li key={d} className="flex flex-col gap-0.5">
                 <span className="text-sm font-semibold text-ink-2">{shortDate(d)}</span>
                 {byDay.get(d)!.map((e) => (
-                  <span key={e.id} className="flex flex-wrap items-baseline gap-x-2">
+                  <span key={e.id} className="flex flex-wrap items-center gap-x-2">
+                    {e.source === "activity" ? <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorOf(entryActivityKey(e)) }} /> : null}
                     {entryHref(e) ? <Link href={entryHref(e)!} className="font-semibold text-ink">{entryTitle(e)}</Link> : <span className="font-semibold">{entryTitle(e)}</span>}
                     <span className="font-mono text-sm text-ink-2">{entrySummary(e)}</span>
                   </span>

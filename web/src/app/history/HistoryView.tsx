@@ -21,6 +21,7 @@ import {
   type LogEntry,
 } from "@/lib/log";
 import { CalendarGrid } from "@/components/CalendarGrid";
+import { colorMap, colorVar, entryActivityKey, type ActivityPrefs } from "@/lib/activityColors";
 import { ActivityDialog } from "./ActivityDialog";
 import { WeeklyChart } from "./WeeklyChart";
 
@@ -40,18 +41,20 @@ function shiftMonth(ym: string, n: number) {
 
 const noSubscribe = () => () => {};
 
-export function HistoryView({ entries }: { entries: LogEntry[] }) {
+export function HistoryView({ entries, activityPrefs }: { entries: LogEntry[]; activityPrefs: ActivityPrefs }) {
   // "Today" is the visitor's own day, so it's read in the browser, not on the server.
   const today = useSyncExternalStore(noSubscribe, () => localDay(), () => null);
   if (!today) return <div className="min-h-[420px]" aria-hidden="true" />;
-  return <History entries={entries} today={today} />;
+  return <History entries={entries} today={today} activityPrefs={activityPrefs} />;
 }
 
-function History({ entries, today }: { entries: LogEntry[]; today: string }) {
+function History({ entries, today, activityPrefs }: { entries: LogEntry[]; today: string; activityPrefs: ActivityPrefs }) {
   const router = useRouter();
   const stats = useMemo(() => consistency(entries, today), [entries, today]);
   const bests = useMemo(() => bestEntryIds(entries), [entries]);
   const weeks = useMemo(() => weeklyActivity(entries, today), [entries, today]);
+  // Each kind of activity has its own color (Rob, Dec 20).
+  const colors = useMemo(() => colorMap(entries, activityPrefs), [entries, activityPrefs]);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [shown, setShown] = useState(PAGE);
   // false, or the day the new activity starts on.
@@ -107,11 +110,16 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
     return (
       <li key={e.id} className="flex items-center justify-between gap-3 border-t border-divider py-3">
         <span className="flex min-w-0 flex-col">
-          {href ? (
-            <Link href={href} className="font-bold text-ink">{entryTitle(e)}</Link>
-          ) : (
-            <span className="font-bold">{entryTitle(e)}</span>
-          )}
+          <span className="flex items-center gap-2">
+            {e.source === "activity" ? (
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorVar(colors.get(entryActivityKey(e)) ?? "blue") }} />
+            ) : null}
+            {href ? (
+              <Link href={href} className="font-bold text-ink">{entryTitle(e)}</Link>
+            ) : (
+              <span className="font-bold">{entryTitle(e)}</span>
+            )}
+          </span>
           <span className="flex flex-wrap items-center gap-2 font-mono text-sm text-ink-2">
             {entrySummary(e)}
             {bests.has(e.id) ? (
@@ -183,6 +191,8 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
         {logging ? (
           <ActivityDialog
             date={logging}
+            prefs={activityPrefs}
+            colors={colors}
             onDone={() => {
               setLogging(false);
               router.refresh();
@@ -194,6 +204,8 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
           <ActivityDialog
             key={editing.id}
             entry={editing}
+            prefs={activityPrefs}
+            colors={colors}
             onDone={() => {
               setEditing(null);
               router.refresh();
@@ -245,7 +257,7 @@ function History({ entries, today }: { entries: LogEntry[]; today: string }) {
       </Card>
       </div>
       <div className="order-4">
-        <WeeklyChart weeks={weeks} byDay={byDay} />
+        <WeeklyChart weeks={weeks} byDay={byDay} colors={colors} entries={entries} />
       </div>
       </div>
 

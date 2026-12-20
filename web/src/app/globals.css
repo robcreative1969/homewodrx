@@ -25,6 +25,14 @@
   --accent-ink: #ffffff;
   --accent-text: #a30f0f;
   --chart-2: #2f6db5;
+  /* Activity colors (lib/activityColors.ts): never the workout red. */
+  --act-blue: #2f6db5;
+  --act-green: #3f8a2a;
+  --act-gold: #b07d0a;
+  --act-purple: #7a4fc4;
+  --act-pink: #c2408f;
+  --act-teal: #0f8a7e;
+  --act-slate: #5b6b80;
   --footer: #16181d;
   --footer-ink: #d9dbe0;
   --footer-accent: #ff5a4e;
@@ -48,6 +56,13 @@
     --accent-ink: #ffffff;
     --accent-text: #ff6b5e;
     --chart-2: #5f93d9;
+    --act-blue: #5f93d9;
+    --act-green: #6fbf52;
+    --act-gold: #e0b43a;
+    --act-purple: #a888ec;
+    --act-pink: #e676b8;
+    --act-teal: #3bb8a8;
+    --act-slate: #8e9cb0;
     --footer: #08090b;
     --footer-ink: #c8cad0;
     --footer-accent: #ff5a4e;
@@ -70,6 +85,13 @@
   --accent-ink: #ffffff;
   --accent-text: #ff6b5e;
   --chart-2: #5f93d9;
+  --act-blue: #5f93d9;
+  --act-green: #6fbf52;
+  --act-gold: #e0b43a;
+  --act-purple: #a888ec;
+  --act-pink: #e676b8;
+  --act-teal: #3bb8a8;
+  --act-slate: #8e9cb0;
   --footer: #08090b;
   --footer-ink: #c8cad0;
   --footer-accent: #ff5a4e;

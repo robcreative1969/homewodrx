@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { LogEntry } from "@/lib/log";
+import type { ActivityColor, ActivityPrefs } from "@/lib/activityColors";
 import { ActivityForm } from "./ActivityForm";
 import { WorkoutEditForm } from "./WorkoutEditForm";
 
@@ -10,7 +11,7 @@ import { WorkoutEditForm } from "./WorkoutEditForm";
 // stays inside, and the page behind is dimmed and can't be clicked. With `entry`, it edits
 // that entry instead: the activity form for an activity, the workout form for a workout.
 
-export function ActivityDialog({ entry, date, onDone, onClose }: { entry?: LogEntry; date?: string; onDone: () => void; onClose: () => void }) {
+export function ActivityDialog({ entry, date, prefs, colors, onDone, onClose }: { entry?: LogEntry; date?: string; prefs: ActivityPrefs; colors: Map<string, ActivityColor>; onDone: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export function ActivityDialog({ entry, date, onDone, onClose }: { entry?: LogEn
       {entry && entry.source !== "activity" ? (
         <WorkoutEditForm entry={entry} onDone={onDone} onCancel={() => ref.current?.close()} />
       ) : (
-        <ActivityForm entry={entry} date={date} onDone={onDone} onCancel={() => ref.current?.close()} />
+        <ActivityForm entry={entry} date={date} prefs={prefs} colors={colors} onDone={onDone} onCancel={() => ref.current?.close()} />
       )}
     </dialog>
   );
