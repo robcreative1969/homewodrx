@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { LOG_COLUMNS, scoreKindFor, type LogEntry, type ScoreKind } from "@/lib/log";
+import { LOG_COLUMNS, repGrid, scoreKindFor, type LogEntry, type ScoreKind } from "@/lib/log";
 import { getDaily20 } from "@/lib/daily";
 import { getWorkout } from "@/lib/workouts";
 import { libraryMode } from "@/lib/session";
@@ -29,7 +29,7 @@ export default async function HistoryPage() {
   if (error) ({ data, error } = await read(`${LOG_COLUMNS},builder_query`));
   if (error) ({ data, error } = await read(LOG_COLUMNS));
   const entries = (data as LogEntry[] | null) ?? [];
-  await addScoreKinds(entries);
+  await Promise.all([addScoreKinds(entries), addGrids(entries)]);
   // Activity colors arrive with the Dec 20 migration; until it runs, every activity gets the
   // next free color and nothing is saved.
   const { data: prefRow } = await supabase.from("profiles").select("activity_colors,my_activities").eq("id", user.id).maybeSingle();
@@ -71,4 +71,20 @@ async function scoreKindOf(e: LogEntry): Promise<ScoreKind | null> {
     return scoreKindFor(libraryMode(w.format, w.scheme, (w.movements ?? []).map((m) => ({ name: m.name, reps: m.reps }))));
   }
   return null;
+}
+
+/**
+ * A Daily 20 scored minute by minute (EMOM, Tabata, stations) gets its boxes, so Edit can fill
+ * in or fix each minute's reps later (Rob, Dec 21: the Dec 16 dips EMOM was logged with none).
+ */
+async function addGrids(entries: LogEntry[]) {
+  await Promise.all(
+    entries
+      .filter((e) => e.source === "daily20" && e.daily20_date)
+      .map(async (e) => {
+        const wod = await getDaily20(e.daily20_date!).catch(() => null);
+        if (!wod || scoreKindFor(wod.format) !== "reps") return;
+        e.grid = repGrid(wod.format, wod.rows.map((r) => ({ name: r.movement, reps: r.reps, minute: r.minute })), 20, wod.scoring, { rounds: wod.rounds, seconds: wod.stationSeconds });
+      }),
+  );
 }

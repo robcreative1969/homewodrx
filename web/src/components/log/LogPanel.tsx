@@ -11,7 +11,10 @@ import {
   entrySummary,
   formatDuration,
   LOG_COLUMNS,
+  breakdownLines,
   localDay,
+  maskCells,
+  stoppedLine,
   roundsDisplay,
   rxLabels,
   type MinuteGrid,
@@ -19,6 +22,7 @@ import {
   type LogEntry,
   type LogTarget,
 } from "@/lib/log";
+import { StoppedEarly } from "./RepGridFields";
 
 type Prefill = { seconds?: number; rounds?: number; reps?: number };
 
@@ -113,8 +117,11 @@ export function LogPanel({
   // One box per minute, starting at the target reps.
   const startCells = () => (perMinute ?? []).map((m) => m.minutes.map(() => (m.target != null ? String(m.target) : "")));
   const [cells, setCells] = useState<string[][]>(startCells);
+  // Stopped early: minutes after this one count as nothing (Rob, Dec 21).
+  const [stoppedAt, setStoppedAt] = useState<number | null>(null);
+  const live = perMinute ? maskCells(perMinute, cells, stoppedAt) : cells;
   // A movement's score: its reps added up, or its lowest round for classic Tabata.
-  const moveTotals = cells.map((row, i) =>
+  const moveTotals = live.map((row, i) =>
     perMinute?.[i]?.scoreBy === "lowest"
       ? row.some((c) => c.trim()) ? Math.min(...row.filter((c) => c.trim()).map(Number)) : 0
       : row.reduce((sum, c) => sum + (Number(c) || 0), 0),
@@ -123,7 +130,7 @@ export function LogPanel({
   /** For a rep range, a plain word on how today went. Today only; comparisons over time are premium. */
   const rangeNote = (i: number) => {
     const r = perMinute?.[i]?.range;
-    const got = (cells[i] ?? []).filter((c) => c.trim()).map(Number);
+    const got = (live[i] ?? []).filter((c) => c.trim()).map(Number);
     if (!r || !got.length || !touched.has(i)) return null;
     if (got.some((n) => n < r[0])) return "Scaled today. You kept moving.";
     if (got.every((n) => n >= r[1])) return "Top of the range. Strong day.";
@@ -197,7 +204,7 @@ export function LogPanel({
       return { display: roundsDisplay(r, p), rounds: r, reps: p };
     }
     if (perMinute) {
-      if (cells.every((row) => row.every((c) => !c.trim()))) return null;
+      if (live.every((row) => row.every((c) => !c.trim()))) return null;
       return { display: `${gridTotal} reps`, reps: gridTotal };
     }
     if (!reps.trim()) return null;
@@ -209,8 +216,8 @@ export function LogPanel({
   /** The minute-by-minute reps, kept with the note so History shows how each movement went. */
   function withBreakdown(note: string, score: unknown) {
     if (!perMinute || !score || typeof score !== "object") return note;
-    const lines = perMinute.map((m, i) => `${m.name}: ${cells[i].map((c) => c || "0").join("-")} (${m.scoreBy === "lowest" ? "lowest " : ""}${moveTotals[i]})`);
-    return [note, lines.join("\n")].filter(Boolean).join("\n\n").slice(0, 1000);
+    const lines = breakdownLines(perMinute, live, moveTotals);
+    return [note, stoppedLine(perMinute, stoppedAt), lines.join("\n")].filter(Boolean).join("\n\n").slice(0, 1000);
   }
 
   async function save() {
@@ -353,6 +360,7 @@ export function LogPanel({
                         : "Each box is one 20-second round. Type the reps you got in each. The total adds itself up."
                       : "Each box is one minute, filled in with the target (the low end of a range). Change any minute where you got fewer or more. The total adds itself up."}
                   </p>
+                  <StoppedEarly grid={perMinute} stoppedAt={stoppedAt} onChange={setStoppedAt} />
                   {/* Two movements side by side on a laptop, TV or sideways tablet; one column below that. */}
                   <div className="grid gap-5 big:grid-cols-2 big:gap-x-8 big:gap-y-6">
                   {perMinute.map((m, i) => (
@@ -368,19 +376,24 @@ export function LogPanel({
                         className={`grid gap-2 ${stationSecs ? "" : tabata ? "grid-cols-4" : "grid-cols-5"}`}
                         style={stationSecs ? { gridTemplateColumns: `repeat(${Math.min(5, m.minutes.length)}, minmax(0, 1fr))` } : undefined}
                       >
-                        {m.minutes.map((min, j) => (
-                          <label key={min} className="flex flex-col items-center gap-1">
+                        {m.minutes.map((min, j) => {
+                          const skipped = stoppedAt != null && min > stoppedAt;
+                          return (
+                          <label key={min} className={`flex flex-col items-center gap-1 ${skipped ? "opacity-40" : ""}`}>
                             <span className="text-[11px] text-ink-3">{m.unit === "round" ? "Round" : "Min"} {min}</span>
                             <input
                               inputMode="numeric"
                               aria-label={`${m.name}, ${m.unit === "round" ? "round" : "minute"} ${min}`}
-                              value={cells[i]?.[j] ?? ""}
+                              value={live[i]?.[j] ?? ""}
+                              disabled={skipped}
+                              placeholder={skipped ? "–" : undefined}
                               onFocus={(e) => e.currentTarget.select()}
                               onChange={(e) => setCell(i, j, e.target.value)}
                               className="h-12 w-full rounded-xl border-[1.5px] border-chip-line bg-surface px-1 text-center font-mono text-lg text-ink"
                             />
                           </label>
-                        ))}
+                          );
+                        })}
                       </div>
                       {rangeNote(i) ? (
                         <span className={`text-sm font-semibold ${rangeNote(i)!.startsWith("Scaled") ? "text-ink-2" : "text-accent-text"}`}>{rangeNote(i)}</span>

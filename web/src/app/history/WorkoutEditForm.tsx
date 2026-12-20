@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { field, FormError, label, primaryButton, secondaryButton } from "@/components/account/ui";
-import { entryTitle, formatDuration, localDay, roundsDisplay, rxLabels, shortDate, type LogEntry, type ScoreKind } from "@/lib/log";
+import { breakdownLines, maskCells, stoppedLine, entryTitle, formatDuration, localDay, roundsDisplay, rxLabels, shortDate, splitBreakdown, type LogEntry, type ScoreKind } from "@/lib/log";
+import { RepGridFields, gridTotals } from "@/components/log/RepGridFields";
 
 const small = "h-12 w-full rounded-xl border-[1.5px] border-chip-line bg-surface px-3 text-center font-mono text-lg text-ink";
 
@@ -38,7 +39,18 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
   const [reps, setReps] = useState(entry.score_reps != null ? String(entry.score_reps) : "");
   const [rx, setRx] = useState(entry.is_rx !== false);
   const [date, setDate] = useState(entry.date);
-  const [notes, setNotes] = useState(entry.notes ?? "");
+  // An EMOM, Tabata or stations Daily 20: reps go in minute by minute, like the log form, and
+  // the per-movement lines already in the note come back into the boxes (Rob, Dec 21).
+  const [split] = useState(() => (entry.grid ? splitBreakdown(entry.notes, entry.grid) : null));
+  const [cells, setCells] = useState<string[][]>(() => split?.cells ?? (entry.grid ?? []).map((m) => m.minutes.map(() => "")));
+  const grid = kind === "reps" && entry.grid?.length ? entry.grid : null;
+  const [stoppedAt, setStoppedAt] = useState<number | null>(() => {
+    const m = (entry.notes ?? "").match(/Stopped after (?:minute|round) (\d+) of \d+\./);
+    return m ? Number(m[1]) : null;
+  });
+  const live = grid ? maskCells(grid, cells, stoppedAt) : cells;
+  const gridFilled = Boolean(grid) && live.some((row) => row.some((c) => c.trim()));
+  const [notes, setNotes] = useState(split ? split.note : entry.notes ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [yes, no] = rxLabels(entry.source);
@@ -61,12 +73,24 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
       if (!Number.isInteger(r) || !Number.isInteger(p) || r < 0 || p < 0) return "Type whole numbers for rounds and reps.";
       return { score_display: roundsDisplay(r, p), score_rounds: r, score_reps: p };
     }
+    if (kind === "reps" && grid) {
+      if (!gridFilled) return unscored ? {} : "Type the reps for at least one minute.";
+      const total = gridTotals(grid, live).reduce((a, b) => a + b, 0);
+      return { score_display: `${total} reps`, score_reps: total };
+    }
     if (kind === "reps") {
       const p = Number(reps);
       if (!reps.trim() || !Number.isInteger(p) || p < 0) return "Type a whole number of reps.";
       return { score_display: `${p} reps`, score_reps: p };
     }
     return {};
+  }
+
+  /** Your note, then one line per movement with its minute-by-minute reps (as the log form saves them). */
+  function noteToSave() {
+    const own = notes.trim();
+    if (!grid || !gridFilled) return own;
+    return [own, stoppedLine(grid, stoppedAt), breakdownLines(grid, live, gridTotals(grid, live)).join("\n")].filter(Boolean).join("\n\n").slice(0, 1000);
   }
 
   async function save(e: React.FormEvent) {
@@ -79,7 +103,7 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
     setError(null);
     const { error: err } = await createClient()
       .from("results")
-      .update({ ...score, ...(Object.keys(score).length ? { is_rx: rx } : {}), notes: notes.trim() || null, date })
+      .update({ ...score, ...(Object.keys(score).length ? { is_rx: rx } : {}), notes: noteToSave() || null, date })
       .eq("id", entry.id);
     setBusy(false);
     if (err) return setError("That didn't save. Check your connection and try again.");
@@ -134,14 +158,18 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
         </div>
       ) : null}
 
-      {kind === "reps" ? (
+      {grid ? (
+        <RepGridFields grid={grid} cells={cells} stoppedAt={stoppedAt} onStoppedAt={setStoppedAt} onCell={(i, j, v) => setCells((prev) => prev.map((row, a) => (a === i ? row.map((c, b) => (b === j ? v : c)) : row)))} />
+      ) : null}
+
+      {kind === "reps" && !grid ? (
         <label className="flex flex-col gap-1.5">
           <span className={label}>Total reps</span>
           <input inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value.replace(/\D/g, ""))} className={small} />
         </label>
       ) : null}
 
-      {!unscored || min || sec || rounds || reps ? (
+      {!unscored || min || sec || rounds || reps || gridFilled ? (
         <fieldset className="m-0 border-0 p-0">
           <legend className="sr-only">How you did it</legend>
           <div className="flex gap-2">
