@@ -137,7 +137,8 @@ function History({ entries, today, activityPrefs }: { entries: LogEntry[]; today
               ))}
             </ul>
           ) : null}
-          {e.notes ? <span className="text-sm text-ink-2">{e.notes}</span> : null}
+          {/* Line breaks kept, so the minute-by-minute lines read one movement per line (Rob, Dec 21). */}
+          {e.notes ? <span className="text-sm whitespace-pre-line text-ink-2">{e.notes}</span> : null}
         </span>
         <span className="flex shrink-0 items-center">
           <button
