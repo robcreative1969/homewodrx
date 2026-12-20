@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { hasPremium } from "@/lib/premium";
 import { Card } from "@/components/Card";
 import { secondaryButton } from "@/components/account/ui";
 import { NewPasswordForm } from "../reset-password/ResetForm";
@@ -32,12 +33,15 @@ export default async function MePage() {
   ]);
   const sources = new Set((logged ?? []).map((r) => r.source as string));
   const start = startItems({ sources, gearSet: prefs.equipment !== null, savedBuilds: savedBuilds ?? 0 });
+  const premium = await hasPremium(supabase, user.id);
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-5 pb-8 md:max-w-3xl lg:max-w-5xl">
       <div>
         <h1 className="m-0 text-[32px] font-extrabold tracking-tight break-words">{username ? `Hi, ${username}` : "Me"}</h1>
         <p className="m-0 text-ink-2 break-words">Signed in as {user.email}</p>
+        {/* Only testing accounts have premium for now, so only they ever see this line. */}
+        {premium ? <p className="m-0 mt-1 text-sm font-semibold text-ink-2">Premium testing is on for this account.</p> : null}
       </div>
 
       <GettingStarted items={start} />

@@ -300,24 +300,39 @@ export type WeekActivity = {
   /** The bar's two parts in days (they add up to `days`); a mixed day is split between them. */
   workoutDays: number;
   activityDays: number;
+  /** activityDays split by kind of activity (activityKey), for the colored bars. */
+  activityKinds: Record<string, number>;
 };
+
+/**
+ * One key per kind of activity: the type for the built-in ones ("hike"), and the name for
+ * your own ("other:peloton strength"), so every Peloton Strength shares a color.
+ */
+export function activityKey(type: string | null | undefined, name?: string | null) {
+  if (type === "other") return `other:${(name ?? "").trim().toLowerCase()}`;
+  return type || "other:";
+}
 
 /** Days trained in each of the last `count` weeks, oldest first, ending with this week. */
 export function weeklyActivity(entries: LogEntry[], today = localDay(), count = 12): WeekActivity[] {
   // Each day trained fills one day of the bar. A day with both a workout and an activity
   // splits it by how many of each were logged, so the activity still shows (Rob, Dec 9:
   // a Peloton class on a Daily 20 day never showed blue).
-  const perDay = new Map<string, { w: number; a: number }>();
+  const perDay = new Map<string, { w: number; a: number; kinds: Record<string, number> }>();
   for (const e of entries) {
-    const c = perDay.get(e.date) ?? { w: 0, a: 0 };
-    if (e.source === "activity") c.a++;
-    else c.w++;
+    const c = perDay.get(e.date) ?? { w: 0, a: 0, kinds: {} };
+    if (e.source === "activity") {
+      c.a++;
+      const k = activityKey(e.activity_type, e.activity_name);
+      c.kinds[k] = (c.kinds[k] ?? 0) + 1;
+    } else c.w++;
     perDay.set(e.date, c);
   }
   const thisWeek = weekStart(today);
   return Array.from({ length: count }, (_, i) => {
     const week = addDays(thisWeek, -7 * (count - 1 - i));
     let days = 0, workouts = 0, activities = 0, workoutDays = 0, activityDays = 0;
+    const activityKinds: Record<string, number> = {};
     for (let d = 0; d < 7; d++) {
       const c = perDay.get(addDays(week, d));
       if (!c) continue;
@@ -326,8 +341,9 @@ export function weeklyActivity(entries: LogEntry[], today = localDay(), count = 
       activities += c.a;
       workoutDays += c.w / (c.w + c.a);
       activityDays += c.a / (c.w + c.a);
+      for (const [k, n] of Object.entries(c.kinds)) activityKinds[k] = (activityKinds[k] ?? 0) + n / (c.w + c.a);
     }
-    return { week, days, workouts, activities, workoutDays, activityDays };
+    return { week, days, workouts, activities, workoutDays, activityDays, activityKinds };
   });
 }
 
