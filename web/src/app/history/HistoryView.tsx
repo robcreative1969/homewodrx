@@ -24,6 +24,7 @@ import { CalendarGrid } from "@/components/CalendarGrid";
 import { colorMap, colorVar, entryActivityKey, type ActivityPrefs } from "@/lib/activityColors";
 import { ActivityDialog } from "./ActivityDialog";
 import { WeeklyChart } from "./WeeklyChart";
+import { ActivitiesCard } from "./ActivitiesCard";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const PAGE = 30; // days shown before "Show more"
@@ -258,6 +259,9 @@ function History({ entries, today, activityPrefs }: { entries: LogEntry[]; today
       </div>
       <div className="order-4">
         <WeeklyChart weeks={weeks} byDay={byDay} colors={colors} entries={entries} />
+        <div className="mt-4">
+          <ActivitiesCard entries={entries} prefs={activityPrefs} colors={colors} />
+        </div>
       </div>
       </div>
 
