@@ -114,6 +114,8 @@ export const ACTIVITY_TYPES = [
   { value: "hike", label: "Hike" },
   { value: "road-bike", label: "Road Bike" },
   { value: "mountain-bike", label: "Mountain Bike" },
+  // Rob, Dec 21: his rides are on an e-bike.
+  { value: "e-mountain-bike", label: "E-Mountain Bike" },
   // "bike" is the original value; it now means a spin, air or stationary bike.
   { value: "bike", label: "Indoor Bike" },
   { value: "row", label: "Row" },
