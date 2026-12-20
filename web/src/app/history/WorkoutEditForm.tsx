@@ -92,7 +92,7 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
   function noteToSave() {
     const own = notes.trim();
     if (!grid || !gridFilled) return own;
-    return [own, stoppedLine(grid, stoppedAt), breakdownLines(grid, live, gridTotals(grid, live)).join("\n")].filter(Boolean).join("\n\n").slice(0, 1000);
+    return [own, stoppedLine(grid, stoppedAt), breakdownLines(grid, live, gridTotals(grid, live), stoppedAt).join("\n")].filter(Boolean).join("\n\n").slice(0, 1000);
   }
 
   async function save(e: React.FormEvent) {
