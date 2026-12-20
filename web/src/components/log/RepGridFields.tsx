@@ -55,7 +55,7 @@ export function RepGridFields({ grid, cells: raw, onCell, stoppedAt = null, onSt
       <p className="m-0 text-sm text-ink-2">
         {stationSecs || tabata
           ? "Type the reps you got in each box. The total adds itself up."
-          : "Each box is one minute. Type the reps you got; leave a minute empty or 0 if you didn't do it. The total adds itself up."}
+          : "Each box is one minute, filled in with the target. Change any minute where you got fewer or more. The total adds itself up."}
       </p>
       {onStoppedAt ? <StoppedEarly grid={grid} stoppedAt={stoppedAt} onChange={onStoppedAt} /> : null}
       {grid.map((m, i) => (
@@ -81,10 +81,10 @@ export function RepGridFields({ grid, cells: raw, onCell, stoppedAt = null, onSt
                   aria-label={`${m.name}, ${m.unit === "round" ? "round" : "minute"} ${min}`}
                   value={cells[i]?.[j] ?? ""}
                   disabled={skipped}
-                  placeholder={skipped ? "–" : m.target != null ? String(m.target) : ""}
+                  placeholder={skipped ? "–" : undefined}
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => onCell(i, j, e.target.value.replace(/\D/g, "").slice(0, 3))}
-                  className="h-12 w-full rounded-xl border-[1.5px] border-chip-line bg-surface px-1 text-center font-mono text-lg text-ink placeholder:text-ink-3/60"
+                  className="h-12 w-full rounded-xl border-[1.5px] border-chip-line bg-surface px-1 text-center font-mono text-lg text-ink"
                 />
               </label>
               );

@@ -42,7 +42,9 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
   // An EMOM, Tabata or stations Daily 20: reps go in minute by minute, like the log form, and
   // the per-movement lines already in the note come back into the boxes (Rob, Dec 21).
   const [split] = useState(() => (entry.grid ? splitBreakdown(entry.notes, entry.grid) : null));
-  const [cells, setCells] = useState<string[][]>(() => split?.cells ?? (entry.grid ?? []).map((m) => m.minutes.map(() => "")));
+  // Nothing saved yet: start at the targets, like the log form, so only the minutes that
+  // differ need typing (Rob, Dec 21: faint target numbers looked filled in, then saved as 0).
+  const [cells, setCells] = useState<string[][]>(() => split?.cells ?? (entry.grid ?? []).map((m) => m.minutes.map(() => (m.target != null ? String(m.target) : ""))));
   const grid = kind === "reps" && entry.grid?.length ? entry.grid : null;
   const [stoppedAt, setStoppedAt] = useState<number | null>(() => {
     const m = (entry.notes ?? "").match(/Stopped after (?:minute|round) (\d+) of \d+\./);
@@ -58,7 +60,7 @@ export function WorkoutEditForm({ entry, onDone, onCancel }: { entry: LogEntry; 
   /** The new score columns, or a problem to show. */
   function readScore(): string | Record<string, unknown> {
     // Left empty on an entry that never had a score: keep it as done, with no score.
-    if (unscored && !min.trim() && !sec.trim() && !rounds.trim() && !reps.trim()) return {};
+    if (unscored && !min.trim() && !sec.trim() && !rounds.trim() && !reps.trim() && !gridFilled) return {};
     if (kind === "time") {
       const m = Number(min || 0);
       const s = Number(sec || 0);
