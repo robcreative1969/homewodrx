@@ -42,6 +42,8 @@ export type LogEntry = {
   exercises?: Exercise[] | null;
   /** Not a column: for a workout saved with no score, how that workout is scored (History adds it). */
   score_kind?: ScoreKind | null;
+  /** Not a column: the workout's per-minute (EMOM) or per-round boxes, so Edit can fill them in (Rob, Dec 21). */
+  grid?: MinuteGrid | null;
 };
 
 export const LOG_COLUMNS =
@@ -466,4 +468,48 @@ export function emomGrid(moves: { name: string; reps: string | null | undefined;
   })
     // A timed hold ("30 sec plank") has no reps to count.
     .filter((m, i) => m.minutes.length && !(m.target == null && /\b\d+\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i.test(moves[i].reps ?? "")));
+}
+
+/** One line per movement, kept in the note: "Dips: 9-9-7-5 (30)". */
+export function breakdownLines(grid: MinuteGrid, cells: string[][], totals: number[]) {
+  return grid.map((m, i) => `${m.name}: ${(cells[i] ?? []).map((c) => c || "0").join("-")} (${m.scoreBy === "lowest" ? "lowest " : ""}${totals[i]})`);
+}
+
+/** A note's breakdown lines read back into boxes, and the note without them. */
+export function splitBreakdown(note: string | null, grid: MinuteGrid): { note: string; cells: string[][] | null } {
+  const lines = (note ?? "").split("\n");
+  const cells: (string[] | null)[] = grid.map(() => null);
+  const kept: string[] = [];
+  for (const line of lines) {
+    // The stopped-early line is written again on save from the choice it came from.
+    if (/^Stopped after (minute|round) \d+ of \d+\.$/.test(line)) continue;
+    const m = line.match(/^(.+): (\d+(?:-\d+)*) \((?:lowest )?\d+\)$/);
+    const i = m ? grid.findIndex((g, k) => g.name === m[1] && !cells[k]) : -1;
+    if (m && i >= 0) {
+      const got = m[2].split("-");
+      cells[i] = grid[i].minutes.map((_, j) => got[j] ?? "");
+    } else kept.push(line);
+  }
+  const found = cells.some(Boolean);
+  return { note: kept.join("\n").trim(), cells: found ? cells.map((c, i) => c ?? grid[i].minutes.map(() => "")) : null };
+}
+
+/** The last minute (or round) in a grid: the "Stopped early?" choices run up to it. */
+export function gridLength(grid: MinuteGrid) {
+  return Math.max(0, ...grid.flatMap((m) => m.minutes));
+}
+
+/**
+ * Stopped early (Rob, Dec 21): boxes after the last minute done count as nothing, so nobody
+ * has to clear each one. null = did it all.
+ */
+export function maskCells(grid: MinuteGrid, cells: string[][], stoppedAt: number | null) {
+  if (stoppedAt == null) return cells;
+  return cells.map((row, i) => row.map((c, j) => ((grid[i]?.minutes[j] ?? 0) > stoppedAt ? "" : c)));
+}
+
+/** "Stopped after minute 12", for the note. */
+export function stoppedLine(grid: MinuteGrid, stoppedAt: number | null) {
+  if (stoppedAt == null) return "";
+  return `Stopped after ${grid[0]?.unit === "round" ? "round" : "minute"} ${stoppedAt} of ${gridLength(grid)}.`;
 }
