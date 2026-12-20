@@ -216,7 +216,7 @@ export function LogPanel({
   /** The minute-by-minute reps, kept with the note so History shows how each movement went. */
   function withBreakdown(note: string, score: unknown) {
     if (!perMinute || !score || typeof score !== "object") return note;
-    const lines = breakdownLines(perMinute, live, moveTotals);
+    const lines = breakdownLines(perMinute, live, moveTotals, stoppedAt);
     return [note, stoppedLine(perMinute, stoppedAt), lines.join("\n")].filter(Boolean).join("\n\n").slice(0, 1000);
   }
 

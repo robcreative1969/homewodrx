@@ -470,9 +470,15 @@ export function emomGrid(moves: { name: string; reps: string | null | undefined;
     .filter((m, i) => m.minutes.length && !(m.target == null && /\b\d+\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i.test(moves[i].reps ?? "")));
 }
 
-/** One line per movement, kept in the note: "Dips: 9-9-7-5 (30)". */
-export function breakdownLines(grid: MinuteGrid, cells: string[][], totals: number[]) {
-  return grid.map((m, i) => `${m.name}: ${(cells[i] ?? []).map((c) => c || "0").join("-")} (${m.scoreBy === "lowest" ? "lowest " : ""}${totals[i]})`);
+/**
+ * One line per movement, kept in the note: "Dips: 9-9-7-5 (30)". Stopped early, the line ends
+ * at the last minute done (no trail of zeros).
+ */
+export function breakdownLines(grid: MinuteGrid, cells: string[][], totals: number[], stoppedAt: number | null = null) {
+  return grid.map((m, i) => {
+    const done = (cells[i] ?? []).filter((_, j) => stoppedAt == null || (m.minutes[j] ?? 0) <= stoppedAt);
+    return `${m.name}: ${(done.length ? done : ["0"]).map((c) => c || "0").join("-")} (${m.scoreBy === "lowest" ? "lowest " : ""}${totals[i]})`;
+  });
 }
 
 /** A note's breakdown lines read back into boxes, and the note without them. */
