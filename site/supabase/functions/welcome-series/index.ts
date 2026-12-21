@@ -4,7 +4,9 @@
 // Short emails in a member's first week:
 //   confirm  a day after signup, only if they never confirmed their email: one reminder
 //            to finish signing up (a code from the login page). Sent once, never again.
-//   day0  right after signup (once confirmed): welcome, today's Daily 20, where things are.
+//   day0  the moment they confirm their email (the database calls us, see below):
+//         welcome, today's Daily 20, where things are. The daily run sends it as a
+//         fallback if that call ever fails.
 //   day3  only if they haven't logged a workout yet: the 12-minute First Workout.
 //   day7  a first-week recap and a challenge if one has 10+ days left (or next month's).
 //         Nothing logged yet: how to log workouts done anywhere, not a guilt trip.
@@ -20,13 +22,23 @@
 //   - Members who joined before the switch-on are marked "existing" by the migration,
 //     so they never get the new-account emails.
 //
-// Scheduled by pg_cron every 10 minutes (see web/supabase/migrations/20261212_welcome_emails.sql).
+// When things go out (Rob, Dec 20 2026: "not in the middle of night"):
+//   - day0 goes right away, when the member confirms their address. They just did
+//     something on the site, so they're awake.
+//   - Everything else is counted in days since signup and sent by ONE run a day,
+//     at 10am Eastern (pg_cron '0 15 * * *', see 20261221_welcome_on_confirm.sql).
+//     Was every 10 minutes, then hourly; once a day is far less database work.
+//   - day3 and day7 never go out within 20 hours of day0, so a late confirmer
+//     doesn't get two emails on the same day.
 //
 // Secrets (already set for the Daily 20 email):
 //   RESEND_API_KEY, DIGEST_CRON_SECRET (checked on the cron call), DIGEST_UNSUB_SECRET.
 //
 // Endpoints:
 //   POST /  (header x-cron-secret)          — send whatever is due
+//   POST /  { "kind": "confirmed", "id": <uuid> }  — no secret: the database, when a member
+//        confirms their address. Sends only that member's day0, only once, only to their own
+//        confirmed address and only within a week of signup, so a stray call does nothing useful.
 //   POST /  (Authorization: a signed-in admin's token)
 //        { "preview": "confirm"|"day0"|"day3"|"day7"|"day7none"|"catchup" }  → { subject, html }, nothing sent
 //        { "test": "day0"|... }                          → one copy to that admin only
@@ -55,6 +67,10 @@ const DAY = 86400000;
 const CHALLENGE_MONTHS: Record<string, string> = { "2026-12": "The December Challenge" };
 // A challenge is only worth mentioning with this many days left in the month (Rob, Dec 18).
 const CHALLENGE_MIN_DAYS = 10;
+// day0 can be sent this long after signup (a slow confirmer still gets a welcome).
+const DAY0_WINDOW = 7 * DAY;
+// Gap after day0 before day3 or day7 may go.
+const AFTER_DAY0 = 20 * 3600000;
 
 // Links carry UTM tags, the same pattern as the other emails: source = which email,
 // medium = email, campaign = which step.
@@ -395,8 +411,13 @@ async function runDue(): Promise<Response> {
   const { data, error } = await sb.from("profiles").select("id,first_name,created_at,notifications").gte("created_at", since);
   if (error) return json({ error: error.message }, 500);
   const members = (data ?? []) as Member[];
-  const { data: done } = await sb.from("welcome_emails").select("user_id,step").in("user_id", members.map((m) => m.id));
+  const { data: done } = await sb.from("welcome_emails").select("user_id,step,status,sent_at,created_at").in("user_id", members.map((m) => m.id));
   const has = new Set((done ?? []).map((d: Any) => `${d.user_id}:${d.step}`));
+  // When day0 went (or when it was claimed, if it failed), to keep day3/day7 a day behind it.
+  const day0At = new Map<string, number>();
+  for (const d of (done ?? []) as Any[]) {
+    if (d.step === "day0" && d.status !== "existing") day0At.set(d.user_id, new Date(d.sent_at ?? d.created_at).getTime());
+  }
   const log: string[] = [];
   for (const m of members) {
     if (m.notifications?.product === false) continue;
@@ -410,8 +431,10 @@ async function runDue(): Promise<Response> {
       }
       continue; // the rest wait until the address is confirmed, while still in their windows
     }
+    const recentDay0 = Date.now() - (day0At.get(m.id) ?? 0) < AFTER_DAY0;
     const due: Step | null =
-      age < 2 * DAY && !has.has(`${m.id}:day0`) ? "day0"
+      age < DAY0_WINDOW && !has.has(`${m.id}:day0`) ? "day0"
+      : recentDay0 ? null
       : age >= 3 * DAY && age < 6 * DAY && !has.has(`${m.id}:day3`) ? "day3"
       : age >= 7 * DAY && age < 10 * DAY && !has.has(`${m.id}:day7`) ? "day7"
       : null;
@@ -424,6 +447,20 @@ async function runDue(): Promise<Response> {
     try { await sendOne(m, due, email, log); } catch (e) { log.push(`${due} ${m.id.slice(0, 8)}: ${(e as Error).message}`); }
   }
   return json({ checked: members.length, log });
+}
+
+/** The database calls this when a member confirms their address: send day0 now. */
+async function runConfirmed(id: string): Promise<Response> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false });
+  const { data: m } = await sb.from("profiles").select("id,first_name,created_at,notifications").eq("id", id).maybeSingle();
+  if (!m) return json({ ok: false });
+  if ((m as Member).notifications?.product === false) return json({ ok: true, skipped: "news off" });
+  if (Date.now() - new Date((m as Member).created_at).getTime() >= DAY0_WINDOW) return json({ ok: true, skipped: "too old" });
+  const email = await emailFor(id);
+  if (!email) return json({ ok: true, skipped: "not confirmed" });
+  const log: string[] = [];
+  await sendOne(m as Member, "day0", email, log); // claim() makes this a no-op if day0 already went
+  return json({ ok: true, log });
 }
 
 /** Admin only, by hand: the catch-up email to members marked "existing". */
@@ -501,6 +538,9 @@ Deno.serve(async (req: Request) => {
     }
     const me = await adminUser(req);
     if (me) return await handleAdmin(req, me);
+    // No secret and not an admin: the only thing allowed is the "just confirmed" call.
+    const body: Any = await req.json().catch(() => ({}));
+    if (body?.kind === "confirmed" && typeof body.id === "string") return await runConfirmed(body.id);
     return json({ error: "unauthorized" }, 401);
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
