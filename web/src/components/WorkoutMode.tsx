@@ -92,6 +92,8 @@ export function WorkoutMode({ session }: { session: Session }) {
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
   const lastBeep = useRef<number>(-1);
   const lastStep = useRef(0);
+  // When a finger last worked Next or Back, so the click Android sends after it doesn't count twice.
+  const lastTouchStep = useRef(0);
   // Bumped on every Next/Back so the movement card replays its flash.
   const [step, setStep] = useState(0);
   // When the last Next finished the workout: lets "Go back" pick up where it left off.
@@ -304,6 +306,21 @@ export function WorkoutMode({ session }: { session: Session }) {
   }
 
   const atFirstStep = index === 0 && round === 1;
+
+  // Next and Back act when the finger lifts, not on the browser's click (Rob, Dec 20 2026: on his
+  // Android tablet Next still missed taps after touch-action: none). Android turns a press held a
+  // little long into "touch and hold" and sends no click at all, and mid-workout presses are often
+  // slow ones. Lifting the finger always counts; the click that may follow is ignored. Mouse and
+  // keyboard still use the click.
+  function stepLift(e: React.PointerEvent<HTMLButtonElement>, action: () => void) {
+    if (e.pointerType === "mouse") return;
+    lastTouchStep.current = performance.now();
+    action();
+  }
+  function stepClick(action: () => void) {
+    if (performance.now() - lastTouchStep.current < 1500) return;
+    action();
+  }
 
   /** One movement back. The clock keeps running. */
   function back() {
@@ -713,7 +730,9 @@ export function WorkoutMode({ session }: { session: Session }) {
                 <div className="grid grid-cols-[1fr_2fr] gap-2.5 big:contents">
                   <button
                     type="button"
-                    onClick={back}
+                    onPointerUp={(e) => stepLift(e, back)}
+                    onClick={() => stepClick(back)}
+                    onContextMenu={(e) => e.preventDefault()}
                     disabled={(status !== "running" && status !== "paused") || (!warmSteps && atFirstStep)}
                     title={warmSteps ? "Start this one over, or tap again for the one before (←)" : "Back one movement (←)"}
                     className="h-16 touch-none select-none rounded-2xl bg-surface text-lg font-bold text-ink transition-transform active:scale-[0.97] active:brightness-125 disabled:opacity-50 big:h-20 big:text-xl short:h-14"
@@ -722,7 +741,9 @@ export function WorkoutMode({ session }: { session: Session }) {
                   </button>
                   <button
                     type="button"
-                    onClick={next}
+                    onPointerUp={(e) => stepLift(e, next)}
+                    onClick={() => stepClick(next)}
+                    onContextMenu={(e) => e.preventDefault()}
                     disabled={warmSteps ? status !== "running" && status !== "paused" : status !== "running"}
                     title={warmSteps ? "Skip to the next one (Space or →)" : finalMove ? "Finish the workout (Space or →)" : "Next movement (Space or →)"}
                     className="h-16 touch-none select-none rounded-2xl bg-accent text-lg font-bold text-accent-ink transition-transform active:scale-[0.97] active:brightness-90 disabled:opacity-50 big:h-20 big:text-2xl short:h-14"
