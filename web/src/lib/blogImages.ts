@@ -36,6 +36,7 @@ const IMAGES: Record<string, BlogImage> = {
   "programming-a-lighter-week": { alt: "A woman pedaling easily on an air bike" },
   "rest-days-garage-athlete": { alt: "A man foam rolling on the floor of his garage gym" },
   "rogue-vs-titan-home-gym": { alt: "Two power racks side by side in a garage gym" },
+  "rower-bike-or-ski": { alt: "A man riding an air bike hard in his garage gym with the door open to daylight" },
   "rx-vs-scaled-choosing-weights": { alt: "A hand choosing a bumper plate from a rack" },
   "sleep-and-athletic-performance": { alt: "A woman sleeping peacefully in early-morning light" },
   "small-space-gym-setup": { alt: "A spare bedroom set up as a tidy compact home gym" },
