@@ -16,7 +16,7 @@ export function stems(t: string) {
 
 /** Lower case, no punctuation, and "pullups" written like the site's "Pull-Ups". */
 export function normalize(s: string) {
-  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").replace(/\b(pull|push|sit|chin|step|muscle|v)(ups?)\b/g, "$1 $2").trim();
+  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").replace(/\b(pull|push|sit|chin|step|muscle|v|get|warm)(ups?)\b/g, "$1 $2").replace(/\bcooldown(s?)\b/g, "cool down$1").trim();
 }
 
 /**
@@ -65,16 +65,34 @@ function answers(words: string[], term: string) {
   return [term, ...other].some((phrase) => phrase.split(" ").every((t) => words.some((w) => wordMatches(w, t))));
 }
 
-/** Whether normalized text answers every word of a normalized search. */
+/** Other names for things the site has, as whole phrases (Dec 22 2026: "rdl" found only lifting straps). */
+const ALIASES: [RegExp, string][] = [
+  [/\brdls?\b/g, "romanian deadlift"],
+  [/\btgus?\b/g, "turkish get up"],
+  [/\b(assault|fan) bikes?\b|\bassault\b|\bairdyne\b/g, "air bike"],
+  // One word each, so stretchText and workoutText can answer them without "pain" or "10" matching alone.
+  [/\b(low(er)? )?back (pain|ache)\b|\b(sore|tight) (low(er)? )?back\b|\bbackache\b/g, "backpain"],
+  [/\b(\d+) ?min(ute)?s?\b/g, "len$1min"],
+];
+
+/** A normalized search with its short names written out, or null when it has none. */
+export function alsoTyped(typed: string) {
+  const out = ALIASES.reduce((s, [from, to]) => s.replace(from, to), typed);
+  return out === typed ? null : out;
+}
+
+/** Whether normalized text answers every word of a normalized search, as typed or under another name. */
 export function matchesSearch(text: string, typed: string) {
   const words = text.split(" ");
-  return typed.split(" ").filter(Boolean).every((t) => answers(words, t));
+  const all = (q: string) => q.split(" ").filter(Boolean).every((t) => answers(words, t));
+  const also = alsoTyped(typed);
+  return all(typed) || (also !== null && all(also));
 }
 
 /** 3: the name is what was typed; 2: the name has every word; 1: the match is elsewhere. */
 export function nameScore(name: string, typed: string) {
   const n = normalize(name);
-  if (n === typed || stems(typed).includes(n) || stems(n).includes(typed) || (ROWER.test(n) && ROWER.test(typed))) return 3;
+  if (n === typed || n === alsoTyped(typed) || stems(typed).includes(n) || stems(n).includes(typed) || (ROWER.test(n) && ROWER.test(typed))) return 3;
   return matchesSearch(n, typed) ? 2 : 1;
 }
 
@@ -83,7 +101,7 @@ export function searchScore(name: string, text: string, typed: string) {
   const score = nameScore(name, typed);
   if (score > 1) return score;
   const words = new Set(text.split(" "));
-  return typed.split(" ").every((t) => words.has(t)) ? 1.5 : 1;
+  return [typed, alsoTyped(typed) ?? typed].some((q) => q.split(" ").every((t) => words.has(t))) ? 1.5 : 1;
 }
 
 /**
@@ -104,6 +122,8 @@ const moveText = (name: string) => normalize(/^([\d,]+ ?m )?row( \(| for |$)/i.t
 /** Whether a workout's movement answers any word of a normalized search. */
 export function moveMatches(name: string, typed: string) {
   const words = moveText(name).split(" ");
+  const also = alsoTyped(typed);
+  if (also) return also.split(" ").every((t) => answers(words, t));
   return typed.split(" ").filter(Boolean).some((t) => answers(words, t));
 }
 
@@ -119,16 +139,50 @@ export function stretchText(s: { name: string; kind?: string | null; focus: stri
   const groin = /adductor|butterfly|frog|straddle/i.test(s.name) ? "adductors groin inner thighs" : "";
   const foot = /\b(toes?|foot|feet|ankles?|shin)\b/i.test(s.name) || s.focus.includes("Feet") ? "feet" : "";
   const sole = /\b(toes?|foot|feet)\b/i.test(s.name) ? "sole arch plantar fascia fasciitis" : "";
-  return normalize([s.name, s.kind, ...s.focus, ...s.muscles.map((m) => BODY_WORDS[m] ?? m), groin, foot, sole].filter(Boolean).join(" "));
+  const back = s.muscles.includes("lower-back") ? "backpain" : "";
+  return normalize([s.name, s.kind, ...s.focus, ...s.muscles.map((m) => BODY_WORDS[m] ?? m), groin, foot, sole, back].filter(Boolean).join(" "));
 }
 
-/** What a workout can be found by: name, scheme, movements and gear. */
-export function workoutText(w: { name: string; scheme?: string | null; movements?: { name: string }[] | null; equipment?: string[] | null }) {
+/** What a stretch routine can be found by: name, type and focus areas. */
+export function routineText(r: { name: string; kind?: string | null; focus: string[] }) {
+  return normalize([r.name, r.kind, ...r.focus, "stretch routine", /lower back/i.test(r.name) ? "backpain" : ""].filter(Boolean).join(" "));
+}
+
+/**
+ * The lengths a workout answers, from its estimate: "20 min" is 20 minutes, "15–25 min" is 15,
+ * 20 and 25. An exact length is written "len20min" and a range "len20mins", which puts exact
+ * ones first (searchScore) while both match, and "over 50" doesn't find 50-minute workouts.
+ */
+function lengths(estimate: string | null | undefined) {
+  const m = (estimate ?? "").match(/^(\d+)(?:\s*[–-]\s*(\d+))? min/);
+  if (!m) return [];
+  const lo = Number(m[1]);
+  const hi = Number(m[2] ?? m[1]);
+  if (lo === hi) return [`len${lo}min`];
+  const out = new Set([lo, hi]);
+  for (let n = Math.ceil(lo / 5) * 5; n < hi; n += 5) out.add(n);
+  return [...out].map((n) => `len${n}mins`);
+}
+
+/** The kinds of workout people name: "hero wods", "classic benchmark". */
+const CATEGORY_WORDS: Record<string, string> = { hero: "hero", classic_benchmark: "classic benchmark", competition: "competition", community: "community", original: "original" };
+
+/** What a workout can be found by: name, kind, scheme, length, movements and gear. */
+export function workoutText(w: {
+  name: string;
+  scheme?: string | null;
+  movements?: { name: string }[] | null;
+  equipment?: string[] | null;
+  category?: string | null;
+  format?: string | null;
+  duration_estimate?: string | null;
+}) {
   const moves = (w.movements ?? []).map((m) => moveText(m.name));
   // Most workouts list bodyweight among their gear; only those with nothing else need no equipment.
   const needs = (w.equipment ?? []).filter((e) => e !== "bodyweight" && e !== "running");
   const gear = needs.length ? [...new Set(needs.map(gearWords))] : ["bodyweight no equipment"];
-  return normalize([w.name, w.scheme, ...moves, ...gear].filter(Boolean).join(" "));
+  const hiit = /^(emom|amrap|tabata)/i.test(w.format ?? "") ? "hiit" : "";
+  return normalize([w.name, CATEGORY_WORDS[w.category ?? ""], "workout wod", w.scheme, hiit, ...lengths(w.duration_estimate), ...moves, ...gear].filter(Boolean).join(" "));
 }
 
 /** Letters to add, drop, change or swap to turn a into b; stops counting above max. */
@@ -150,6 +204,9 @@ export function editDistance(a: string, b: string, max: number) {
   return prev[b.length];
 }
 
+/** Spelled right, just not on the site: "pilates" isn't "plates" and "ruck" isn't "rack". */
+const REAL_WORDS = new Set(["pilates", "ruck", "rucks", "rucking", "hyrox"]);
+
 /** Roughly how a word sounds, so "murf" meets "murph" and "cyndi" meets "cindy". */
 const sound = (w: string) => w.replace(/ph/g, "f").replace(/y/g, "i").replace(/ck/g, "k").replace(/(.)\1+/g, "$1");
 
@@ -164,7 +221,7 @@ const sound = (w: string) => w.replace(/ph/g, "f").replace(/y/g, "i").replace(/c
 export function suggestSpelling(query: string, titles: string[]): string | null {
   const typed = normalize(query);
   const terms = typed.split(" ").filter(Boolean);
-  if (!terms.length) return null;
+  if (!terms.length || terms.some((t) => REAL_WORDS.has(t))) return null;
 
   /** Each known word (and each pair written as one word), what it stands for, how often it's used. */
   const known = new Map<string, { means: string; uses: number }>();

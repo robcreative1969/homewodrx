@@ -14,7 +14,8 @@ import { equipmentLabel } from "@/lib/builderOptions";
 import { youtubeId, youtubeThumbnail } from "@/lib/youtube";
 import { WorkoutCard } from "@/components/WorkoutCard";
 import { LogSearch } from "@/components/SiteMetrics";
-import { gearWords, matchesSearch, nameScore, normalize, searchScore, stretchText, suggestSpelling, workoutText } from "@/lib/siteSearch";
+import { findPages } from "@/lib/sitePages";
+import { gearWords, matchesSearch, nameScore, normalize, routineText, searchScore, stretchText, suggestSpelling, workoutText } from "@/lib/siteSearch";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 // - tabs to see one kind of result at a time;
 // - each kind as a grid of cards, best matches first, kinds ordered by their best match.
 
-type Kind = "movements" | "workouts" | "stretches" | "machines" | "gear" | "blog";
+type Kind = "pages" | "movements" | "workouts" | "stretches" | "machines" | "gear" | "blog";
 type WorkoutItem = Awaited<ReturnType<typeof listWorkouts>>[number];
 type Hit = {
   href: string;
@@ -46,6 +47,7 @@ type Hit = {
 };
 
 const KINDS: { kind: Kind; label: string }[] = [
+  { kind: "pages", label: "Pages" },
   { kind: "movements", label: "Movements" },
   { kind: "workouts", label: "Workouts" },
   { kind: "stretches", label: "Stretches" },
@@ -90,6 +92,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     const matches = (...fields: (string | null | undefined)[]) => matchesSearch(normalize(fields.filter(Boolean).join(" ")), typed);
     const scoreOf = (title: string) => nameScore(title, typed);
     const raw: Record<Kind, Omit<Hit, "score">[]> = {
+      pages: findPages(typed).map((p) => ({ href: p.href, title: p.name, detail: p.detail })),
       movements: movements
         .filter((m) => matches(m.name, m.muscles, gearWords(m.equipment_category), pages.machineName(m.machine_id)))
         .map((m) => ({
@@ -112,7 +115,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           detail: s.sides ? "Stretch · each side" : "Stretch",
           img: thumb(s.youtube_url),
         })),
-        ...routines.filter((r) => matches(r.name, wide ? r.tagline : null)).map((r) => ({
+        ...routines.filter((r) => matchesSearch(routineText({ name: r.name, kind: r.modality, focus: focusLabels(r.focus) }), typed) || (wide && matches(r.name, r.tagline))).map((r) => ({
           href: `/stretch-routines/${r.slug}`,
           title: r.name,
           detail: "Stretch routine",
@@ -273,6 +276,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 const SHOWN = 6;
 
 const NEXT_STEP: Record<Kind, string> = {
+  pages: "Open the page",
   movements: "How to do it",
   workouts: "Open the workout",
   stretches: "How to do it",

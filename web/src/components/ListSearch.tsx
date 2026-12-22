@@ -25,7 +25,12 @@ const LISTS: Record<OtherList["path"], [one: string, many: string]> = {
   "/workouts": ["workout", "workouts"],
   "/movements": ["movement", "movements"],
   "/stretches": ["stretch", "stretches"],
+  "/stretch-routines": ["stretch routine", "stretch routines"],
+  pages: ["page", "pages"],
 };
+
+/** "movements", "movements and stretches", "movements, stretches and stretch routines". */
+const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
 /** Searches already counted on this visit, so coming back to the list doesn't count one twice. */
 const counted = new Set<string>();
@@ -154,6 +159,7 @@ export function ListSearch({
     return () => clearTimeout(t);
   }, [typed, text, found, looking, path]);
 
+  const named = (others ?? []).filter((l) => l.path !== "pages").map((l) => LISTS[l.path][1]);
   const q = text.trim();
   const link = "font-semibold text-ink";
   return (
@@ -206,7 +212,7 @@ export function ListSearch({
           {hits.length ? (
             <><span className="font-mono font-bold text-ink">{hits.length}</span> {hits.length === 1 ? noun : plural}{within ? ` in ${within}` : ""}. </>
           ) : (
-            <>No {plural}{within ? ` in ${within}` : ""} match &ldquo;{q}&rdquo;{others?.length ? <>, but {others.map((l) => LISTS[l.path][1]).join(" and ")} do</> : null}. </>
+            <>No {plural}{within ? ` in ${within}` : ""} match &ldquo;{q}&rdquo;{named.length ? <>, but {listed(named)} do</> : null}. </>
           )}
           {within ? <><Link href={`${path}?q=${encodeURIComponent(q)}`} className={link}>Search all {plural}</Link> or </> : null}
           <Link href={`/search?q=${encodeURIComponent(q)}`} className={link}>{within ? "the whole site" : "Search the whole site"}</Link>
@@ -224,7 +230,7 @@ export function ListSearch({
       {(others ?? []).map((l) => (
         <section key={l.path} aria-label={`Matching ${LISTS[l.path][1]}`} className="flex flex-col gap-2">
           <h2 className="m-0 text-xl font-bold">
-            <span className="font-mono">{l.total}</span> {LISTS[l.path][l.total === 1 ? 0 : 1]}
+            {l.path === "pages" ? "On the site" : <><span className="font-mono">{l.total}</span> {LISTS[l.path][l.total === 1 ? 0 : 1]}</>}
           </h2>
           <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {l.hits.map((h) => (
@@ -237,7 +243,7 @@ export function ListSearch({
             ))}
           </ul>
           {l.total > l.hits.length ? (
-            <Link href={`${l.path}?q=${encodeURIComponent(q)}`} className={`flex min-h-11 items-center self-start ${link}`}>See all {l.total} {LISTS[l.path][1]}</Link>
+            <Link href={l.path === "/stretch-routines" ? `/search?q=${encodeURIComponent(q)}&type=stretches` : `${l.path}?q=${encodeURIComponent(q)}`} className={`flex min-h-11 items-center self-start ${link}`}>See all {l.total} {LISTS[l.path][1]}</Link>
           ) : null}
         </section>
       ))}
