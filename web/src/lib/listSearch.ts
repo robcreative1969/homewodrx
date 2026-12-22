@@ -1,8 +1,9 @@
 import { categoryLabel } from "@/lib/labels";
 import { bodyAreaLabel, equipmentGroup, listMovements, movementPages } from "@/lib/movements";
 import { mainMuscles, muscleIndex, stretchIndex, type MuscleMap } from "@/lib/muscles";
-import { gearWords, matchesSearch, normalize, searchScore, stretchText, workoutText } from "@/lib/siteSearch";
-import { focusLabels, listStretches, modalityLabel } from "@/lib/stretches";
+import { gearWords, matchesSearch, normalize, routineText, searchScore, stretchText, workoutText } from "@/lib/siteSearch";
+import { findPages } from "@/lib/sitePages";
+import { focusLabels, listRoutines, listStretches, modalityLabel } from "@/lib/stretches";
 import { listWorkouts } from "@/lib/workouts";
 
 type Movement = Awaited<ReturnType<typeof listMovements>>[number];
@@ -15,7 +16,8 @@ export function movementText(m: Movement, every: Movement[], muscles: Map<string
 }
 
 export type OtherList = {
-  path: "/workouts" | "/movements" | "/stretches";
+  /** "pages" is the site's other pages: the Daily 20, the timer. */
+  path: "/workouts" | "/movements" | "/stretches" | "/stretch-routines" | "pages";
   /** How many matched; hits has the best few. */
   total: number;
   hits: { href: string; name: string; detail: string }[];
@@ -57,6 +59,17 @@ export async function searchOtherLists(query: string, from: string): Promise<Oth
         detail: focusLabels(s.focus).join(", "),
         text: stretchText({ name: s.name, kind: modalityLabel(s.modality), focus: focusLabels(s.focus), muscles: muscles.get(s.slug)?.main ?? [] }),
       })));
+    },
+    "/stretch-routines": async () =>
+      best("/stretch-routines", (await listRoutines()).map((r) => ({
+        href: `/stretch-routines/${r.slug}`,
+        name: r.name,
+        detail: focusLabels(r.focus).join(", "),
+        text: routineText({ name: r.name, kind: r.modality, focus: focusLabels(r.focus) }),
+      }))),
+    pages: async () => {
+      const hits = findPages(typed).map((p) => ({ href: p.href, name: p.name, detail: p.detail }));
+      return { path: "pages", total: hits.length, hits };
     },
   };
   const paths = (Object.keys(lists) as OtherList["path"][]).filter((p) => p !== from);
