@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { LogSearch } from "@/components/SiteMetrics";
 import { WorkoutCard } from "@/components/WorkoutCard";
+import type { OtherList } from "@/lib/listSearch";
 import { matchesSearch, normalize, searchScore, suggestSpelling } from "@/lib/siteSearch";
 
 export type ListItem = {
@@ -15,6 +16,15 @@ export type ListItem = {
   card?: ReactNode;
   /** A workout, drawn here so its card can name the movement searched for. */
   workout?: ComponentProps<typeof WorkoutCard>["w"];
+};
+
+/** What the other lists found, by list and search, so typing back to one doesn't ask again. */
+const elsewhere = new Map<string, OtherList[]>();
+
+const LISTS: Record<OtherList["path"], [one: string, many: string]> = {
+  "/workouts": ["workout", "workouts"],
+  "/movements": ["movement", "movements"],
+  "/stretches": ["stretch", "stretches"],
 };
 
 /** Searches already counted on this visit, so coming back to the list doesn't count one twice. */
@@ -79,6 +89,40 @@ export function ListSearch({
   }, [text, written]);
 
   const typed = useDeferredValue(normalize(text));
+  const missed = useMemo(() => !!typed && !items.some((i) => matchesSearch(i.text, typed)), [items, typed]);
+  const askKey = `${path} ${typed}`;
+  const [answer, setAnswer] = useState<{ key: string; lists: OtherList[] } | null>(null);
+  // Nothing in this list: see what the others have, once typing pauses.
+  useEffect(() => {
+    if (!missed) return;
+    const stop = new AbortController();
+    const known = elsewhere.get(askKey);
+    const t = setTimeout(async () => {
+      let lists = known;
+      if (!lists) {
+        try {
+          const res = await Promise.race([
+            fetch(`/api/list-search?q=${encodeURIComponent(typed)}&from=${path}`, { signal: stop.signal }),
+            new Promise<never>((_, no) => setTimeout(() => no(new Error("slow")), 4000)),
+          ]);
+          if (!res.ok) throw new Error(String(res.status));
+          lists = ((await res.json()) as { lists: OtherList[] }).lists;
+          elsewhere.set(askKey, lists);
+        } catch {
+          // The list's own answer still stands, with its link to the full search.
+          lists = [];
+        }
+      }
+      if (!stop.signal.aborted) setAnswer({ key: askKey, lists });
+    }, known ? 0 : 250);
+    return () => {
+      clearTimeout(t);
+      stop.abort();
+    };
+  }, [missed, askKey, typed, path]);
+  const others = missed && answer?.key === askKey ? answer.lists : null;
+  const looking = missed && !others;
+
   const { hits, corrected } = useMemo(() => {
     if (!typed) return { hits: items, corrected: null };
     const find = (q: string) =>
@@ -89,23 +133,26 @@ export function ListSearch({
         .map((x) => x.i);
     const found = find(typed);
     if (found.length) return { hits: found, corrected: null };
+    // Another list has these very words: they aren't a misspelling.
+    if (others?.length) return { hits: [], corrected: null };
     const guess = suggestSpelling(typed, items.map((i) => i.text));
     const again = guess ? find(guess) : [];
     return again.length ? { hits: again, corrected: guess } : { hits: [], corrected: null };
-  }, [items, typed]);
+  }, [items, typed, others]);
 
+  const found = hits.length || (others ?? []).reduce((n, l) => n + l.total, 0);
   // Logged once typing has stopped, so the dashboard gets "thrusters" and not "th", "thr", "thru".
   const [settled, setSettled] = useState<{ q: string; n: number } | null>(null);
   useEffect(() => {
-    if (!typed) return;
+    if (!typed || looking) return;
     const t = setTimeout(() => {
       const key = `${path} ${typed}`;
       if (counted.has(key)) return;
       counted.add(key);
-      setSettled({ q: text.trim(), n: hits.length });
+      setSettled({ q: text.trim(), n: found });
     }, 2000);
     return () => clearTimeout(t);
-  }, [typed, text, hits.length, path]);
+  }, [typed, text, found, looking, path]);
 
   const q = text.trim();
   const link = "font-semibold text-ink";
@@ -151,13 +198,15 @@ export function ListSearch({
         ) : null}
       </form>
 
-      {typed ? (
+      {typed && looking && !hits.length ? (
+        <p role="status" className="m-0 text-[15px] text-ink-2">Searching…</p>
+      ) : typed ? (
         <p role="status" className="m-0 text-[15px] text-ink-2">
           {corrected ? <>Nothing matched &ldquo;{q}&rdquo;. Showing <strong className="text-ink">{corrected}</strong>: </> : null}
           {hits.length ? (
             <><span className="font-mono font-bold text-ink">{hits.length}</span> {hits.length === 1 ? noun : plural}{within ? ` in ${within}` : ""}. </>
           ) : (
-            <>No {plural}{within ? ` in ${within}` : ""} match &ldquo;{q}&rdquo;. </>
+            <>No {plural}{within ? ` in ${within}` : ""} match &ldquo;{q}&rdquo;{others?.length ? <>, but {others.map((l) => LISTS[l.path][1]).join(" and ")} do</> : null}. </>
           )}
           {within ? <><Link href={`${path}?q=${encodeURIComponent(q)}`} className={link}>Search all {plural}</Link> or </> : null}
           <Link href={`/search?q=${encodeURIComponent(q)}`} className={link}>{within ? "the whole site" : "Search the whole site"}</Link>
@@ -171,6 +220,27 @@ export function ListSearch({
           {hits.map((i) => <li key={i.id}>{i.workout ? <WorkoutCard w={i.workout} showCategory={!within} typed={corrected ?? typed} /> : i.card}</li>)}
         </ul>
       ) : typed ? null : empty}
+
+      {(others ?? []).map((l) => (
+        <section key={l.path} aria-label={`Matching ${LISTS[l.path][1]}`} className="flex flex-col gap-2">
+          <h2 className="m-0 text-xl font-bold">
+            <span className="font-mono">{l.total}</span> {LISTS[l.path][l.total === 1 ? 0 : 1]}
+          </h2>
+          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {l.hits.map((h) => (
+              <li key={h.href + h.name}>
+                <Link href={h.href} className="flex h-full flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3 text-ink no-underline">
+                  <span className="text-[17px] font-bold">{h.name}</span>
+                  <span className="text-sm text-ink-2">{h.detail}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {l.total > l.hits.length ? (
+            <Link href={`${l.path}?q=${encodeURIComponent(q)}`} className={`flex min-h-11 items-center self-start ${link}`}>See all {l.total} {LISTS[l.path][1]}</Link>
+          ) : null}
+        </section>
+      ))}
 
       {settled ? <LogSearch query={settled.q} results={settled.n} path={path} /> : null}
     </>
