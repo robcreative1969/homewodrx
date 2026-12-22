@@ -89,6 +89,9 @@ function tagLabel(e: Event) {
   return [e.utm_source, e.utm_medium, e.utm_campaign].filter(Boolean).join(" · ");
 }
 
+/** Where a search was typed, for the list of searches that found nothing. */
+const SEARCH_BOX: Record<string, string> = { "/workouts": "Workouts page", "/movements": "Movements page", "/stretches": "Stretches page" };
+
 export type SiteStats = {
   days: number;
   views: number;
@@ -204,7 +207,8 @@ export async function loadSiteStats(supabase: SupabaseClient, days = 30, withBot
     if (e.kind === "search") {
       searchCount++;
       bump(searches, e.query);
-      if (e.results === 0) bump(empty, e.query);
+      // Which box it was typed in: the Workouts search only looks through workouts.
+      if (e.results === 0 && e.query) bump(empty, `${e.query} · ${SEARCH_BOX[e.path] ?? "site search"}`);
       continue;
     }
     views++;

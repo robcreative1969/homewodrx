@@ -4,7 +4,7 @@ import { mainMuscles, muscleIndex } from "@/lib/muscles";
 import { redirect } from "next/navigation";
 import { LibrarySwitch } from "@/components/LibrarySwitch";
 import { ListSearch } from "@/components/ListSearch";
-import { gearWords, normalize } from "@/lib/siteSearch";
+import { movementText } from "@/lib/listSearch";
 import {
   BODY_AREAS,
   EQUIPMENT_GROUPS,
@@ -91,7 +91,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/moveme
         items={movements.map((m) => ({
           id: m.slug,
           name: m.name,
-          text: normalize([m.name, m.muscles, mainMuscles(muscles.get(m.slug)), gearWords(m.equipment_category), pages.machineName(m.machine_id), ...every.filter((p) => pages.isPart(p.slug) && pages.hrefFor(p.slug) === pages.hrefFor(m.slug)).map((p) => p.name)].filter(Boolean).join(" ")),
+          text: movementText(m, every, muscles, pages),
           card: (
               <Link
                 href={pages.hrefFor(m.slug)}
