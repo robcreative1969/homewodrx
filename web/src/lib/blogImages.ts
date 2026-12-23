@@ -40,7 +40,7 @@ const IMAGES: Record<string, BlogImage> = {
   "rx-vs-scaled-choosing-weights": { alt: "A hand choosing a bumper plate from a rack" },
   "sleep-and-athletic-performance": { alt: "A woman sleeping peacefully in early-morning light" },
   "small-space-gym-setup": { alt: "A spare bedroom set up as a tidy compact home gym" },
-  "staying-connected-fitness": { alt: "A mom swinging a kettlebell in her living room while her toddler plays nearby" },
+  "staying-connected-fitness": { alt: "A mom doing push-ups on the living room rug while her toddler stacks blocks", file: "staying-connected-fitness-2" },
   "staying-motivated-solo-training": { alt: "A woman taking a breath between sets alone in her garage gym at night" },
   "strength-conditioning-balance": { alt: "A woman rowing in her garage gym with an empty barbell racked behind her" },
   "test-retest-benchmark-progress": { alt: "A man smiling on a plyo box after finishing a benchmark workout" },
@@ -48,7 +48,7 @@ const IMAGES: Record<string, BlogImage> = {
   "training-with-family": { alt: "A father and teenage daughter doing kettlebell deadlifts together" },
   "wall-ball-technique": { alt: "A woman catching a wall ball overhead" },
   "weekly-training-program-home": { alt: "A woman doing dumbbell walking lunges down a driveway at dawn" },
-  "why-short-wods-work": { alt: "A man doing kettlebell swings in a basement gym" },
+  "why-short-wods-work": { alt: "A man at the top of a burpee jump on his driveway, garage gym open behind him", file: "why-short-wods-work-2" },
   "why-stretching-matters": { alt: "A woman doing a seated hamstring stretch in her living room" },
   "wod-formats-explained": { alt: "A class of athletes doing burpees together" },
 };
