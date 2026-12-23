@@ -1,4 +1,4 @@
-import { STATION_SECONDS, type Focus, type Format, type GeneratorOptions, type Level } from "@/lib/generator";
+import { STATION_SECONDS, SUPPORT_GEAR, type Focus, type Format, type GeneratorOptions, type Level } from "@/lib/generator";
 
 // The WOD Builder's choices. A built workout lives in its link:
 // /wodbuilder?eq=kettlebell,pullupbar&focus=full-body&fmt=amrap&lvl=intermediate&t=20&seed=123456&v=2
@@ -6,12 +6,14 @@ import { STATION_SECONDS, type Focus, type Format, type GeneratorOptions, type L
 // Gear collections add gear=kettlebell (v=4 on): at least half the movements use that gear.
 
 // Adding gear here? Also add it to the profiles.profile_equipment_valid check in the database,
-// or saving it in "Your gear" fails (see 20261213_profile_gear_treadmill_trx.sql).
+// or saving it in "Your gear" fails (see 20261222_profile_gear_bench_rack.sql).
 export const EQUIPMENT = [
   { code: "pullupbar", label: "Pull-Up Bar" },
   { code: "kettlebell", label: "Kettlebell" },
   { code: "dumbbells", label: "Dumbbells" },
   { code: "barbell", label: "Barbell" },
+  { code: "bench", label: "Bench" },
+  { code: "rack", label: "Squat Rack" },
   { code: "resistancebands", label: "Bands" },
   { code: "jumprope", label: "Jump Rope" },
   { code: "box", label: "Plyo Box" },
@@ -105,7 +107,7 @@ export function parseBuilderParams(sp: Search): BuilderParams | null {
   const version = v === "5" ? 5 : v === "4" ? 4 : v === "3" ? 3 : v === "2" ? 2 : 1;
   // A gear collection's link: that gear is ticked too, so the chip shows it.
   const g = first(sp.gear);
-  const gear = g && known.has(g) ? g : undefined;
+  const gear = g && known.has(g) && !SUPPORT_GEAR.includes(g) ? g : undefined;
   if (gear && !equipment.includes(gear)) equipment.push(gear);
   const st = Number(first(sp.st));
   const stationSeconds = (STATION_SECONDS as readonly number[]).includes(st) ? st : 60;

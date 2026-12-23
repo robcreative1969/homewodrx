@@ -24,7 +24,7 @@ import {
   parseBuilderParams,
 } from "@/lib/builderOptions";
 import { generateWorkout } from "@/lib/generator";
-import { loadMovementPool } from "@/lib/movementPool";
+import { loadBuilderPool } from "@/lib/movementPool";
 import { movementPages } from "@/lib/movements";
 
 export async function generateMetadata({ searchParams }: PageProps<"/wodbuilder">): Promise<Metadata> {
@@ -52,7 +52,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
   // Every new workout uses the current picker; links already out there keep theirs.
   if (params && !params.seed && !editing) redirect(withPrev(builderQuery({ ...params, version: 5 }, newSeed()), before));
 
-  const workout = params?.seed && !editing ? generateWorkout(await loadMovementPool(), params, params.seed) : null;
+  const workout = params?.seed && !editing ? generateWorkout(await loadBuilderPool(), params, params.seed) : null;
   const pages = await movementPages();
   const muscleMap = workout ? await workoutMuscles(workout.rows.map((r) => r.slug)) : null;
   const query = params ? builderQuery(params) : "";
@@ -159,7 +159,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
               </label>
             ))}
           </div>
-          <p className="m-0 text-[13px] text-ink-2">Bodyweight movements are always included. Select five or more and each workout uses two or three of them.</p>
+          <p className="m-0 text-[13px] text-ink-2">Bodyweight movements are always included. Select five or more and each workout uses two or three of them. For back squats and barbell bench presses, select the squat rack too.</p>
           {!params ? <UseMyGear formId="builder-form" /> : null}
         </fieldset>
 

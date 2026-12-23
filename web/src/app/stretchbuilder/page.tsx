@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { BottomBar, primaryAction } from "@/components/BottomBar";
 import { Card } from "@/components/Card";
 import { ExclusiveAll } from "@/components/ExclusiveAll";
+import { chip, segment } from "@/components/account/ui";
 import { newSeed } from "@/lib/builderOptions";
 import {
   STRETCH_FOCUSES,
@@ -28,34 +29,62 @@ export async function generateMetadata({ searchParams }: PageProps<"/stretchbuil
   };
 }
 
-const chip =
-  "flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-chip-line bg-surface px-3.5 text-sm font-semibold text-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent";
-const segment =
-  "flex h-11 cursor-pointer items-center justify-center rounded-[9px] font-mono text-[15px] font-bold text-ink has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent";
-
 export default async function StretchBuilderPage({ searchParams }: PageProps<"/stretchbuilder">) {
-  const params = parseStretchParams(await searchParams);
+  const asked = await searchParams;
+  const params = parseStretchParams(asked);
+  // Two steps, the same as the WOD Builder (Rob, Dec 22 2026): the choices, then the built
+  // routine. edit=1 goes back to the choices with everything kept.
+  const editing = Boolean(params) && asked.edit === "1";
+  // prev=seed.version,… : the routines "Try a different one" moved on from, newest last.
+  const before = (typeof asked.prev === "string" ? asked.prev : "").split(",").filter((p) => /^\d{1,10}\.[1-3]$/.test(p)).slice(-10);
+  const withPrev = (query: string, list: string[]) => `/stretchbuilder?${query}${list.length ? `&prev=${list.join(",")}` : ""}`;
   // A choice without a seed gets one, so every built routine has a link that rebuilds it.
-  if (params && !params.seed) redirect(`/stretchbuilder?${stretchQuery(params, newSeed())}`);
+  if (params && !params.seed && !editing) redirect(withPrev(stretchQuery(params, newSeed()), before));
 
-  const routine = params?.seed ? buildStretchRoutine(await loadStretchPool(), params, params.seed) : null;
+  const routine = params?.seed && !editing ? buildStretchRoutine(await loadStretchPool(), params, params.seed) : null;
   const muscleMap = routine ? await routineMuscles(routine.steps.map((x) => x.slug)) : null;
   const query = params ? stretchQuery(params) : "";
-  const anotherHref = params ? `/stretchbuilder?${stretchQuery(params, null)}` : "/stretchbuilder";
+  const anotherHref = params ? withPrev(stretchQuery(params, null), [...before, `${params.seed}.${params.version}`].slice(-10)) : "/stretchbuilder";
+  const last = before.at(-1)?.split(".").map(Number);
+  const previousHref = params && last ? withPrev(stretchQuery({ ...params, seed: last[0], version: last[1] }), before.slice(0, -1)) : null;
+  const summary = params
+    ? [
+        `${params.minutes} min`,
+        params.focus.map((f) => STRETCH_FOCUSES.find((x) => x.code === f)?.label).join(", "),
+        params.types.length < STRETCH_TYPES.length ? STRETCH_TYPES.filter((t) => params.types.includes(t.code)).map((t) => t.label).join(", ") : null,
+        STRETCH_LEVELS.find((l) => l.code === params.level)?.label,
+      ].filter(Boolean).join(" · ")
+    : "";
   const focus = new Set(params?.focus ?? ["full"]);
   const types = new Set<string>(params?.types ?? STRETCH_TYPES.map((t) => t.code));
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <section className="flex flex-col gap-1">
-        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">Stretch Builder</h1>
-        <p className="m-0 text-ink-2">
-          Pick what feels tight and how long you have. We&apos;ll build the routine and time it for you. Or browse the{" "}
-          <Link href="/stretch-routines" className="font-semibold text-ink">ready-made routines</Link>.
-        </p>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{routine ? "Your routine" : "Stretch Builder"}</h1>
+        {routine ? null : (
+          <p className="m-0 text-ink-2">
+            Pick what feels tight and how long you have. We&apos;ll build the routine and time it for you. Or browse the{" "}
+            <Link href="/stretch-routines" className="font-semibold text-ink">ready-made routines</Link>.
+          </p>
+        )}
+        {editing && params?.seed ? (
+          <Link href={`/stretchbuilder?${query}`} className="flex min-h-11 items-center self-start font-semibold text-ink">
+            Back to your routine
+          </Link>
+        ) : null}
       </section>
 
-      {params && !routine ? (
+      {routine ? (
+        <section aria-label="Your choices" className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface py-2 pr-2 pl-[18px]">
+          <p className="m-0 text-[15px] text-ink-2">{summary}</p>
+          <Link href={`/stretchbuilder?${query}&edit=1`} className="flex min-h-11 shrink-0 items-center rounded-xl border-[1.5px] border-ink px-4 font-bold text-ink no-underline">
+            Edit
+          </Link>
+        </section>
+      ) : null}
+
+      {params && !routine && !editing ? (
         <p className="m-0 rounded-2xl border border-line bg-surface p-4">
           There aren&apos;t enough stretches for those choices. Add another area or stretch type.
         </p>
@@ -83,20 +112,23 @@ export default async function StretchBuilderPage({ searchParams }: PageProps<"/s
             ))}
           </ol>
           <div className="flex flex-wrap gap-2">
-            <Link href={anotherHref} className="flex min-h-11 items-center rounded-xl border-[1.5px] border-ink px-4 font-bold text-ink no-underline">
-              Build another
+            {/* No prefetch: the address picks a new routine each time it's opened. */}
+            <Link href={anotherHref} prefetch={false} className="flex min-h-11 items-center rounded-xl border-[1.5px] border-ink px-4 font-bold text-ink no-underline">
+              Try a different one
             </Link>
-            <a href="#choices" className="flex min-h-11 items-center rounded-xl px-2 font-semibold text-ink">
-              Change my choices
-            </a>
+            {previousHref ? (
+              <Link href={previousHref} className="flex min-h-11 items-center rounded-xl px-2 font-semibold text-ink">
+                Previous routine
+              </Link>
+            ) : null}
           </div>
         </Card>
       ) : null}
 
       {muscleMap ? <BodyMap map={muscleMap} stretch /> : null}
 
-      <form id="builder-form" action="/stretchbuilder" className="flex flex-col gap-4" aria-labelledby="choices">
-        <h2 id="choices" className={routine ? "m-0 mt-2 text-lg font-bold" : "sr-only"}>Your choices</h2>
+      {routine ? null : <form id="builder-form" action="/stretchbuilder" className="flex flex-col gap-4" aria-labelledby="choices">
+        <h2 id="choices" className="sr-only">Your choices</h2>
 
         <fieldset className="m-0 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
           <legend className="sr-only">Areas to stretch</legend>
@@ -159,12 +191,7 @@ export default async function StretchBuilderPage({ searchParams }: PageProps<"/s
           <p className="m-0 text-[13px] text-ink-2">Sets how long each stretch is held.</p>
         </fieldset>
 
-        {routine ? (
-          <button type="submit" className="h-14 rounded-[14px] border-[1.5px] border-ink bg-surface text-[17px] font-bold text-ink">
-            Build with these choices
-          </button>
-        ) : null}
-      </form>
+      </form>}
 
       <BottomBar>
         {routine ? (
