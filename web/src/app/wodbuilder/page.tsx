@@ -40,28 +40,61 @@ export async function generateMetadata({ searchParams }: PageProps<"/wodbuilder"
 
 
 export default async function BuilderPage({ searchParams }: PageProps<"/wodbuilder">) {
-  const params = parseBuilderParams(await searchParams);
+  const asked = await searchParams;
+  const params = parseBuilderParams(asked);
+  // Two steps (Rob, Dec 22 2026: building and rebuilding on one page was confusing). Step 1 is
+  // the choices; step 2 is the built workout. edit=1 goes back to step 1 with the choices kept.
+  const editing = Boolean(params) && asked.edit === "1";
+  // prev=seed.version,… : the workouts "Try a different one" moved on from, newest last.
+  const before = (typeof asked.prev === "string" ? asked.prev : "").split(",").filter((p) => /^\d{1,10}\.[1-5]$/.test(p)).slice(-10);
+  const withPrev = (query: string, list: string[]) => `/wodbuilder?${query}${list.length ? `&prev=${list.join(",")}` : ""}`;
   // A choice without a seed gets one, so every built workout has a link that rebuilds it.
   // Every new workout uses the current picker; links already out there keep theirs.
-  if (params && !params.seed) redirect(`/wodbuilder?${builderQuery({ ...params, version: 4 }, newSeed())}`);
+  if (params && !params.seed && !editing) redirect(withPrev(builderQuery({ ...params, version: 5 }, newSeed()), before));
 
-  const workout = params?.seed ? generateWorkout(await loadMovementPool(), params, params.seed) : null;
+  const workout = params?.seed && !editing ? generateWorkout(await loadMovementPool(), params, params.seed) : null;
   const pages = await movementPages();
   const muscleMap = workout ? await workoutMuscles(workout.rows.map((r) => r.slug)) : null;
   const query = params ? builderQuery(params) : "";
-  const anotherHref = params ? `/wodbuilder?${builderQuery(params, null)}` : "/wodbuilder";
+  const anotherHref = params ? withPrev(builderQuery(params, null), [...before, `${params.seed}.${params.version}`].slice(-10)) : "/wodbuilder";
+  const last = before.at(-1)?.split(".").map(Number);
+  const previousHref = params && last ? withPrev(builderQuery({ ...params, version: last[1] as typeof params.version }, last[0]), before.slice(0, -1)) : null;
+  const editHref = `/wodbuilder?${query}&edit=1`;
+  const gearCount = params ? params.equipment.filter((e) => e !== "bodyweight").length : 0;
+  const summary = params
+    ? [
+        `${params.minutes} min`,
+        params.focus.map((f) => FOCUSES.find((x) => x.code === f)?.label).join(", "),
+        params.format === "any" ? null : FORMATS.find((f) => f.code === params.format)?.label,
+        LEVELS.find((l) => l.code === params.level)?.label,
+        gearCount ? `${gearCount} ${gearCount === 1 ? "piece" : "pieces"} of gear` : "No gear",
+      ].filter(Boolean).join(" · ")
+    : "";
   const chosen = new Set(params?.equipment ?? []);
   const focus = new Set(params?.focus ?? ["full-body"]);
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-8">
       <section className="flex flex-col gap-1">
-        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">WOD Builder</h1>
-        <p className="m-0 text-ink-2">Tell us what you have and how long you&apos;ve got. We&apos;ll build the workout.</p>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-tight">{workout ? "Your workout" : "WOD Builder"}</h1>
+        {workout ? null : <p className="m-0 text-ink-2">Tell us what you have and how long you&apos;ve got. We&apos;ll build the workout.</p>}
+        {editing && params?.seed ? (
+          <Link href={`/wodbuilder?${query}`} className="flex min-h-11 items-center self-start font-semibold text-ink">
+            Back to your workout
+          </Link>
+        ) : null}
       </section>
 
+      {workout ? (
+        <section aria-label="Your choices" className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface py-2 pr-2 pl-[18px]">
+          <p className="m-0 text-[15px] text-ink-2">{summary}</p>
+          <Link href={editHref} className="flex min-h-11 shrink-0 items-center rounded-xl border-[1.5px] border-ink px-4 font-bold text-ink no-underline">
+            Edit
+          </Link>
+        </section>
+      ) : null}
 
-      {params && !workout ? (
+      {params && !workout && !editing ? (
         <p className="m-0 rounded-2xl border border-line bg-surface p-4">
           There aren&apos;t enough movements for those choices. Add some equipment or pick a wider focus.
         </p>
@@ -72,9 +105,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
           <div className="-mt-1 flex">
             <SaveButton target={{ kind: "builder", query, workout }} />
           </div>
-          <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
-            <div className="flex flex-col"><dt className="text-ink-3">Level</dt><dd className="m-0 font-semibold">{LEVELS.find((l) => l.code === params?.level)?.label}</dd></div>
-            <div className="flex flex-col"><dt className="text-ink-3">Focus</dt><dd className="m-0 font-semibold">{params?.focus.map((f) => FOCUSES.find((x) => x.code === f)?.label).join(", ")}</dd></div>
+          <dl className="m-0 text-sm">
             <div className="flex flex-col"><dt className="text-ink-3">Equipment</dt><dd className="m-0 font-semibold">{workout.equipment.length ? workout.equipment.map(equipmentLabel).join(", ") : "None"}</dd></div>
           </dl>
           <p className="m-0 text-[15px]">{workout.description}</p>
@@ -94,12 +125,15 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
           </ul>
           <p className="m-0 rounded-xl bg-surface-muted px-3.5 py-2.5 text-[15px]"><strong>Score:</strong> {workout.scoring}</p>
           <div className="flex flex-wrap gap-2">
-            <Link href={anotherHref} className="flex min-h-11 items-center rounded-xl border-[1.5px] border-ink px-4 font-bold text-ink no-underline">
-              Build another
+            {/* No prefetch: the address picks a new workout each time it's opened. */}
+            <Link href={anotherHref} prefetch={false} className="flex min-h-11 items-center rounded-xl border-[1.5px] border-ink px-4 font-bold text-ink no-underline">
+              Try a different one
             </Link>
-            <a href="#choices" className="flex min-h-11 items-center rounded-xl px-2 font-semibold text-ink">
-              Change my choices
-            </a>
+            {previousHref ? (
+              <Link href={previousHref} className="flex min-h-11 items-center rounded-xl px-2 font-semibold text-ink">
+                Previous workout
+              </Link>
+            ) : null}
           </div>
         </Card>
       ) : null}
@@ -111,8 +145,8 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
           grid={repGrid(workout.format, workout.rows.map((r) => ({ name: r.movement, reps: r.reps })), workout.minutes, workout.scoring, { rounds: workout.rounds, seconds: workout.stationSeconds })}
         /> : null}
 
-      <form id="builder-form" action="/wodbuilder" className="flex flex-col gap-4" aria-labelledby="choices">
-        <h2 id="choices" className={workout ? "m-0 mt-2 text-lg font-bold" : "sr-only"}>Your choices</h2>
+      {workout ? null : <form id="builder-form" action="/wodbuilder" className="flex flex-col gap-4" aria-labelledby="choices">
+        <h2 id="choices" className="sr-only">Your choices</h2>
 
         <fieldset className="m-0 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-[18px]">
           <legend className="sr-only">Your equipment</legend>
@@ -125,7 +159,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
               </label>
             ))}
           </div>
-          <p className="m-0 text-[13px] text-ink-2">Bodyweight movements are always included.</p>
+          <p className="m-0 text-[13px] text-ink-2">Bodyweight movements are always included. Select five or more and each workout uses two or three of them.</p>
           {!params ? <UseMyGear formId="builder-form" /> : null}
         </fieldset>
 
@@ -198,12 +232,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
           </div>
         </fieldset>
 
-        {workout ? (
-          <button type="submit" className="h-14 rounded-[14px] border-[1.5px] border-ink bg-surface text-[17px] font-bold text-ink">
-            Build with these choices
-          </button>
-        ) : null}
-      </form>
+      </form>}
 
       <BottomBar>
         {workout ? (

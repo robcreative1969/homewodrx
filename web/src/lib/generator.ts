@@ -3,7 +3,7 @@
 // the same movements, options and seed always give the same workout, so a built workout
 // can live in a link.
 
-import { biggerReps } from "./emomPairs";
+import { biggerReps, HARD_BODYWEIGHT } from "./emomPairs";
 
 export type Level = "beginner" | "intermediate" | "advanced";
 export type Format = "amrap" | "emom" | "fortime" | "circuit" | "tabata" | "stations";
@@ -42,8 +42,10 @@ export type GeneratorOptions = {
    * 3 (Dec 9 2026): bigger EMOM sets.
    * 4 (Dec 11 2026): every chosen piece of gear is used at least once (v2/v3 could build a
    * kettlebell workout with no kettlebell), box moves need the Plyo Box, and `gear` works.
+   * 5 (Dec 22 2026): with five or more pieces of gear ticked, each workout uses two or three
+   * of them; lower reps on loaded and hard moves; the Daily 20's programming rules.
    */
-  version?: 1 | 2 | 3 | 4;
+  version?: 1 | 2 | 3 | 4 | 5;
   /**
    * v4 Builder links from a gear collection (link: gear=kettlebell): the gear is the point,
    * so at least half the movements, rounded up, use it. Ignored before v4 and by the Daily 20.
@@ -574,6 +576,74 @@ function withChosenGear(picked: Tagged[], from: Tagged[], format: Format, plan: 
   return out;
 }
 
+// ── v5: gear for one workout, and saner reps (Rob, Dec 22 2026) ─────────────
+// "The builder actually chose too much for me and some of the movements and reps seemed a
+// little too much": with 14 pieces ticked, v4 used a different one for every movement.
+
+/** Up to this many ticked pieces are all used. More than that is a list of what someone owns. */
+export const USE_ALL_GEAR = 4;
+const CARDIO_GEAR = new Set(["running", "treadmill", "rower", "airbike", "jumprope"]);
+const COMMON_GEAR = new Set(["kettlebell", "dumbbells", "barbell", "pullupbar"]);
+/** Only one of each: they do the same job. */
+const SAME_JOB = [["medicineball", "slamball"], ["rings", "trx"], ["running", "treadmill"]];
+
+/** Two or three of the ticked pieces for one workout. `usable` has the ones with a move that fits it. */
+function gearForToday(equipment: string[], usable: Set<string>, focus: Focus[], minutes: number, focusGear: string | undefined, rng: () => number) {
+  const owned = [...new Set(equipment.map((e) => (e === "dumbbell" ? "dumbbells" : e)))].filter((e) => e !== "bodyweight");
+  if (owned.length <= USE_ALL_GEAR) return equipment;
+  const count = minutes <= 20 ? 2 : 3;
+  const picked: string[] = focusGear && usable.has(focusGear) ? [focusGear] : [];
+  const open = (cardio: boolean) =>
+    owned.filter((e) => usable.has(e) && !picked.includes(e) && CARDIO_GEAR.has(e) === cardio && !SAME_JOB.some((j) => j.includes(e) && j.some((x) => picked.includes(x))));
+  const add = (from: string[]) => {
+    // Everyday gear comes up more often than the rest.
+    const e = pickRandom(from.flatMap((x) => (COMMON_GEAR.has(x) ? [x, x] : [x])), rng);
+    if (e) picked.push(e);
+  };
+  const conditioning = focus.includes("cardio");
+  const cardioWanted = conditioning ? count - 1 : minutes > 20 || rng() < 0.6 ? 1 : 0;
+  for (let i = 0; i < cardioWanted && picked.length < count; i++) add(open(true));
+  while (picked.length < count && open(false).length) add(open(false));
+  while (conditioning && picked.length < count && open(true).length) add(open(true));
+  return picked.length ? ["bodyweight", ...picked] : equipment;
+}
+
+/** Pull-ups, dips, handstand work and the like, plus a few the EMOM list doesn't cover. */
+const isHard = (m: Tagged) => HARD_BODYWEIGHT.test(m.name) || /nordic|toes-to-bar|dragon-flag|skin-the-cat|wall-walk/.test(m.slug);
+const WEIGHTS = new Set(["kettlebell", "dumbbells", "medicineball", "slamball"]);
+
+/** Most reps in one set: [beginner, intermediate, advanced]. Jump rope isn't capped. */
+function mostReps(m: Tagged, level: Level): number {
+  if (m.eq === "jumprope") return Infinity;
+  const i = level === "beginner" ? 0 : level === "intermediate" ? 1 : 2;
+  if (isHard(m)) return [5, 8, 10][i];
+  if (m.eq === "barbell") return [8, 10, 12][i];
+  if (WEIGHTS.has(m.eq)) return [12, 12, 15][i];
+  if (m.move?.group === "engine") return 30;
+  return 20;
+}
+
+/** Lengths or trips, not quick reps: the same amount every round, and no bigger EMOM set. */
+const TRIPS = new Set(["shuttle-run", "bear-crawls"]);
+/** Heavy or slow moves the library gives small sets (cleans, jerks, inchworms): they get the shorter ladder too. */
+function smallSets(m: Tagged, level: Level) {
+  const r = m.reps[level] ?? m.reps.beginner;
+  const top = Math.max(...(Array.isArray(r) ? r : [r]).map(Number));
+  return top <= (level === "beginner" ? 6 : level === "intermediate" ? 8 : 10);
+}
+/** Calories that fit in one EMOM minute with rest left over. */
+const EMOM_CALORIES: Record<Level, number> = { beginner: 8, intermediate: 12, advanced: 15 };
+/** No single run longer than this, or row of the same time, inside a v5 workout. */
+const MAX_RUN_V5 = 800;
+
+function capReps(m: Tagged, level: Level, reps: string) {
+  const n = reps.match(/^(\d+)(\s*reps)?$/);
+  return n && !m.timed ? `${Math.min(Number(n[1]), mostReps(m, level))}${n[2] ?? ""}` : reps;
+}
+
+const LADDERS_V5: Record<Level, number[]> = { beginner: [12, 9, 6], intermediate: [15, 12, 9], advanced: [21, 15, 9] };
+const HARD_LADDERS: Record<Level, number[]> = { beginner: [6, 4, 2], intermediate: [9, 6, 3], advanced: [12, 9, 6] };
+
 const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: [21, 15, 9], advanced: [30, 20, 10] };
 
 /**
@@ -581,7 +651,8 @@ const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: 
  * A WOD Builder link with version 2 gets the same in-workout balance with no recent days;
  * older Builder links (version 1) keep the original picker and so the same workouts.
  */
-export function generateWorkout(movements: PoolMovement[], opts: GeneratorOptions, seed: number, variety?: Variety): GeneratedWorkout | null {
+export function generateWorkout(movements: PoolMovement[], asked: GeneratorOptions, seed: number, variety?: Variety): GeneratedWorkout | null {
+  let opts = asked;
   const rng = seededRng(seed);
   // Its own random numbers, so squat pairs leave the rest of each day's picks alone.
   // (The seed is scrambled first: dates a week apart have close seeds.)
@@ -596,6 +667,25 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   const gearRules = !variety && (opts.version ?? 1) >= 4;
   const library = gearRules ? movements.map((m) => (NEEDS_GEAR[m.slug] ? { ...m, equipment: NEEDS_GEAR[m.slug] } : m)) : movements;
   const focusGear = gearRules && opts.gear ? (opts.gear === "dumbbell" ? "dumbbells" : opts.gear) : undefined;
+  const v5 = !variety && (opts.version ?? 1) >= 5;
+  const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
+  // The workout's first random number, as it always was.
+  const format = formats[Math.floor(rng() * formats.length)];
+  const minutes = opts.minutes;
+  const maxRun = v5 ? Math.min(MAX_RUN_V5, maxRunMeters(format, minutes)) : maxRunMeters(format, minutes);
+  const fitsFormat = (m: Tagged) =>
+    runEquivalentMeters(m, opts.level) <= maxRun &&
+    ((format !== "tabata" && format !== "stations") || (m.tabata && !isDistance(m))) &&
+    (format !== "emom" || emomSafe(m, opts.level));
+  if (v5) {
+    const all = buildPool(library, opts.equipment, opts.level, ["full-body"]);
+    const legs = focus.some((f) => f === "lower-body" || f === "legs-glutes");
+    const usable = [...focusPool(all, focus), ...(legs ? all.filter((m) => LEG_SPRINTS.has(m.slug)) : [])].filter((m) => fitsFormat(m) && dailyFits(m, format));
+    const gearSeed = seededRng(Math.imul(seed ^ 0x52dce729, 0x38495ab5) >>> 0);
+    const equipment = gearForToday(opts.equipment, new Set(usable.map((m) => m.eq)), focus, minutes, focusGear, gearSeed);
+    const enough = focusPool(buildPool(library, equipment, opts.level, ["full-body"]), focus).filter((m) => fitsFormat(m) && dailyFits(m, format)).length >= 5;
+    if (enough) opts = { ...opts, equipment };
+  }
   const basePool = byPattern
     ? focusPool(buildPool(library, opts.equipment, opts.level, ["full-body"]), focus)
     : buildPool(library.filter((m) => !NOT_IN_V1.has(m.slug)), opts.equipment, opts.level, focus);
@@ -611,10 +701,6 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   // sprints belong on leg day; the rower is as much upper body, so it stays out).
   const legBuilder = !variety && (opts.version ?? 1) >= 2 && !focus.includes("full-body") && focus.some((f) => f === "lower-body" || f === "legs-glutes");
   const gearPool = legBuilder ? buildPool(library, opts.equipment, opts.level, ["full-body"]) : [];
-  const fitsFormat = (m: Tagged) =>
-    runEquivalentMeters(m, opts.level) <= maxRunMeters(format, minutes) &&
-    ((format !== "tabata" && format !== "stations") || (m.tabata && !isDistance(m))) &&
-    (format !== "emom" || emomSafe(m, opts.level));
   const withCardioGear = (picked: Tagged[], from: Tagged[]) => {
     if (picked.length < 3) return picked;
     if (fullBodyBuilder && !picked.some(isGearEngine)) {
@@ -647,22 +733,19 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
     const picked = withCardioGear(variedPick(from, count, r, focus, balance, pairRng, spice), from);
     return gearRules ? withChosenGear(picked, from, format, planFor(focus), focusGear, chosenGearRng) : picked;
   };
-  const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
-  const format = formats[Math.floor(rng() * formats.length)];
-  const minutes = opts.minutes;
   // Runs and rows sized to the workout (Rob, Dec 2 2026): no mile inside a 20-minute AMRAP.
   // v2 and the Daily 20 only; older links keep their workouts. Falls back if it leaves too few.
-  const maxRun = maxRunMeters(format, minutes);
   const sized = basePool.filter((m) => runEquivalentMeters(m, opts.level) <= maxRun);
   const sizedPool = byPattern && sized.length >= 2 ? sized : basePool;
   // The Daily 20's programming rules (Rob, Dec 3 2026: "poor programming promoted each day
-  // is a bad look"). Daily 20 only, so Builder links keep their workouts.
-  const programmed = variety ? sizedPool.filter((m) => dailyFits(m, format)) : sizedPool;
+  // is a bad look"). The Daily 20 and v5 Builder links; older links keep their workouts.
+  const programmed = variety || v5 ? sizedPool.filter((m) => dailyFits(m, format)) : sizedPool;
   const pool = programmed.length >= 3 ? programmed : sizedPool;
   // Timed holds stored as plain seconds (side plank 35) read as reps; the Daily 20 and v2
   // Builder links show them as "35s" (older links keep their text).
   const shown = (m: Tagged, reps: string) => (byPattern && m.timed && /^\d+$/.test(reps) ? `${reps}s` : reps);
   const row = (m: Tagged, reps: string): GeneratedRow => ({ movement: m.name, slug: m.slug, reps: shown(m, reps), tip: m.tip });
+  const setReps = (m: Tagged) => (v5 ? capReps(m, opts.level, repsFor(m, opts.level, rng)) : repsFor(m, opts.level, rng));
   const usedEquipment = (picked: Tagged[]) => [...new Set(picked.map((m) => m.eq).filter((e) => e !== "bodyweight"))];
 
   if (format === "emom") {
@@ -681,7 +764,11 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
       scoring: "Note whether you finish each minute's work before the next one starts. If you keep missing, cut the reps.",
       rows: picked.map((m) => {
         const r = row(m, isEffort(m) ? repsFor(m, opts.level, rng) : `${repsFor(m, opts.level, rng)} reps`);
-        return bigSets ? { ...r, reps: biggerReps(r).reps } : r;
+        if (!bigSets) return r;
+        if (v5 && TRIPS.has(m.slug)) return r;
+        if (v5 && /calories/.test(m.slug)) return { ...r, reps: `${EMOM_CALORIES[opts.level]} reps` };
+        const reps = biggerReps(r).reps;
+        return { ...r, reps: v5 ? capReps(m, opts.level, reps) : reps };
       }),
       minutes,
       equipment: usedEquipment(picked),
@@ -689,7 +776,8 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
   }
 
   if (format === "fortime") {
-    const picked = balancedPick(pool, 3, rng);
+    // v5: lower reps, so longer workouts get more movements instead.
+    const picked = balancedPick(pool, !v5 || minutes <= 10 ? 3 : minutes <= 20 ? 4 : 5, rng);
     if (picked.every(isEffort)) {
       return {
         title: "Cardio Chipper",
@@ -703,14 +791,18 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
         equipment: usedEquipment(picked),
       };
     }
-    const ladder = LADDERS[opts.level];
+    const ladder = (v5 ? LADDERS_V5 : LADDERS)[opts.level];
+    const repsIn = (m: Tagged) =>
+      isEffort(m) || (v5 && (m.eq === "jumprope" || TRIPS.has(m.slug))) ? repsFor(m, opts.level, rng) : (v5 && (isHard(m) || smallSets(m, opts.level)) ? HARD_LADDERS[opts.level] : ladder).join("-");
     return {
       title: `${ladder.join("-")} For Time`,
       format,
       formatLabel: FORMAT_LABEL[format],
-      description: `Do every movement for ${ladder[0]} reps, then ${ladder[1]}, then ${ladder[2]}, as fast as you can. Distance and calorie work stays the same each round.`,
+      description: v5
+        ? `Three rounds, as fast as you can: ${ladder[0]} reps of each movement, then ${ladder[1]}, then ${ladder[2]}, unless a movement lists its own amount.`
+        : `Do every movement for ${ladder[0]} reps, then ${ladder[1]}, then ${ladder[2]}, as fast as you can. Distance and calorie work stays the same each round.`,
       scoring: "Your score is your finish time.",
-      rows: picked.map((m) => row(m, isEffort(m) ? repsFor(m, opts.level, rng) : ladder.join("-"))),
+      rows: picked.map((m) => row(m, repsIn(m))),
       rounds: ladder.length,
       ladder,
       minutes,
@@ -728,7 +820,7 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
       formatLabel: FORMAT_LABEL[format],
       description: `Do all ${count} movements back to back, then rest 60 seconds. ${rounds} rounds.`,
       scoring: "Your score is your total time.",
-      rows: picked.map((m) => row(m, repsFor(m, opts.level, rng))),
+      rows: picked.map((m) => row(m, setReps(m))),
       rounds,
       // The 60 seconds between rounds, so the timer can count it (Rob, Dec 6). No rng: workouts stay the same.
       restSeconds: 60,
@@ -799,7 +891,7 @@ export function generateWorkout(movements: PoolMovement[], opts: GeneratorOption
     formatLabel: FORMAT_LABEL.amrap,
     description: `As many rounds as possible in ${minutes} minutes. Pick a pace you can hold from start to finish.`,
     scoring: "Your score is your rounds plus extra reps, for example 8 rounds + 12 reps.",
-    rows: picked.map((m) => row(m, repsFor(m, opts.level, rng))),
+    rows: picked.map((m) => row(m, setReps(m))),
     minutes,
     equipment: usedEquipment(picked),
   };

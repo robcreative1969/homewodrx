@@ -13,7 +13,7 @@ import { gearSwapsFor, MOVES, type GearSwap } from "@/lib/gearSwaps";
 import { currentChallenge } from "@/lib/challenges";
 import { BodyMap } from "@/components/BodyMap";
 import { routineMuscles, workoutMuscles } from "@/lib/muscles";
-import { dailyWarmup, WARMUP_SECONDS } from "@/lib/warmup";
+import { dailyWarmup, LONG_WARMUP_SECONDS, WARMUP_SECONDS, warmupMinutes } from "@/lib/warmup";
 import { withWarmupDetails } from "@/lib/warmupDetails";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { quickStart } from "@/lib/videoStarts";
@@ -131,9 +131,9 @@ export async function DailyView({ date }: { date: string }) {
       ) : null}
 
       {warmup.length ? (
-        <Card title="Warm-up" labelledBy="warm-up" aside={<span className="font-mono text-[13px] text-ink-2">{Math.round((warmup.length * WARMUP_SECONDS) / 60)} min · no gear</span>}>
+        <Card title="Warm-up" labelledBy="warm-up" aside={<span className="font-mono text-[13px] text-ink-2">{warmupMinutes(warmup)} · no gear</span>}>
           <p className="m-0 text-[15px]">
-            {warmup.length} moves, {WARMUP_SECONDS} seconds each, matched to {isToday ? "today's" : "this"} workout. Tap Warm up first and the timer runs it, then opens the Daily 20.
+            {warmup.length} moves, {WARMUP_SECONDS} seconds each{warmup.some((m) => m.seconds === LONG_WARMUP_SECONDS) ? " (a minute for the longer ones)" : ""}, matched to {isToday ? "today's" : "this"} workout. Tap Warm up first and the timer runs it, then opens the Daily 20.
           </p>
           <details className="group/all">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-accent-text [&::-webkit-details-marker]:hidden">

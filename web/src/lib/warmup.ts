@@ -1,7 +1,7 @@
 import { GROUP_OF, patternOf, type Group } from "@/lib/movementPatterns";
 
-// A five-minute warm-up for the Daily 20 (Rob, Dec 8 2026: "I just did the Dec 7 WOD and
-// could've used a warm-up"). Ten moves, 30 seconds each, no gear, run back to back:
+// A five to seven minute warm-up for the Daily 20 (Rob, Dec 8 2026: "I just did the Dec 7 WOD and
+// could've used a warm-up"). Ten moves, 30 seconds each (a minute for a few), no gear, run back to back:
 //   2 to get warm, 4 to loosen up, 3 to wake up the muscles today's workout uses,
 //   then an easy practice round of the workout's first movement.
 // The mobility and activation picks follow the workout's movement groups, so a leg day
@@ -9,6 +9,16 @@ import { GROUP_OF, patternOf, type Group } from "@/lib/movementPatterns";
 // gets the same warm-up.
 
 export const WARMUP_SECONDS = 30;
+/** Moves with several parts, or two slow sides, get a full minute (Rob, Dec 22 2026: thirty
+ *  seconds of the World's Greatest Stretch was over before the second side). */
+export const LONG_WARMUP_SECONDS = 60;
+const LONG_MOVES = new Set(["world-s-greatest-stretch", "spiderman-lunges", "inchworm-walk-out", "inchworms", "thoracic-rotations"]);
+
+/** The whole warm-up in minutes, as shown on the page and the timer. */
+export function warmupMinutes(moves: { seconds: number }[]) {
+  const minutes = moves.reduce((sum, m) => sum + m.seconds, 0) / 60;
+  return `${Number.isInteger(minutes) ? minutes : minutes.toFixed(1)} min`;
+}
 
 export type WarmupMove = {
   name: string;
@@ -16,8 +26,9 @@ export type WarmupMove = {
   kind: "stretch" | "movement";
   /** Where the move is explained: /stretches/<slug> or /movements/<slug>. */
   href: string;
-  /** One short line: how to do it in the 30 seconds. */
+  /** One short line: how to do it in the time it gets. */
   note: string;
+  seconds: number;
 };
 
 type Pick = { slug: string; name: string; note?: string; stretch?: boolean };
@@ -129,6 +140,7 @@ export function warmupFor(workout: { slug: string | null; name: string; group?: 
     kind: p.stretch ? "stretch" : "movement",
     href: `/${p.stretch ? "stretches" : "movements"}/${p.slug}`,
     note: p.note ?? (p.stretch ? "Slow and controlled." : "Easy pace."),
+    seconds: LONG_MOVES.has(p.slug) ? LONG_WARMUP_SECONDS : WARMUP_SECONDS,
   }));
   // Last: the workout's first movement, light and easy, so the first real rep isn't the first rep.
   const first = workout[0];
@@ -139,6 +151,7 @@ export function warmupFor(workout: { slug: string | null; name: string; group?: 
       kind: "movement",
       href: first.slug ? `/movements/${first.slug}` : "",
       note: hasGear && /\b(kb|kettlebell|db|dumbbell|barbell|band|banded|wall ball|sandbag|slam ball|med ball)\b/i.test(first.name) ? "Practice round: light weight, easy pace." : "Practice round: easy pace.",
+      seconds: WARMUP_SECONDS,
     });
   }
   return moves;

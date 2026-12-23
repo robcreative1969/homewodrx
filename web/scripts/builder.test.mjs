@@ -253,3 +253,65 @@ test("v=4: chosen gear always used; gear=… gives at least half; no box moves w
   }
   assert.deepEqual(bad.slice(0, 8), [], `${bad.length} problems`);
 });
+
+// v=5 (Dec 22 2026, after Rob's first Builder workout): a long gear list is what someone owns,
+// not a shopping list for one workout, and the reps on loaded and hard moves come down.
+const FULL_GYM = ["pullupbar", "kettlebell", "dumbbells", "barbell", "resistancebands", "jumprope", "box", "medicineball", "rings", "slamball", "running", "treadmill", "rower", "airbike"];
+test("v=5: a full gym gives 2-3 pieces of gear; four or fewer are all used; reps stay capped", () => {
+  const bad = [];
+  const eqOf = (m) => NEEDS_GEAR[m.slug] ?? m.equipment;
+  const seen = {};
+  let withBody = 0, n = 0;
+  for (const format of ["amrap", "emom", "fortime", "circuit", "tabata", "stations"]) {
+    for (const level of LEVELS) for (const minutes of [10, 20, 30, 45, 60]) for (const focus of ["full-body", "upper-body", "lower-body", "core", "cardio"]) {
+      for (let i = 1; i <= 12; i++) {
+        const seed = i * 104729 + minutes;
+        const opts = { equipment: ["bodyweight", ...FULL_GYM], focus: [focus], format, level, minutes, version: 5 };
+        const tag = `${format} ${level} ${minutes} ${focus} seed ${seed}`;
+        const w = generateWorkout(pool, opts, seed);
+        if (!w || w.rows.length < 2) { bad.push(`no workout: ${tag}`); continue; }
+        const ms = moves(w);
+        const gear = new Set(ms.map(eqOf).filter((e) => e !== "bodyweight"));
+        n++;
+        if (ms.some((m) => eqOf(m) === "bodyweight")) withBody++;
+        for (const g of gear) seen[g] = (seen[g] ?? 0) + 1;
+        if (gear.size > (minutes <= 20 ? 2 : 3)) bad.push(`${gear.size} pieces: ${tag}`);
+        if (JSON.stringify(w) !== JSON.stringify(generateWorkout(pool, opts, seed))) bad.push(`not repeatable: ${tag}`);
+        w.rows.forEach((r, k) => {
+          const total = r.reps.split("-").reduce((s, x) => s + (Number(x.replace(/ reps$/, "")) || 0), 0);
+          const hard = /pull-ups|chin-ups|dips|handstand|toes-to-bar/i.test(r.slug);
+          if (["amrap", "circuit", "emom"].includes(format) && hard && total > 10) bad.push(`${r.reps} ${r.slug}: ${tag}`);
+          if (format === "fortime" && hard && total > 27) bad.push(`${r.reps} ${r.slug}: ${tag}`);
+          if (format === "emom" && /calories/.test(r.slug) && total > 15) bad.push(`${r.reps} ${r.slug}: ${tag}`);
+          if (/shuttle|bear-crawl/.test(r.slug) && total > 10) bad.push(`${r.reps} ${r.slug}: ${tag}`);
+          if (/^(rowing|1-mile-run)$/.test(r.slug) && /2000m|1 mile/.test(r.reps)) bad.push(`${r.reps} ${r.slug}: ${tag}`);
+          if (["amrap", "circuit", "emom"].includes(format) && ["kettlebell", "dumbbells", "barbell"].includes(eqOf(ms[k])) && total > 15) bad.push(`${r.reps} ${r.slug}: ${tag}`);
+        });
+      }
+    }
+    for (const four of [["kettlebell"], ["dumbbells", "pullupbar"], ["pullupbar", "kettlebell", "dumbbells", "airbike"]]) for (let i = 1; i <= 25; i++) {
+      const ms = moves(generateWorkout(pool, { equipment: ["bodyweight", ...four], focus: ["full-body"], format, level: "advanced", minutes: 30, version: 5 }, i * 7919));
+      const gear = new Set(ms.map(eqOf));
+      const want = Math.min(four.length, ms.length);
+      if (four.filter((g) => gear.has(g)).length < want) bad.push(`${[...gear]} of ${four}: ${format} seed ${i * 7919}`);
+    }
+  }
+  console.log(`v5 full gym: ${n} workouts, bodyweight moves in ${Math.round((100 * withBody) / n)}%, gear`, seen);
+  assert.deepEqual(bad.slice(0, 10), [], `${bad.length} problems`);
+});
+
+test("older links (v=1 to 4) give the same workouts as before v=5", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "builder-v4-"));
+  try {
+    for (const f of ["generator", "emomPairs"]) fs.writeFileSync(path.join(dir, `${f}.ts`), execSync(`git show 57a4f79:web/src/lib/${f}.ts`, { cwd: new URL("..", import.meta.url).pathname, stdio: ["ignore", "pipe", "ignore"] }));
+  } catch {
+    return t.skip("git history isn't here");
+  }
+  const old = await import(path.join(dir, "generator.ts"));
+  let diffs = 0;
+  for (const { opts, seed } of cases) for (const version of [1, 2, 3, 4]) {
+    if (JSON.stringify(old.generateWorkout(pool, { ...opts, version }, seed)) !== JSON.stringify(generateWorkout(pool, { ...opts, version }, seed))) diffs++;
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert.equal(diffs, 0);
+});

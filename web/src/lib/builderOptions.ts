@@ -70,7 +70,7 @@ export function equipmentLabel(code: string) {
   return EQUIPMENT_LABELS[code] ?? code;
 }
 
-export type BuilderParams = GeneratorOptions & { seed: number | null; version: 1 | 2 | 3 | 4 };
+export type BuilderParams = GeneratorOptions & { seed: number | null; version: 1 | 2 | 3 | 4 | 5 };
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -101,7 +101,8 @@ export function parseBuilderParams(sp: Search): BuilderParams | null {
   // v=3 (Dec 9 2026): bigger EMOM sets. Everything else is the same as v=2.
   const v = first(sp.v);
   // v=4 (Dec 11 2026): every chosen piece of gear is used, and gear=… makes it the point.
-  const version = v === "4" ? 4 : v === "3" ? 3 : v === "2" ? 2 : 1;
+  // v=5 (Dec 22 2026): two or three pieces of gear from a long list, and lower reps.
+  const version = v === "5" ? 5 : v === "4" ? 4 : v === "3" ? 3 : v === "2" ? 2 : 1;
   // A gear collection's link: that gear is ticked too, so the chip shows it.
   const g = first(sp.gear);
   const gear = g && known.has(g) ? g : undefined;

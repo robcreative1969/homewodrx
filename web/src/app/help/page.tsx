@@ -89,7 +89,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "Is there a warm-up?",
-    a: "Yes. Every Daily 20 has a 5-minute warm-up matched to that day's workout: 10 moves, 30 seconds each, no gear. It ends with an easy round of the workout's first movement. Tap Warm up first and the timer runs it, then opens the Daily 20 and waits for you to tap Start. Other workouts have one too: in the WOD Builder, the workout library or your saved workouts, tap Warm up first on the timer's Start screen.",
+    a: "Yes. Every Daily 20 has a 5 to 7 minute warm-up matched to that day's workout: 10 moves, 30 seconds to a minute each, no gear. It ends with an easy round of the workout's first movement. Tap Warm up first and the timer runs it, then opens the Daily 20 and waits for you to tap Start. Other workouts have one too: in the WOD Builder, the workout library or your saved workouts, tap Warm up first on the timer's Start screen.",
   },
   {
     q: "What is The Daily 10?",
@@ -118,7 +118,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "How does the WOD Builder work?",
-    a: "Select your gear, then choose how long to train (10 to 60 minutes), one or more focus areas, a format and a level. Tap Build my workout. Change any choice and tap Build with these choices for a new one. With a free account, you can name and save a workout you like, log your result, and see your best when you do it again.",
+    a: "Select your gear, then choose how long to train (10 to 60 minutes), one or more focus areas, a format and a level. Tap Build my workout. If you select five or more pieces of gear, each workout uses two or three of them. Tap Try a different one for another workout with the same choices, or Edit to change them. With a free account, you can name and save a workout you like, log your result, and see your best when you do it again.",
   },
   {
     q: "How does workout mode work?",
