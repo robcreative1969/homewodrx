@@ -576,6 +576,39 @@ function withChosenGear(picked: Tagged[], from: Tagged[], format: Format, plan: 
   return out;
 }
 
+// ── Bench and squat rack (Rob, Dec 22 2026; v5 links only) ──────────────────
+// They hold no workout of their own: they open up moves done with the barbell, the dumbbells
+// or no other gear. So they never count toward "two or three pieces" for one workout.
+
+export const SUPPORT_GEAR = ["bench", "rack"];
+/** What a movement needs besides its own gear. */
+export const ALSO_NEEDS: Record<string, string[]> = {
+  "back-squat": ["rack"],
+  "bench-press": ["bench", "rack"],
+  "close-grip-bench-press": ["bench", "rack"],
+  "barbell-hip-thrust": ["bench"],
+  "db-bench-press": ["bench"],
+  "db-chest-fly": ["bench"],
+  "db-pullover": ["bench"],
+  "db-skull-crusher": ["bench"],
+  "bulgarian-split-squats": ["bench"],
+  "dragon-flag": ["bench"],
+  "reverse-hypers": ["bench"],
+};
+const STAY_SAFE = "Set the safety bars just below your chest, or have a spotter.";
+/** Library movements only the Builder uses, and only from v5 on: the Daily 20 never needs a bench. */
+export const BENCH_MOVES: Record<string, { reps: PoolMovement["reps"]; tip?: string }> = {
+  "bench-press": { reps: { beginner: 6, intermediate: 8, advanced: 10 }, tip: STAY_SAFE },
+  "close-grip-bench-press": { reps: { beginner: 6, intermediate: 8, advanced: 10 }, tip: `Hands shoulder-width, elbows tucked. ${STAY_SAFE}` },
+  "db-bench-press": { reps: { beginner: 8, intermediate: 10, advanced: 12 } },
+  "db-chest-fly": { reps: { beginner: 8, intermediate: 10, advanced: 12 } },
+  "db-pullover": { reps: { beginner: 8, intermediate: 10, advanced: 12 } },
+  "db-skull-crusher": { reps: { beginner: 8, intermediate: 10, advanced: 12 } },
+  "bulgarian-split-squats": { reps: { beginner: 8, intermediate: 12, advanced: 16 }, tip: "Back foot on the bench. Do half the reps on each leg." },
+};
+/** Slow, controlled work: fine in a circuit or an EMOM, not in a race. */
+const NOT_FOR_SPEED = new Set(["db-chest-fly", "db-pullover", "db-skull-crusher"]);
+
 // ── v5: gear for one workout, and saner reps (Rob, Dec 22 2026) ─────────────
 // "The builder actually chose too much for me and some of the movements and reps seemed a
 // little too much": with 14 pieces ticked, v4 used a different one for every movement.
@@ -589,7 +622,7 @@ const SAME_JOB = [["medicineball", "slamball"], ["rings", "trx"], ["running", "t
 
 /** Two or three of the ticked pieces for one workout. `usable` has the ones with a move that fits it. */
 function gearForToday(equipment: string[], usable: Set<string>, focus: Focus[], minutes: number, focusGear: string | undefined, rng: () => number) {
-  const owned = [...new Set(equipment.map((e) => (e === "dumbbell" ? "dumbbells" : e)))].filter((e) => e !== "bodyweight");
+  const owned = [...new Set(equipment.map((e) => (e === "dumbbell" ? "dumbbells" : e)))].filter((e) => e !== "bodyweight" && !SUPPORT_GEAR.includes(e));
   if (owned.length <= USE_ALL_GEAR) return equipment;
   const count = minutes <= 20 ? 2 : 3;
   const picked: string[] = focusGear && usable.has(focusGear) ? [focusGear] : [];
@@ -606,6 +639,30 @@ function gearForToday(equipment: string[], usable: Set<string>, focus: Focus[], 
   while (picked.length < count && open(false).length) add(open(false));
   while (conditioning && picked.length < count && open(true).length) add(open(true));
   return picked.length ? ["bodyweight", ...picked] : equipment;
+}
+
+/** How often a workout that could use the ticked bench or rack is made to. Left alone they
+ *  came up in under a quarter of barbell workouts, which made ticking them feel pointless. */
+const USE_SUPPORT = 0.6;
+
+/** Swaps in one bench or rack move for a move of the same kind, if none was picked. */
+function withSupportGear(picked: Tagged[], from: Tagged[], plan: FocusPlan, keepGear: boolean, rng: () => number) {
+  if (picked.some((m) => ALSO_NEEDS[m.slug]) || rng() >= USE_SUPPORT) return picked;
+  const family = (m: Tagged) => m.move?.family ?? m.slug;
+  const swaps: { at: number; add: Tagged }[] = [];
+  for (const add of from) {
+    if (!ALSO_NEEDS[add.slug] || unusual(add)) continue;
+    picked.forEach((gone, at) => {
+      const rest = picked.filter((_, i) => i !== at);
+      if (groupIn(gone, plan) !== groupIn(add, plan) || rest.some((m) => family(m) === family(add))) return;
+      // With a short gear list every piece is used, so don't take out the only move of one.
+      if (keepGear && gone.eq !== "bodyweight" && gone.eq !== add.eq && !rest.some((m) => m.eq === gone.eq)) return;
+      swaps.push({ at, add });
+    });
+  }
+  if (!swaps.length) return picked;
+  const { at, add } = pickRandom(swaps, rng);
+  return picked.map((m, i) => (i === at ? add : m));
 }
 
 /** Pull-ups, dips, handstand work and the like, plus a few the EMOM list doesn't cover. */
@@ -653,6 +710,8 @@ const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: 
  */
 export function generateWorkout(movements: PoolMovement[], asked: GeneratorOptions, seed: number, variety?: Variety): GeneratedWorkout | null {
   let opts = asked;
+  // Only v5 Builder links know the bench and rack moves; in any other list they'd shift the picks.
+  if (variety || (opts.version ?? 1) < 5) movements = movements.filter((m) => !BENCH_MOVES[m.slug]);
   const rng = seededRng(seed);
   // Its own random numbers, so squat pairs leave the rest of each day's picks alone.
   // (The seed is scrambled first: dates a week apart have close seeds.)
@@ -665,7 +724,7 @@ export function generateWorkout(movements: PoolMovement[], asked: GeneratorOptio
   const byPattern = !!variety || (opts.version ?? 1) >= 2;
   // Builder links from v=4 on: chosen gear always used, box moves need the box, `gear` focus.
   const gearRules = !variety && (opts.version ?? 1) >= 4;
-  const library = gearRules ? movements.map((m) => (NEEDS_GEAR[m.slug] ? { ...m, equipment: NEEDS_GEAR[m.slug] } : m)) : movements;
+  let library = gearRules ? movements.map((m) => (NEEDS_GEAR[m.slug] ? { ...m, equipment: NEEDS_GEAR[m.slug] } : m)) : movements;
   const focusGear = gearRules && opts.gear ? (opts.gear === "dumbbell" ? "dumbbells" : opts.gear) : undefined;
   const v5 = !variety && (opts.version ?? 1) >= 5;
   const formats: Format[] = opts.format === "any" ? ["amrap", "emom", "fortime", "circuit"] : [opts.format];
@@ -678,6 +737,8 @@ export function generateWorkout(movements: PoolMovement[], asked: GeneratorOptio
     ((format !== "tabata" && format !== "stations") || (m.tabata && !isDistance(m))) &&
     (format !== "emom" || emomSafe(m, opts.level));
   if (v5) {
+    const have = new Set(opts.equipment);
+    library = library.filter((m) => (ALSO_NEEDS[m.slug] ?? []).every((g) => have.has(g)) && !(NOT_FOR_SPEED.has(m.slug) && format !== "circuit" && format !== "emom"));
     const all = buildPool(library, opts.equipment, opts.level, ["full-body"]);
     const legs = focus.some((f) => f === "lower-body" || f === "legs-glutes");
     const usable = [...focusPool(all, focus), ...(legs ? all.filter((m) => LEG_SPRINTS.has(m.slug)) : [])].filter((m) => fitsFormat(m) && dailyFits(m, format));
@@ -685,6 +746,11 @@ export function generateWorkout(movements: PoolMovement[], asked: GeneratorOptio
     const equipment = gearForToday(opts.equipment, new Set(usable.map((m) => m.eq)), focus, minutes, focusGear, gearSeed);
     const enough = focusPool(buildPool(library, equipment, opts.level, ["full-body"]), focus).filter((m) => fitsFormat(m) && dailyFits(m, format)).length >= 5;
     if (enough) opts = { ...opts, equipment };
+    // From a long list, one workout sets up at the bench or at the rack, not both.
+    if (enough && equipment !== asked.equipment && have.has("bench") && have.has("rack")) {
+      const atBench = gearSeed() < 0.5;
+      library = library.filter((m) => !ALSO_NEEDS[m.slug] || ALSO_NEEDS[m.slug].includes("bench") === atBench);
+    }
   }
   const basePool = byPattern
     ? focusPool(buildPool(library, opts.equipment, opts.level, ["full-body"]), focus)
@@ -728,10 +794,13 @@ export function generateWorkout(movements: PoolMovement[], asked: GeneratorOptio
   };
   // Its own random numbers, so the picks before it match v3's.
   const chosenGearRng = seededRng(Math.imul(seed ^ 0x1b873593, 0xcc9e2d51) >>> 0);
+  const supportRng = seededRng(Math.imul(seed ^ 0x6a09e667, 0xbb67ae85) >>> 0);
   const balancedPick = (from: Tagged[], count: number, r: () => number) => {
     if (!balance) return oldBalancedPick(from, count, r);
     const picked = withCardioGear(variedPick(from, count, r, focus, balance, pairRng, spice), from);
-    return gearRules ? withChosenGear(picked, from, format, planFor(focus), focusGear, chosenGearRng) : picked;
+    if (!gearRules) return picked;
+    const geared = withChosenGear(picked, from, format, planFor(focus), focusGear, chosenGearRng);
+    return v5 ? withSupportGear(geared, from, planFor(focus), opts.equipment === asked.equipment || !!focusGear, supportRng) : geared;
   };
   // Runs and rows sized to the workout (Rob, Dec 2 2026): no mile inside a 20-minute AMRAP.
   // v2 and the Daily 20 only; older links keep their workouts. Falls back if it leaves too few.
@@ -746,7 +815,7 @@ export function generateWorkout(movements: PoolMovement[], asked: GeneratorOptio
   const shown = (m: Tagged, reps: string) => (byPattern && m.timed && /^\d+$/.test(reps) ? `${reps}s` : reps);
   const row = (m: Tagged, reps: string): GeneratedRow => ({ movement: m.name, slug: m.slug, reps: shown(m, reps), tip: m.tip });
   const setReps = (m: Tagged) => (v5 ? capReps(m, opts.level, repsFor(m, opts.level, rng)) : repsFor(m, opts.level, rng));
-  const usedEquipment = (picked: Tagged[]) => [...new Set(picked.map((m) => m.eq).filter((e) => e !== "bodyweight"))];
+  const usedEquipment = (picked: Tagged[]) => [...new Set(picked.flatMap((m) => [m.eq, ...(v5 ? ALSO_NEEDS[m.slug] ?? [] : [])]).filter((e) => e !== "bodyweight"))];
 
   if (format === "emom") {
     // Builder links from v=3 on: bigger sets, so a minute isn't mostly rest (Rob, Dec 9 2026).

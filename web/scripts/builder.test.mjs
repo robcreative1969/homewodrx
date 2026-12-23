@@ -22,7 +22,7 @@ register(
       return next(s, c);
     }`),
 );
-const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe, NOT_IN_V1, NEEDS_GEAR } = await import("../src/lib/generator.ts");
+const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe, NOT_IN_V1, NEEDS_GEAR, BENCH_MOVES, ALSO_NEEDS, SUPPORT_GEAR } = await import("../src/lib/generator.ts");
 const { GROUP_OF, patternOf } = await import("../src/lib/movementPatterns.ts");
 
 const env = { ...process.env };
@@ -53,16 +53,21 @@ if (process.env.SIM_NEW) {
     rows.splice(at < 0 ? rows.length : at, 0, m);
   }
 }
-const pool = rows.map((m) => {
+const toPool = (m) => {
+  const bench = BENCH_MOVES[m.slug];
   const { pattern, family, tier } = patternOf(m.slug, m.movement_pattern);
   return {
-    name: m.name, slug: m.slug, tip: m.wod_tip ?? "", equipment: m.equipment_category || "bodyweight", tags: m.tags ?? [],
+    name: m.name, slug: m.slug, tip: bench?.tip ?? m.wod_tip ?? "", equipment: m.equipment_category || "bodyweight", tags: m.tags ?? [],
     pattern: m.movement_pattern ?? null, tabata: !!m.tabata_suitable, timed: !!m.timed,
-    reps: { beginner: m.beginner_reps, intermediate: m.intermediate_reps, advanced: m.advanced_reps },
+    reps: bench?.reps ?? { beginner: m.beginner_reps, intermediate: m.intermediate_reps, advanced: m.advanced_reps },
     move: { pattern, group: GROUP_OF[pattern], family, tier },
   };
-});
-const bySlug = new Map(pool.map((m) => [m.slug, m]));
+};
+const pool = rows.map(toPool);
+// What the Builder page loads: the same list plus the bench and rack moves.
+const benchRows = await get(`movements?select=name,slug,equipment_category,tags,movement_pattern,tabata_suitable,timed,wod_tip,beginner_reps,intermediate_reps,advanced_reps&or=(daily_wod_eligible.eq.true,slug.in.(${Object.keys(BENCH_MOVES).join(",")}))&order=name`);
+const builderPool = benchRows.map(toPool);
+const bySlug = new Map(builderPool.map((m) => [m.slug, m]));
 
 // A spread of settings people pick, drawn from a fixed seed so every run checks the same ones.
 const GEAR = ["pullupbar", "kettlebell", "dumbbells", "barbell", "jumprope", "resistancebands", "box", "rower", "airbike", "medicineball", "slamball", "rings"];
@@ -268,7 +273,7 @@ test("v=5: a full gym gives 2-3 pieces of gear; four or fewer are all used; reps
         const seed = i * 104729 + minutes;
         const opts = { equipment: ["bodyweight", ...FULL_GYM], focus: [focus], format, level, minutes, version: 5 };
         const tag = `${format} ${level} ${minutes} ${focus} seed ${seed}`;
-        const w = generateWorkout(pool, opts, seed);
+        const w = generateWorkout(builderPool, opts, seed);
         if (!w || w.rows.length < 2) { bad.push(`no workout: ${tag}`); continue; }
         const ms = moves(w);
         const gear = new Set(ms.map(eqOf).filter((e) => e !== "bodyweight"));
@@ -276,7 +281,7 @@ test("v=5: a full gym gives 2-3 pieces of gear; four or fewer are all used; reps
         if (ms.some((m) => eqOf(m) === "bodyweight")) withBody++;
         for (const g of gear) seen[g] = (seen[g] ?? 0) + 1;
         if (gear.size > (minutes <= 20 ? 2 : 3)) bad.push(`${gear.size} pieces: ${tag}`);
-        if (JSON.stringify(w) !== JSON.stringify(generateWorkout(pool, opts, seed))) bad.push(`not repeatable: ${tag}`);
+        if (JSON.stringify(w) !== JSON.stringify(generateWorkout(builderPool, opts, seed))) bad.push(`not repeatable: ${tag}`);
         w.rows.forEach((r, k) => {
           const total = r.reps.split("-").reduce((s, x) => s + (Number(x.replace(/ reps$/, "")) || 0), 0);
           const hard = /pull-ups|chin-ups|dips|handstand|toes-to-bar/i.test(r.slug);
@@ -290,7 +295,7 @@ test("v=5: a full gym gives 2-3 pieces of gear; four or fewer are all used; reps
       }
     }
     for (const four of [["kettlebell"], ["dumbbells", "pullupbar"], ["pullupbar", "kettlebell", "dumbbells", "airbike"]]) for (let i = 1; i <= 25; i++) {
-      const ms = moves(generateWorkout(pool, { equipment: ["bodyweight", ...four], focus: ["full-body"], format, level: "advanced", minutes: 30, version: 5 }, i * 7919));
+      const ms = moves(generateWorkout(builderPool, { equipment: ["bodyweight", ...four], focus: ["full-body"], format, level: "advanced", minutes: 30, version: 5 }, i * 7919));
       const gear = new Set(ms.map(eqOf));
       const want = Math.min(four.length, ms.length);
       if (four.filter((g) => gear.has(g)).length < want) bad.push(`${[...gear]} of ${four}: ${format} seed ${i * 7919}`);
@@ -314,4 +319,39 @@ test("older links (v=1 to 4) give the same workouts as before v=5", async (t) =>
   }
   fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(diffs, 0);
+});
+
+test("bench and squat rack: their moves only with the gear ticked, listed, and never in older links", () => {
+  assert.equal(builderPool.length, pool.length + Object.keys(BENCH_MOVES).length);
+  const bad = [];
+  const stats = {};
+  const lists = {
+    gym: [...FULL_GYM, "bench", "rack"], noRack: [...FULL_GYM, "bench"], neither: FULL_GYM,
+    "barbell+bench+rack": ["barbell", "bench", "rack"], "dumbbells+bench": ["dumbbells", "bench"], bench: ["bench"], rack: ["rack"],
+  };
+  for (const [name, gear] of Object.entries(lists)) {
+    const s = (stats[name] = { n: 0, bench: 0, rack: 0 });
+    for (const format of ["amrap", "emom", "fortime", "circuit", "tabata", "stations"]) for (const level of LEVELS) for (const minutes of [10, 20, 45]) for (const focus of ["full-body", "upper-body", "lower-body"]) for (let i = 1; i <= 8; i++) {
+      const seed = i * 104729 + minutes;
+      const opts = { equipment: ["bodyweight", ...gear], focus: [focus], format, level, minutes, version: 5 };
+      const tag = `${name} ${format} ${level} ${minutes} ${focus} seed ${seed}`;
+      const w = generateWorkout(builderPool, opts, seed);
+      if (!w) { bad.push(`no workout: ${tag}`); continue; }
+      s.n++;
+      const ms = moves(w);
+      for (const m of ms) for (const g of ALSO_NEEDS[m.slug] ?? []) {
+        if (!gear.includes(g)) bad.push(`${m.slug} without ${g}: ${tag}`);
+        if (!w.equipment.includes(g)) bad.push(`${g} not listed: ${tag}`);
+      }
+      for (const g of SUPPORT_GEAR) if (w.equipment.includes(g)) s[g]++;
+      if (gear.length > 6 && w.equipment.filter((e) => !SUPPORT_GEAR.includes(e)).length > (minutes <= 20 ? 2 : 3)) bad.push(`too much gear ${w.equipment}: ${tag}`);
+      if (/fly|pullover|skull/.test(ms.map((m) => m.slug)) && !["circuit", "emom"].includes(format)) bad.push(`slow move in ${tag}`);
+      if (process.env.VERBOSE && i === 1 && minutes === 20 && focus !== "lower-body" && ms.some((m) => ALSO_NEEDS[m.slug])) console.log(tag, "|", w.rows.map((r) => `${r.reps} ${r.slug}`).join(", "));
+    }
+  }
+  for (const { opts, seed } of cases) for (const version of [1, 2, 3, 4]) {
+    if (JSON.stringify(generateWorkout(pool, { ...opts, version }, seed)) !== JSON.stringify(generateWorkout(builderPool, { ...opts, version }, seed))) bad.push(`v${version} changed: seed ${seed}`);
+  }
+  console.log("bench and rack use", stats);
+  assert.deepEqual(bad.slice(0, 10), [], `${bad.length} problems`);
 });

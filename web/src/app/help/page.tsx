@@ -126,7 +126,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "How does the Stretch Builder work?",
-    a: "Pick the areas to stretch, the length of the routine, the stretch types and your level. It builds a routine with a follow-along timer.",
+    a: "Pick the areas to stretch, the length of the routine, the stretch types and your level. Tap Build my routine, then Start follow-along to be timed through it. Tap Try a different one for another routine with the same choices, or Edit to change them.",
   },
   {
     q: "How do I find a workout or movement?",

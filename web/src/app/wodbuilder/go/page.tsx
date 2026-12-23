@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { WorkoutMode } from "@/components/WorkoutMode";
 import { builderQuery, parseBuilderParams } from "@/lib/builderOptions";
 import { generateWorkout } from "@/lib/generator";
-import { loadMovementPool } from "@/lib/movementPool";
+import { loadBuilderPool } from "@/lib/movementPool";
 import { sessionFromGenerated } from "@/lib/sessions";
 import { withDemoVideos } from "@/lib/demoVideos";
 import { warmupSessionFor } from "@/lib/warmupSession";
@@ -17,7 +17,7 @@ export default async function BuilderGoPage({ searchParams }: PageProps<"/wodbui
   const asked = await searchParams;
   const params = parseBuilderParams(asked);
   if (!params?.seed) notFound();
-  const workout = generateWorkout(await loadMovementPool(), params, params.seed);
+  const workout = generateWorkout(await loadBuilderPool(), params, params.seed);
   if (!workout) notFound();
   const query = builderQuery(params);
   const session = sessionFromGenerated(workout, `/wodbuilder?${query}`, query);
