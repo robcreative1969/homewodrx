@@ -19,6 +19,8 @@ export type SessionRow = {
   videoId?: string;
   /** EMOM: rows with the same number are done together in one minute (see emomGroups). */
   minute?: number;
+  /** Stations: this row's own length in seconds (warm-ups), when it isn't stationSeconds. */
+  seconds?: number;
 };
 
 export type Session = {

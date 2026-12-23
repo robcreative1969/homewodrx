@@ -1,5 +1,6 @@
 "use client";
 
+import { stationAt, stationBeep, stationTimes } from "@/lib/stationTimes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { playBeep } from "@/lib/beep";
@@ -62,8 +63,9 @@ export function WorkoutMode({ session }: { session: Session }) {
   const stationRounds = Math.max(1, session.rounds ?? 1);
   // Rest between stations (the First Workout: 40 on, 20 off). None after a round's last station.
   const stationGap = mode === "stations" ? session.stationGap ?? 0 : 0;
-  const stationSlot = stationSecs + stationGap;
-  const stationRound = rows.length * stationSlot - stationGap;
+  // Each station's length and when it starts in the round. Warm-ups give some moves longer.
+  const times = stationTimes(rows, stationSecs, stationGap);
+  const stationRound = times.round;
   const capSeconds =
     mode === "tabata"
       ? rows.length * TABATA_ROUNDS * (TABATA_WORK + TABATA_REST)
@@ -185,8 +187,7 @@ export function WorkoutMode({ session }: { session: Session }) {
         // A beep at every change: next station, rest, next round.
         const cycle = stationRound + stationRest;
         const within = second % cycle;
-        const inSlot = within % stationSlot;
-        if (within === 0 || (within < stationRound && (inSlot === 0 || (stationGap > 0 && inSlot === stationSecs))) || within === stationRound) beep(1320, 300);
+        if (stationBeep(times, stationGap, within)) beep(1320, 300);
       }
       if (mode === "tabata") {
         const phase = second % (TABATA_WORK + TABATA_REST);
@@ -263,7 +264,7 @@ export function WorkoutMode({ session }: { session: Session }) {
     lastBeep.current = Math.floor(seconds);
     beep(1320, 200);
   }
-  const warmIndex = Math.min(rows.length - 1, Math.floor(elapsed / stationSecs));
+  const warmIndex = stationAt(times, elapsed);
 
   /** True when a step is allowed now; starts the guard against repeat taps. */
   function takeStep() {
@@ -278,7 +279,7 @@ export function WorkoutMode({ session }: { session: Session }) {
     if (warmSteps) {
       if ((status !== "running" && status !== "paused") || !takeStep()) return;
       if (warmIndex >= rows.length - 1) return finish();
-      return jumpTo((warmIndex + 1) * stationSecs);
+      return jumpTo(times.starts[warmIndex + 1]);
     }
     if (status !== "running" || !manualSteps || !takeStep()) return;
     // Resting: Next ends the rest early.
@@ -327,8 +328,8 @@ export function WorkoutMode({ session }: { session: Session }) {
     if (warmSteps) {
       if ((status !== "running" && status !== "paused") || !takeStep()) return;
       // Like a music player: a few seconds in, Back starts this one over; right at the start, the one before.
-      const into = elapsed - warmIndex * stationSecs;
-      return jumpTo((into > 3 || warmIndex === 0 ? warmIndex : warmIndex - 1) * stationSecs);
+      const into = elapsed - times.starts[warmIndex];
+      return jumpTo(times.starts[into > 3 || warmIndex === 0 ? warmIndex : warmIndex - 1]);
     }
     if ((status !== "running" && status !== "paused") || !manualSteps || atFirstStep || !takeStep()) return;
     setRestEnds(null);
@@ -427,20 +428,21 @@ export function WorkoutMode({ session }: { session: Session }) {
     const cycle = stationRound + stationRest;
     const roundIdx = Math.min(stationRounds - 1, Math.floor(elapsed / cycle));
     const within = elapsed - roundIdx * cycle;
-    const st = Math.min(rows.length - 1, Math.floor(within / stationSlot));
-    if (within < stationRound && within - st * stationSlot >= stationSecs) {
+    const st = stationAt(times, within);
+    const into = within - times.starts[st];
+    if (within < stationRound && into >= times.lengths[st]) {
       // The short rest between two stations: what's next, counting down.
       current = undefined;
       upNext = rows[st + 1];
       clockLabel = `Rest · ${st + 2} of ${rows.length} next`;
-      clockValue = clock(stationSlot - (within - st * stationSlot));
+      clockValue = clock(times.lengths[st] + stationGap - into);
       phaseNote = "Rest";
     } else if (within < stationRound) {
       current = rows[st];
       upNext = rows[st + 1] ?? (roundIdx < stationRounds - 1 ? rows[0] : undefined);
       // One station is a plain interval timer (/timer/interval): talk about work, not stations.
       clockLabel = warmup ? `Warm-up · ${st + 1} of ${rows.length}` : rows.length === 1 ? `Work · round ${roundIdx + 1} of ${stationRounds}` : `Station ${st + 1} of ${rows.length} · round ${roundIdx + 1} of ${stationRounds}`;
-      clockValue = clock(stationSecs - (within - st * stationSlot));
+      clockValue = clock(times.lengths[st] - into);
       if (rows[st + 1] && stationGap) phaseNote = `Then rest ${clock(stationGap)}`;
       else if (!rows[st + 1]) phaseNote = warmup ? "Then the workout" : roundIdx < stationRounds - 1 ? (stationRest ? `Then rest ${clock(stationRest)}` : null) : rows.length === 1 ? "Last round" : "Last station";
     } else {
@@ -689,7 +691,7 @@ export function WorkoutMode({ session }: { session: Session }) {
                   {mode === "tabata" && "20 seconds of work, 10 seconds of rest, 8 rounds per movement."}
                   {mode === "stations" && rows.length === 1 &&
                     `${stationSecs} seconds of work${stationRest && stationRounds > 1 ? `, ${stationRest} seconds of rest` : ""}, ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. A beep marks every change.`}
-                  {warmup && `${rows.length} moves, ${stationSecs} seconds each, back to back. The screen moves on by itself. When it ends, the workout timer opens and waits for you.`}
+                  {warmup && `${rows.length} moves, ${stationSecs} seconds each${times.lengths.some((s) => s > stationSecs) ? " (a minute for the longer ones)" : ""}, back to back. The screen moves on by itself. When it ends, the workout timer opens and waits for you.`}
                   {mode === "stations" && rows.length > 1 && !warmup && stationGap > 0 &&
                     `${stationSecs} seconds of work, ${stationGap} seconds of rest, then the next move. ${stationRounds} ${stationRounds === 1 ? "round" : "rounds"}. Go at your own pace; the screen moves on by itself.`}
                   {mode === "stations" && rows.length > 1 && !warmup && !stationGap &&

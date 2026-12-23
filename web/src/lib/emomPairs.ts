@@ -13,7 +13,7 @@ export const EMOM_PAIRS_START = "2026-12-10";
  * Hard bodyweight pushes and pulls. Ten sets of these in 20 minutes adds up fast (Rob, Dec 18:
  * 9 dips every other minute was 90 dips; he kept up for 6 minutes). Capped below.
  */
-const HARD_BODYWEIGHT = /\bdips?\b|pull-?ups?|chin-?ups?|negative|pike|handstand|hspu|hindu|archer|muscle-?ups?|pseudo planche|diamond/i;
+export const HARD_BODYWEIGHT = /\bdips?\b|pull-?ups?|chin-?ups?|negative|pike|handstand|hspu|hindu|archer|muscle-?ups?|pseudo planche|diamond/i;
 /** Most reps a set of a hard bodyweight move: shared minute (10 sets) / one move a minute (5 sets). */
 export const HARD_PAIRED_MAX = 5;
 export const HARD_BIG_MAX = 8;
