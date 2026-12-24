@@ -53,6 +53,8 @@ export const EQUIPMENT_GROUPS: { key: string; label: string; codes: string[] }[]
   { key: "machines", label: "Machines", codes: ["machine", "rower", "airbike", "skierg", "ghd"] },
   // Sandbag got its own filter when the sandbag movements were added (Rob, Dec 3 2026).
   { key: "sandbag", label: "Sandbag", codes: ["sandbag"] },
+  // Mace and steel club moves work with either tool (Rob, Dec 24 2026).
+  { key: "mace", label: "Mace / Steel Club", codes: ["mace"] },
   { key: "sled-ropes", label: "Sled & Battle Ropes", codes: ["sled", "battleropes"] },
 ];
 

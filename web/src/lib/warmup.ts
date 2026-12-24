@@ -150,7 +150,7 @@ export function warmupFor(workout: { slug: string | null; name: string; group?: 
       slug: first.slug,
       kind: "movement",
       href: first.slug ? `/movements/${first.slug}` : "",
-      note: hasGear && /\b(kb|kettlebell|db|dumbbell|barbell|band|banded|wall ball|sandbag|slam ball|med ball)\b/i.test(first.name) ? "Practice round: light weight, easy pace." : "Practice round: easy pace.",
+      note: hasGear && /\b(kb|kettlebell|db|dumbbell|barbell|band|banded|wall ball|sandbag|mace|slam ball|med ball)\b/i.test(first.name) ? "Practice round: light weight, easy pace." : "Practice round: easy pace.",
       seconds: WARMUP_SECONDS,
     });
   }

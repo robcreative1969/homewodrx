@@ -110,7 +110,7 @@ export async function DailyView({ date }: { date: string }) {
                   ) : (
                     <span className="text-lg font-bold">{r.movement}</span>
                   )}
-                  {r.reps && !r.movement.toLowerCase().includes(r.reps.toLowerCase()) ? (
+                  {r.reps && !` ${r.movement} `.toLowerCase().includes(` ${r.reps} `.toLowerCase()) ? (
                     <span className="shrink-0 font-mono text-sm text-ink-2">{r.reps}</span>
                   ) : null}
                 </span>
