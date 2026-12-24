@@ -606,6 +606,30 @@ export const BENCH_MOVES: Record<string, { reps: PoolMovement["reps"]; tip?: str
   "db-skull-crusher": { reps: { beginner: 8, intermediate: 10, advanced: 12 } },
   "bulgarian-split-squats": { reps: { beginner: 8, intermediate: 12, advanced: 16 }, tip: "Back foot on the bench. Do half the reps on each leg." },
 };
+/** The sandbag moves, for the Builder's Sandbag choice (Rob, Dec 24 2026). The Daily 20 keeps only the carry. */
+export const SANDBAG_MOVES: typeof BENCH_MOVES = {
+  "over-the-shoulder-sandbag-cleans": { reps: { beginner: 4, intermediate: 6, advanced: 8 }, tip: "Lift it to your lap, drive your hips, send it over. Switch shoulders each rep." },
+  "sandbag-bear-hug-squat": { reps: { beginner: 8, intermediate: 10, advanced: 12 } },
+  "sandbag-bent-over-row": { reps: { beginner: 8, intermediate: 10, advanced: 12 } },
+  "sandbag-clean": { reps: { beginner: 6, intermediate: 8, advanced: 10 } },
+  "sandbag-clean-to-press": { reps: { beginner: 5, intermediate: 8, advanced: 10 } },
+  "sandbag-front-load-reverse-lunge": { reps: { beginner: 8, intermediate: 10, advanced: 12 }, tip: "Bag high, step back, stand tall. Switch legs each rep." },
+  "sandbag-front-squat": { reps: { beginner: 8, intermediate: 10, advanced: 12 } },
+  "sandbag-get-up": { reps: { beginner: 2, intermediate: 4, advanced: 6 }, tip: "Do half the reps with the bag on each shoulder." },
+  "sandbag-plank-pull-through": { reps: { beginner: 8, intermediate: 10, advanced: 14 }, tip: "Hips still, drag it across. Switch arms each rep." },
+  "sandbag-rotational-chop": { reps: { beginner: 8, intermediate: 12, advanced: 14 }, tip: "High to low, hips turn. Do half the reps on each side." },
+  "sandbag-rotational-lunge": { reps: { beginner: 8, intermediate: 10, advanced: 12 }, tip: "Step back, turn to the front knee. Switch legs each rep." },
+  "sandbag-shouldering": { reps: { beginner: 4, intermediate: 6, advanced: 8 }, tip: "Lap it, drive the hips, shoulder it. Switch shoulders each rep." },
+  "sandbag-shouldering-squat": { reps: { beginner: 8, intermediate: 10, advanced: 12 }, tip: "Stay level. Do half the reps with the bag on each shoulder." },
+  "sandbag-shoveling": { reps: { beginner: 8, intermediate: 12, advanced: 14 }, tip: "Scoop, drive, turn. Do half the reps on each side." },
+  "sandbag-side-to-side-deadlift": { reps: { beginner: 8, intermediate: 12, advanced: 14 } },
+  "sandbag-snatch": { reps: { beginner: 4, intermediate: 6, advanced: 8 } },
+  "sandbag-thruster": { reps: { beginner: 6, intermediate: 8, advanced: 10 } },
+  // Counted in 20m trips, like the other carries.
+  "sandbag-zercher-carry": { reps: { beginner: [3, 4], intermediate: [4, 5], advanced: [5, 6] }, tip: "Bag in the elbows, stand tall (sets of 20m)" },
+};
+/** Every library movement that only v5 Builder links use. */
+export const BUILDER_MOVES = { ...BENCH_MOVES, ...SANDBAG_MOVES };
 /** Slow, controlled work: fine in a circuit or an EMOM, not in a race. */
 const NOT_FOR_SPEED = new Set(["db-chest-fly", "db-pullover", "db-skull-crusher"]);
 
@@ -667,7 +691,7 @@ function withSupportGear(picked: Tagged[], from: Tagged[], plan: FocusPlan, keep
 
 /** Pull-ups, dips, handstand work and the like, plus a few the EMOM list doesn't cover. */
 const isHard = (m: Tagged) => HARD_BODYWEIGHT.test(m.name) || /nordic|toes-to-bar|dragon-flag|skin-the-cat|wall-walk/.test(m.slug);
-const WEIGHTS = new Set(["kettlebell", "dumbbells", "medicineball", "slamball", "mace"]);
+const WEIGHTS = new Set(["kettlebell", "dumbbells", "medicineball", "slamball", "mace", "sandbag"]);
 
 /** Most reps in one set: [beginner, intermediate, advanced]. Jump rope isn't capped. */
 function mostReps(m: Tagged, level: Level): number {
@@ -710,8 +734,8 @@ const LADDERS: Record<Level, number[]> = { beginner: [15, 12, 9], intermediate: 
  */
 export function generateWorkout(movements: PoolMovement[], asked: GeneratorOptions, seed: number, variety?: Variety): GeneratedWorkout | null {
   let opts = asked;
-  // Only v5 Builder links know the bench and rack moves; in any other list they'd shift the picks.
-  if (variety || (opts.version ?? 1) < 5) movements = movements.filter((m) => !BENCH_MOVES[m.slug]);
+  // Only v5 Builder links know the bench, rack and sandbag moves; in any other list they'd shift the picks.
+  if (variety || (opts.version ?? 1) < 5) movements = movements.filter((m) => !BUILDER_MOVES[m.slug]);
   const rng = seededRng(seed);
   // Its own random numbers, so squat pairs leave the rest of each day's picks alone.
   // (The seed is scrambled first: dates a week apart have close seeds.)

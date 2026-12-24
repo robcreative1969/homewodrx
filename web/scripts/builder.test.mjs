@@ -22,7 +22,7 @@ register(
       return next(s, c);
     }`),
 );
-const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe, NOT_IN_V1, NEEDS_GEAR, BENCH_MOVES, ALSO_NEEDS, SUPPORT_GEAR } = await import("../src/lib/generator.ts");
+const { generateWorkout, buildPool, focusPool, squatPairOk, seededRng, emomSafe, NOT_IN_V1, NEEDS_GEAR, BUILDER_MOVES, SANDBAG_MOVES, ALSO_NEEDS, SUPPORT_GEAR } = await import("../src/lib/generator.ts");
 const { GROUP_OF, patternOf } = await import("../src/lib/movementPatterns.ts");
 
 const env = { ...process.env };
@@ -54,7 +54,7 @@ if (process.env.SIM_NEW) {
   }
 }
 const toPool = (m) => {
-  const bench = BENCH_MOVES[m.slug];
+  const bench = BUILDER_MOVES[m.slug];
   const { pattern, family, tier } = patternOf(m.slug, m.movement_pattern);
   return {
     name: m.name, slug: m.slug, tip: bench?.tip ?? m.wod_tip ?? "", equipment: m.equipment_category || "bodyweight", tags: m.tags ?? [],
@@ -64,8 +64,8 @@ const toPool = (m) => {
   };
 };
 const pool = rows.map(toPool);
-// What the Builder page loads: the same list plus the bench and rack moves.
-const benchRows = await get(`movements?select=name,slug,equipment_category,tags,movement_pattern,tabata_suitable,timed,wod_tip,beginner_reps,intermediate_reps,advanced_reps&or=(daily_wod_eligible.eq.true,slug.in.(${Object.keys(BENCH_MOVES).join(",")}))&order=name`);
+// What the Builder page loads: the same list plus the bench, rack and sandbag moves.
+const benchRows = await get(`movements?select=name,slug,equipment_category,tags,movement_pattern,tabata_suitable,timed,wod_tip,beginner_reps,intermediate_reps,advanced_reps&or=(daily_wod_eligible.eq.true,slug.in.(${Object.keys(BUILDER_MOVES).join(",")}))&order=name`);
 const builderPool = benchRows.map(toPool);
 const bySlug = new Map(builderPool.map((m) => [m.slug, m]));
 
@@ -322,7 +322,7 @@ test("older links (v=1 to 4) give the same workouts as before v=5", async (t) =>
 });
 
 test("bench and squat rack: their moves only with the gear ticked, listed, and never in older links", () => {
-  assert.equal(builderPool.length, pool.length + Object.keys(BENCH_MOVES).length);
+  assert.equal(builderPool.length, pool.length + Object.keys(BUILDER_MOVES).length);
   const bad = [];
   const stats = {};
   const lists = {
@@ -354,4 +354,33 @@ test("bench and squat rack: their moves only with the gear ticked, listed, and n
   }
   console.log("bench and rack use", stats);
   assert.deepEqual(bad.slice(0, 10), [], `${bad.length} problems`);
+});
+
+test("sandbag: its moves only with Sandbag ticked, used when it is, with sane reps", () => {
+  const bag = new Set([...Object.keys(SANDBAG_MOVES), "sandbag-carry"]);
+  const most = { beginner: 12, intermediate: 12, advanced: 15 };
+  const bad = [];
+  const seen = {};
+  let n = 0, without = 0;
+  for (const [name, gear] of Object.entries({ sandbag: ["sandbag"], "sandbag+kb": ["sandbag", "kettlebell"], none: FULL_GYM.filter((g) => g !== "sandbag") })) {
+    for (const format of ["amrap", "emom", "fortime", "circuit", "tabata", "stations"]) for (const level of LEVELS) for (const minutes of [10, 20, 45]) for (const focus of ["full-body", "upper-body", "lower-body", "core"]) for (let i = 1; i <= 6; i++) {
+      const seed = i * 7919 + minutes;
+      const tag = `${name} ${format} ${level} ${minutes} ${focus} seed ${seed}`;
+      const w = generateWorkout(builderPool, { equipment: ["bodyweight", ...gear], focus: [focus], format, level, minutes, version: 5 }, seed);
+      if (!w) { bad.push(`no workout: ${tag}`); continue; }
+      const mine = w.rows.filter((r) => bag.has(r.slug));
+      if (name === "none") { if (mine.length) bad.push(`sandbag not ticked: ${tag}`); continue; }
+      n++;
+      if (!mine.length) without++;
+      for (const r of mine) {
+        seen[r.slug] = (seen[r.slug] ?? 0) + 1;
+        if (level !== "advanced" && r.slug === "sandbag-snatch") bad.push(`snatch: ${tag}`);
+        if (/^\d+$/.test(String(r.reps)) && Number(r.reps) > most[level]) bad.push(`${r.reps} ${r.slug}: ${tag}`);
+      }
+      if (process.env.VERBOSE && i === 1 && minutes === 20) console.log(tag, "|", w.rows.map((r) => `${r.reps} ${r.slug}`).join(", "));
+    }
+  }
+  console.log("sandbag use", { workouts: n, without }, seen);
+  assert.deepEqual(bad.slice(0, 10), [], `${bad.length} problems`);
+  assert.deepEqual([...bag].filter((s) => !seen[s]), [], "never picked");
 });
