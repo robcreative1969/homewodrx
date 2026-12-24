@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { movementResolver } from "@/lib/movementMatch";
-import { withDrafts } from "@/lib/draftMovements";
 import { publicClient } from "@/lib/supabase/public";
 
 export type WorkoutMovement = {
@@ -68,7 +67,7 @@ export const getWorkout = cache(async (slug: string) => {
 export const movementLinker = cache(async () => {
   const { data, error } = await publicClient().from("movements").select("name,slug");
   if (error) throw new Error(`Could not load movements: ${error.message}`);
-  return movementResolver(withDrafts(data) as { name: string; slug: string }[]);
+  return movementResolver((data ?? []) as { name: string; slug: string }[]);
 });
 
 export type ScoreTier = { label: string; value: number };

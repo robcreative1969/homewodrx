@@ -1,6 +1,5 @@
 import "server-only";
 import { cache } from "react";
-import { withDrafts } from "@/lib/draftMovements";
 import { publicClient } from "@/lib/supabase/public";
 import { listMachines } from "@/lib/machines";
 import { listWorkouts, movementLinker } from "@/lib/workouts";
@@ -105,7 +104,7 @@ export const listMovements = cache(async () => {
     .select("id,name,slug,category,body_area,equipment_category,muscles,youtube_url,machine_id")
     .order("name");
   if (error) throw new Error(`Could not load movements: ${error.message}`);
-  return withDrafts(data).sort((a, b) => a.name.localeCompare(b.name)) as (Pick<Movement, "id" | "name" | "slug" | "category" | "body_area" | "equipment_category" | "muscles" | "youtube_url"> & { machine_id: string | null })[];
+  return (data ?? []) as (Pick<Movement, "id" | "name" | "slug" | "category" | "body_area" | "equipment_category" | "muscles" | "youtube_url"> & { machine_id: string | null })[];
 });
 
 /**
@@ -167,13 +166,12 @@ export const movementPages = cache(async () => {
 });
 
 export const getMovement = cache(async (slug: string): Promise<Movement | null> => {
-  const { data: found, error } = await publicClient()
+  const { data, error } = await publicClient()
     .from("movements")
     .select("id,name,slug,category,body_area,equipment_category,muscles,description,tips,scaling_options,common_faults,youtube_url,equipment,machine:machines(name,slug)")
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw new Error(`Could not load movement ${slug}: ${error.message}`);
-  const data = withDrafts(found ? [found] : [], (d) => d.slug === slug)[0];
   if (!data) return null;
   const machine = Array.isArray(data.machine) ? (data.machine[0] ?? null) : (data.machine ?? null);
   return {

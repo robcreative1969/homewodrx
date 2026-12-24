@@ -2,7 +2,6 @@ import "server-only";
 import { cache } from "react";
 import { BUILDER_MOVES, type PoolMovement } from "@/lib/generator";
 import { GROUP_OF, patternOf } from "@/lib/movementPatterns";
-import { withDrafts } from "@/lib/draftMovements";
 import { publicClient } from "@/lib/supabase/public";
 
 /**
@@ -23,7 +22,7 @@ async function load(forBuilder: boolean): Promise<PoolMovement[]> {
     ? query.or(`daily_wod_eligible.eq.true,slug.in.(${Object.keys(BUILDER_MOVES).join(",")})`)
     : query.eq("daily_wod_eligible", true));
   if (error) throw new Error(`Could not load movements for the generator: ${error.message}`);
-  return withDrafts(data, (d) => d.daily_wod_eligible).map((m) => {
+  return (data ?? []).map((m) => {
     const builder = BUILDER_MOVES[m.slug];
     const { pattern, family, tier } = patternOf(m.slug, m.movement_pattern);
     return {
