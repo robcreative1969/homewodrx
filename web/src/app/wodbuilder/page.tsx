@@ -115,7 +115,7 @@ export default async function BuilderPage({ searchParams }: PageProps<"/wodbuild
                 <span className="flex items-baseline justify-between gap-3">
                   <Link href={pages.hrefFor(r.slug)} className="text-lg font-bold text-ink">{r.movement}</Link>
                   {/* "1000m Row" already says its distance */}
-                  {r.reps && !r.movement.toLowerCase().includes(r.reps.toLowerCase()) ? (
+                  {r.reps && !` ${r.movement} `.toLowerCase().includes(` ${r.reps} `.toLowerCase()) ? (
                     <span className="shrink-0 font-mono text-sm text-ink-2">{r.reps}</span>
                   ) : null}
                 </span>

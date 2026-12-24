@@ -4,6 +4,8 @@
 // Videos that start on the move right away aren't listed.
 
 const STARTS: Record<string, number> = {
+  "CKMDy9NeA7U": 82, // mace-shield-cast (setup talk first)
+  "PLsblWp06Lk": 21, // mace-lunge-and-chop (setup talk first)
   // TRX movement demos (Dec 13 2026)
   "6lz50VGSdP8": 5, // trx-i-raise (logo card first)
   "3lxfMuEI5CY": 8, // trx-suspended-lunges (title card first)

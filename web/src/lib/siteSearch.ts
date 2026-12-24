@@ -110,7 +110,7 @@ export function searchScore(name: string, text: string, typed: string) {
  */
 const GEAR_WORDS: Record<string, string> = {
   barbell: "barbell", kettlebell: "kettlebell", dumbbell: "dumbbell", dumbbells: "dumbbell", rower: "rower", rowerg: "rower",
-  sandbag: "sandbag", trx: "trx", ghd: "ghd", rings: "rings", rope: "rope", jumprope: "jump rope", weightedvest: "weighted vest", vest: "weighted vest",
+  sandbag: "sandbag", mace: "mace macebell steel club clubbell", trx: "trx", ghd: "ghd", rings: "rings", rope: "rope", jumprope: "jump rope", weightedvest: "weighted vest", vest: "weighted vest",
   cable: "cable", latpulldown: "cable", machine: "machine", airbike: "air bike", skierg: "ski erg", sled: "sled", battleropes: "battle ropes",
   resistancebands: "resistance band", medicineball: "medicine ball", slamball: "slam ball", treadmill: "treadmill", bodyweight: "bodyweight",
 };

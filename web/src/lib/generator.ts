@@ -667,7 +667,7 @@ function withSupportGear(picked: Tagged[], from: Tagged[], plan: FocusPlan, keep
 
 /** Pull-ups, dips, handstand work and the like, plus a few the EMOM list doesn't cover. */
 const isHard = (m: Tagged) => HARD_BODYWEIGHT.test(m.name) || /nordic|toes-to-bar|dragon-flag|skin-the-cat|wall-walk/.test(m.slug);
-const WEIGHTS = new Set(["kettlebell", "dumbbells", "medicineball", "slamball"]);
+const WEIGHTS = new Set(["kettlebell", "dumbbells", "medicineball", "slamball", "mace"]);
 
 /** Most reps in one set: [beginner, intermediate, advanced]. Jump rope isn't capped. */
 function mostReps(m: Tagged, level: Level): number {

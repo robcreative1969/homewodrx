@@ -6,7 +6,7 @@ import { STATION_SECONDS, SUPPORT_GEAR, type Focus, type Format, type GeneratorO
 // Gear collections add gear=kettlebell (v=4 on): at least half the movements use that gear.
 
 // Adding gear here? Also add it to the profiles.profile_equipment_valid check in the database,
-// or saving it in "Your gear" fails (see 20261222_profile_gear_bench_rack.sql).
+// or saving it in "Your gear" fails (see 20261224_mace_and_tyson.sql).
 export const EQUIPMENT = [
   { code: "pullupbar", label: "Pull-Up Bar" },
   { code: "kettlebell", label: "Kettlebell" },
@@ -21,6 +21,7 @@ export const EQUIPMENT = [
   { code: "rings", label: "Rings" },
   { code: "trx", label: "TRX" },
   { code: "slamball", label: "Slam Ball" },
+  { code: "mace", label: "Mace / Steel Club" },
   { code: "running", label: "Running Space" },
   { code: "treadmill", label: "Treadmill" },
   { code: "rower", label: "Rower" },

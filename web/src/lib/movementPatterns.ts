@@ -133,6 +133,7 @@ export const MOVEMENT_PATTERNS: Record<string, { pattern: Pattern; family: strin
   "pseudo-planche-push-ups": P("push-h", "push-up"),
   "ring-push-ups": P("push-h", "push-up"),
   "staggered-push-ups": P("push-h", "push-up"),
+  "tyson-push-ups": P("push-h", "push-up"),
   "banded-chest-press": P("push-h", "chest-press"),
   "bench-press": P("push-h", "chest-press"),
   "close-grip-bench-press": P("push-h", "chest-press"),
@@ -227,6 +228,15 @@ export const MOVEMENT_PATTERNS: Record<string, { pattern: Pattern; family: strin
   inchworms: P("crawl", "inchworm"),
   "bar-muscle-up": P("gymnastics", "muscle-up"),
   "skin-the-cat": P("gymnastics", "skin-the-cat"),
+  // Mace / Steel Club. The 360 and the shield cast share a family: both circle the head.
+  "mace-swing": P("hinge", "swing"),
+  "mace-360": P("pull-v", "mace-circle"),
+  "mace-shield-cast": P("push-v", "mace-circle"),
+  "mace-front-squat": P("squat", "squat"),
+  "mace-squat-to-press": P("total", "thruster"),
+  "mace-lunge-and-chop": P("lunge", "lunge"),
+  "mace-bent-over-row": P("pull-h", "row"),
+  "mace-side-swing": P("oblique", "side-swing"),
   // TRX (suspension trainer): each its own family, except where a TRX move is the same
   // thing as a floor move (plank, side plank, mountain climbers).
   "trx-rows": P("pull-h", "row"),
