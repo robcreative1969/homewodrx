@@ -550,7 +550,7 @@ alter table profiles add constraint profile_equipment_valid check (
   equipment is null or (
     cardinality(equipment) <= 20 and equipment <@ array[
       'pullupbar', 'kettlebell', 'dumbbells', 'barbell', 'bench', 'rack', 'resistancebands', 'jumprope',
-      'box', 'medicineball', 'rings', 'trx', 'slamball', 'mace', 'running', 'treadmill', 'rower', 'airbike'
+      'box', 'medicineball', 'rings', 'trx', 'slamball', 'sandbag', 'mace', 'running', 'treadmill', 'rower', 'airbike'
     ]::text[]
   )
 );

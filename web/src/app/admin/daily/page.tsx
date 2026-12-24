@@ -50,7 +50,7 @@ export default async function AdminDailyPage({ searchParams }: PageProps<"/admin
     : null;
 
   const byDay = (m: Record<number, string>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, String(v)]));
-  const equipmentOptions = [{ value: "bodyweight", label: "Bodyweight" }, ...EQUIPMENT.filter((e) => !SUPPORT_GEAR.includes(e.code)).map((e) => ({ value: e.code === "dumbbells" ? "dumbbell" : e.code, label: e.label }))];
+  const equipmentOptions = [{ value: "bodyweight", label: "Bodyweight" }, ...EQUIPMENT.filter((e) => !SUPPORT_GEAR.includes(e.code) && e.code !== "sandbag").map((e) => ({ value: e.code === "dumbbells" ? "dumbbell" : e.code, label: e.label }))];
 
   return (
     <>

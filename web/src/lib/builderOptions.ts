@@ -21,6 +21,7 @@ export const EQUIPMENT = [
   { code: "rings", label: "Rings" },
   { code: "trx", label: "TRX" },
   { code: "slamball", label: "Slam Ball" },
+  { code: "sandbag", label: "Sandbag" },
   { code: "mace", label: "Mace / Steel Club" },
   { code: "running", label: "Running Space" },
   { code: "treadmill", label: "Treadmill" },
@@ -65,7 +66,6 @@ const EQUIPMENT_LABELS: Record<string, string> = {
   dipbar: "Dip Bars",
   rope: "Climbing Rope",
   sled: "Sled",
-  sandbag: "Sandbag",
   battleropes: "Battle Ropes",
 };
 
