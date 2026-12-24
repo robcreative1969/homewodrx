@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { withDrafts } from "@/lib/draftMovements";
 import { publicClient } from "@/lib/supabase/public";
 
 // Body maps: each movement's muscles as one short list of groups, main and secondary
@@ -39,7 +40,7 @@ export const muscleIndex = cache(async (): Promise<Map<string, MuscleMap>> => {
   const { data, error } = await publicClient().from("movements").select("slug,muscle_main,muscle_secondary,conditioning");
   if (error || !data) return new Map();
   return new Map(
-    (data as { slug: string; muscle_main: string[] | null; muscle_secondary: string[] | null; conditioning: boolean | null }[]).map((m) => [
+    (withDrafts(data) as { slug: string; muscle_main: string[] | null; muscle_secondary: string[] | null; conditioning: boolean | null }[]).map((m) => [
       m.slug,
       { main: tidy(m.muscle_main), secondary: tidy(m.muscle_secondary), conditioning: !!m.conditioning },
     ]),

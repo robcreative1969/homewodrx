@@ -1,4 +1,5 @@
 import "server-only";
+import { withDrafts } from "@/lib/draftMovements";
 import { publicClient } from "@/lib/supabase/public";
 import { movementLinker } from "@/lib/workouts";
 import { youtubeId } from "@/lib/youtube";
@@ -14,7 +15,7 @@ export async function withDemoVideos(session: Session): Promise<Session> {
   const wanted = [...new Set(slugs.filter((s): s is string => !!s))];
   if (!wanted.length) return session;
   const { data } = await publicClient().from("movements").select("slug, youtube_url").in("slug", wanted);
-  const video = new Map((data ?? []).map((m) => [m.slug as string, youtubeId(m.youtube_url)]));
+  const video = new Map(withDrafts(data).map((m) => [m.slug as string, youtubeId(m.youtube_url)]));
   return {
     ...session,
     rows: session.rows.map((r, i) => ({ ...r, videoId: r.videoId ?? (slugs[i] ? video.get(slugs[i]!) ?? undefined : undefined) })),

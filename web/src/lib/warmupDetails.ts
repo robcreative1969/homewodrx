@@ -1,4 +1,5 @@
 import "server-only";
+import { withDrafts } from "@/lib/draftMovements";
 import { publicClient } from "@/lib/supabase/public";
 import { youtubeId } from "@/lib/youtube";
 import type { WarmupMove } from "@/lib/warmup";
@@ -20,7 +21,7 @@ export async function withWarmupDetails(moves: WarmupMove[]): Promise<WarmupMove
     db.from("stretches").select("slug, tip, youtube_url").in("slug", slugsOf("stretch")),
   ]);
   const found = new Map<string, { tip: string; video: string | null }>();
-  for (const r of mv.data ?? []) found.set(`movement:${r.slug}`, { tip: clean(r.wod_tip), video: youtubeId(r.youtube_url) });
+  for (const r of withDrafts(mv.data)) found.set(`movement:${r.slug}`, { tip: clean(r.wod_tip), video: youtubeId(r.youtube_url) });
   for (const r of st.data ?? []) found.set(`stretch:${r.slug}`, { tip: clean(r.tip), video: youtubeId(r.youtube_url) });
   return moves.map((m) => {
     const f = m.slug ? found.get(`${m.kind}:${m.slug}`) : undefined;
